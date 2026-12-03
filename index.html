@@ -5,98 +5,141 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Golden Hour Ride</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0b0a09; overflow: hidden; }
-  body { font: 500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: #fff; }
+  /* tokens:start */
+  :root {
+    --c-bg: #0b0a09;
+    --c-white: #fff;
+    --c-accent: #ffcf8f;
+    --c-accent-light: #ffdcae;
+    --c-accent-strong: #ffc46b;
+    --c-on-accent: #2a1b0a;
+    --c-warn: #ffb347;
+    --c-ok: #6fd6ae;
+    --c-ghost: #cfe4ff;
+    --c-loading: #cdb99a;
+    --c-loading-bg: rgba(10,9,8,.8);
+    --panel-bg-45: rgba(20,16,12,.45);
+    --panel-bg-70: rgba(20,16,12,.7);
+    --panel-bg-72: rgba(20,16,12,.72);
+    --panel-bg-74: rgba(20,16,12,.74);
+    --panel-bg-80: rgba(20,16,12,.8);
+    --panel-bg-90: rgba(20,16,12,.9);
+    --white-10: rgba(255,255,255,.1);
+    --white-12: rgba(255,255,255,.12);
+    --white-14: rgba(255,255,255,.14);
+    --white-16: rgba(255,255,255,.16);
+    --white-18: rgba(255,255,255,.18);
+    --white-25: rgba(255,255,255,.25);
+    --white-30: rgba(255,255,255,.3);
+    --white-35: rgba(255,255,255,.35);
+    --white-40: rgba(255,255,255,.4);
+    --white-60: rgba(255,255,255,.6);
+    --shadow-55: rgba(0,0,0,.55);
+    --shadow-60: rgba(0,0,0,.6);
+    --shadow-70: rgba(0,0,0,.7);
+    --blur-6: 6px;
+    --blur-8: 8px;
+    --blur-10: 10px;
+    --jersey-1: #e8453c;
+    --jersey-2: #2f6fed;
+    --jersey-3: #9b51e0;
+    --jersey-4: #ff5fa2;
+    --jersey-5: #00b8c8;
+    --jersey-6: #f4f4f4;
+  }
+  /* tokens:end */
+  html, body { margin: 0; height: 100%; background: var(--c-bg); overflow: hidden; }
+  body { font: 500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--c-white); }
   canvas#c { display: block; width: 100vw; height: 100vh; }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0a09;
-    letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: #cdb99a; transition: opacity .8s; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--c-bg);
+    letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--c-loading); transition: opacity .8s; }
   #hud { position: fixed; left: 30px; bottom: 26px; display: flex; gap: 26px;
-    text-shadow: 0 1px 12px rgba(0,0,0,.55); font-variant-numeric: tabular-nums; pointer-events: none; }
+    text-shadow: 0 1px 12px var(--shadow-55); font-variant-numeric: tabular-nums; pointer-events: none; }
   #hud div { text-align: left; min-width: 70px; }
   #hud b { display: block; font-size: 30px; font-weight: 300; letter-spacing: -.01em; }
   #hud span { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
   #h-power.idle { pointer-events: auto; cursor: pointer; }        /* no trainer power: a click opens Connect bike */
-  #h-power.idle span { color: #ffc46b; opacity: 1; }
+  #h-power.idle span { color: var(--c-accent-strong); opacity: 1; }
   /* top left: where you are. top right: trainer, voice and the menu. everything else lives in the menu. */
   #place { position: fixed; top: 18px; left: 18px; }
   #places { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
   #places[hidden] { display: none; }
   #ctl { position: fixed; top: 18px; right: 18px; display: flex; align-items: center; gap: 8px; }
-  #place, #ctl, #menu { font-size: 11px; letter-spacing: .08em; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
-  #place button, #ctl button, #menu button { font: inherit; color: #fff; background: rgba(20,16,12,.45); border: 1px solid rgba(255,255,255,.35);
-    border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(6px); white-space: nowrap; }
-  #place button:hover, #ctl button:hover, #menu button:hover { background: rgba(20,16,12,.7); }
-  #place button.on, #ctl button.on, #menu button.on { background: rgba(255,255,255,.3); border-color: #fff; }
+  #place, #ctl, #menu { font-size: 11px; letter-spacing: .08em; text-shadow: 0 1px 8px var(--shadow-60); }
+  #place button, #ctl button, #menu button { font: inherit; color: var(--c-white); background: var(--panel-bg-45); border: 1px solid var(--white-35);
+    border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(var(--blur-6)); white-space: nowrap; }
+  #place button:hover, #ctl button:hover, #menu button:hover { background: var(--panel-bg-70); }
+  #place button.on, #ctl button.on, #menu button.on { background: var(--white-30); border-color: var(--c-white); }
   /* Devices: how you are connected. One chip with a dot per device, opening a panel with a line and a button for each. */
-  .dd { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; border: 1px solid rgba(255,255,255,.6); vertical-align: 1px; }
-  .dd.ok { background: #6fd6ae; border-color: #6fd6ae; } .dd.warn { background: #ffb347; border-color: #ffb347; }
+  .dd { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; border: 1px solid var(--white-60); vertical-align: 1px; }
+  .dd.ok { background: var(--c-ok); border-color: var(--c-ok); } .dd.warn { background: var(--c-warn); border-color: var(--c-warn); }
   #devlabel { margin-left: 3px; }
   #devices { position: fixed; top: 62px; right: 18px; width: 300px; max-width: calc(100vw - 36px); box-sizing: border-box; padding: 4px 16px; border-radius: 14px;
-    background: rgba(20,16,12,.8); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); color: #fff; font-size: 13px; }
+    background: var(--panel-bg-80); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); color: var(--c-white); font-size: 13px; }
   #devices[hidden] { display: none; }
   #devices .dev { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
-  #devices .dev + .dev { border-top: 1px solid rgba(255,255,255,.16); }
+  #devices .dev + .dev { border-top: 1px solid var(--white-16); }
   #devices .t { flex: 1; min-width: 0; } #devices .t b { display: block; font-weight: 600; } #devices .t span { font-size: 12px; opacity: .78; }
-  #devices button { font: inherit; font-size: 11px; letter-spacing: .06em; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
-  #devices button:hover { background: rgba(255,255,255,.25); }
-  #toast { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(20,16,12,.8); border: 1px solid #ffcf8f;
-    color: #fff; font-size: 13px; letter-spacing: .04em; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+  #devices button { font: inherit; font-size: 11px; letter-spacing: .06em; color: var(--c-white); background: var(--white-10); border: 1px solid var(--white-40); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  #devices button:hover { background: var(--white-25); }
+  #toast { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: var(--panel-bg-80); border: 1px solid var(--c-accent);
+    color: var(--c-white); font-size: 13px; letter-spacing: .04em; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
   #menubtn { min-width: 38px; height: 30px; padding: 0; font-size: 13px; line-height: 13px; display: inline-flex; align-items: center; justify-content: center; }
   #menu { position: fixed; top: 62px; right: 18px; width: 268px; max-height: calc(100vh - 90px); overflow: auto; box-sizing: border-box; padding: 14px;
-    border-radius: 14px; background: rgba(20,16,12,.74); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px);
+    border-radius: 14px; background: var(--panel-bg-74); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8));
     display: flex; flex-direction: column; gap: 10px; }
   #menu[hidden], #menu [hidden] { display: none !important; }
   #menu .lab { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-bottom: -4px; }
   #menu .step { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #menu .step button { min-width: 34px; padding-left: 0; padding-right: 0; }
-  #menu .step input { flex: 1; min-width: 0; accent-color: #ffcf8f; }
+  #menu .step input { flex: 1; min-width: 0; accent-color: var(--c-accent); }
   #menu .acts { display: flex; flex-wrap: wrap; gap: 6px; }
   #menu #helpbtn { min-width: 32px; padding-left: 0; padding-right: 0; font-size: 13px; font-weight: 600; }
   #help { position: fixed; top: 62px; right: 18px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; box-sizing: border-box; padding: 16px 18px;
-    border-radius: 14px; background: rgba(20,16,12,.8); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); font-size: 13px; line-height: 1.5; color: #fff; }
+    border-radius: 14px; background: var(--panel-bg-80); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); font-size: 13px; line-height: 1.5; color: var(--c-white); }
   #help[hidden] { display: none; }
   #help h3 { margin: 14px 0 4px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
   #help h3:first-child { margin-top: 0; }
   #help p { margin: 0 0 4px; }
   #help dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
   #help dt { opacity: .7; white-space: nowrap; } #help dd { margin: 0; }
-  #help kbd { font: inherit; padding: 0 5px; border: 1px solid rgba(255,255,255,.35); border-radius: 5px; }
-  #help button { margin-top: 14px; font: inherit; font-size: 11px; color: #fff; background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-  #menu .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.16); }
-  #menu #stop { background: #ffcf8f; border-color: #ffcf8f; color: #2a1b0a; font-weight: 600; text-shadow: none; padding: 8px 16px; }
-  #menu #stop:hover { background: #ffdcae; }
+  #help kbd { font: inherit; padding: 0 5px; border: 1px solid var(--white-35); border-radius: 5px; }
+  #help button { margin-top: 14px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  #menu .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--white-16); }
+  #menu #stop { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 600; text-shadow: none; padding: 8px 16px; }
+  #menu #stop:hover { background: var(--c-accent-light); }
   #wx, #season, #pwait { display: flex; flex-wrap: wrap; gap: 4px; }
   #menu #pacer { flex: 1; }
-  #h-pacer b { color: #ffcf8f; }
+  #h-pacer b { color: var(--c-accent); }
   #menu #ghost { flex: 1; } #menu #ghost:disabled { opacity: .55; cursor: default; }
-  #h-ghost b { color: #cfe4ff; }
-  #done #d-ghost { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); color: #cfe4ff; font-size: 14px; }
-  #done #d-pacer { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.18); color: #ffcf8f; font-size: 14px; }
+  #h-ghost b { color: var(--c-ghost); }
+  #done #d-ghost { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-ghost); font-size: 14px; }
+  #done #d-pacer { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-accent); font-size: 14px; }
   #done { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 36px)); box-sizing: border-box; padding: 22px 24px;
-    border-radius: 18px; background: rgba(20,16,12,.8); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(10px); color: #fff; text-align: center; }
+    border-radius: 18px; background: var(--panel-bg-80); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-10)); color: var(--c-white); text-align: center; }
   #done[hidden] { display: none; }
   #done h3 { margin: 0 0 16px; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
   #done .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 10px; margin-bottom: 20px; font-variant-numeric: tabular-nums; }
   #done .stats b { display: block; font-size: 28px; font-weight: 300; }
   #done .stats span { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
   #done .acts { display: flex; justify-content: center; gap: 8px; }
-  #done button { font: inherit; font-size: 12px; letter-spacing: .06em; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.4); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
-  #done button:hover { background: rgba(255,255,255,.25); }
-  #done #resume { background: rgba(255,255,255,.3); border-color: #fff; }
+  #done button { font: inherit; font-size: 12px; letter-spacing: .06em; color: var(--c-white); background: var(--white-12); border: 1px solid var(--white-40); border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+  #done button:hover { background: var(--white-25); }
+  #done #resume { background: var(--white-30); border-color: var(--c-white); }
   #log { position: fixed; top: 62px; right: 18px; width: 270px; max-height: 70vh; overflow: auto; padding: 14px 16px; border-radius: 14px;
-    background: rgba(20,16,12,.72); border: 1px solid rgba(255,255,255,.3); backdrop-filter: blur(8px); font-size: 13px; color: #fff; }
+    background: var(--panel-bg-72); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); font-size: 13px; color: var(--c-white); }
   #log h3 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
   #log .tot { display: flex; gap: 18px; margin-bottom: 12px; }
   #log .tot b { display: block; font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
   #log .tot span { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; }
   #log table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  #log td { padding: 4px 0; border-top: 1px solid rgba(255,255,255,.14); }
+  #log td { padding: 4px 0; border-top: 1px solid var(--white-14); }
   #log td:last-child { text-align: right; }
   #log .muted { opacity: .65; }
-  #log button { margin-top: 12px; font: inherit; font-size: 11px; color: #fff; background: none; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
   body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit { display: none; }
   body.clean { cursor: none; }
-  #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px rgba(0,0,0,.7); max-width: 46vw; text-align: right; }
+  #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 46vw; text-align: right; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -255,7 +298,7 @@ const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
 $('c').addEventListener('webglcontextlost', e => {
   e.preventDefault(); console.warn('ride: graphics context lost');
   const b = document.createElement('div'); b.id = 'lost'; b.textContent = 'Graphics were reset by the browser. Reloading…';
-  b.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,9,8,.8);letter-spacing:.1em;font-size:13px';
+  b.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;background:var(--c-loading-bg);letter-spacing:.1em;font-size:13px';
   document.body.append(b);
   setTimeout(() => location.reload(), 1500);
 });

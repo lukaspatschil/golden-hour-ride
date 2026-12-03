@@ -1,0 +1,91 @@
+# Design
+
+How Golden Hour Ride looks, written down so every new feature looks the same. These rules are binding.
+
+## Rules
+
+1. Colours come only from the CSS variables below. Never write `#…`, `rgb(…)` or `rgba(…)` in CSS, a `style="…"` attribute, or a `cssText` / `.style.` line.
+2. No new value without an entry here. Add the variable to the token block and to this file in the same change.
+3. New panels follow the panel recipe below.
+4. Text is English and short, like the rest of the UI.
+
+`e2e/design.spec.ts` enforces rule 1. The variables live in `index.html` between `/* tokens:start */` and `/* tokens:end */`. Scripts that may run on another page, like `remote/remote-laptop.js`, write `var(--c-accent, #ffcf8f)` with the value as fallback. Colours of the 3D scene and its canvas textures are not UI and are not covered.
+
+## Colours
+
+| Variable | Value | Use |
+|---|---|---|
+| `--c-bg` | `#0b0a09` | Page and loading screen background |
+| `--c-white` | `#fff` | Text, borders of selected buttons, QR background |
+| `--c-accent` | `#ffcf8f` | Golden accent: Stop button, pacer, toast border, slider |
+| `--c-accent-light` | `#ffdcae` | Hover on accent buttons |
+| `--c-accent-strong` | `#ffc46b` | Power label while no trainer is connected |
+| `--c-on-accent` | `#2a1b0a` | Text on accent buttons |
+| `--c-warn` | `#ffb347` | Status dot: needs attention |
+| `--c-ok` | `#6fd6ae` | Status dot: connected |
+| `--c-ghost` | `#cfe4ff` | Ghost rider in the HUD and summary |
+| `--c-loading` | `#cdb99a` | Loading text |
+| `--c-loading-bg` | `rgba(10,9,8,.8)` | Overlay while a course loads |
+
+Panel backgrounds, `rgba(20,16,12,a)`: `--panel-bg-45` (chips), `-70` (chip hover), `-72` (log), `-74` (menu), `-80` (panels, toast), `-90` (shifter pairing).
+
+White steps for borders and fills, `rgba(255,255,255,a)`: `--white-10`, `-12`, `-14`, `-16`, `-18`, `-25`, `-30`, `-35`, `-40`, `-60`. The number is the alpha in hundredths.
+
+Shadows, `rgba(0,0,0,a)`: `--shadow-55` (HUD), `--shadow-60` (top bar), `--shadow-70` (credit line).
+
+Blur for `backdrop-filter`: `--blur-6` (chips), `--blur-8` (panels), `--blur-10` (ride summary).
+
+### Jerseys
+
+Riders in a group ride wear one of six jersey colours, in this order: `--jersey-1` `#e8453c` red, `--jersey-2` `#2f6fed` blue, `--jersey-3` `#9b51e0` violet, `--jersey-4` `#ff5fa2` pink, `--jersey-5` `#00b8c8` turquoise, `--jersey-6` `#f4f4f4` white. None matches the pacer (`--c-warn`), the ghost or the grass.
+
+**Name tag** above a rider: panel style (`--panel-bg-80`, 1px border in the jersey colour, pill radius), 11px, uppercase, letter-spacing `.08em`. Hidden in `body.clean`.
+
+## Type
+
+Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`. Numbers use `font-variant-numeric: tabular-nums`.
+
+| Role | Size | Weight | Letter-spacing | Other |
+|---|---|---|---|---|
+| HUD number | 30px | 300 | `-.01em` | |
+| Summary number | 28px | 300 | | |
+| Log total | 22px | 300 | | |
+| Panel text | 13px | 500 | | Help: line-height 1.5 |
+| Top bar, chips | 11px | 500 | `.08em` | |
+| Panel heading | 10–11px | 600 | `.12em`–`.16em` | uppercase, opacity `.7`–`.75` |
+| Label under a number | 10px | 500 | `.1em`–`.16em` | uppercase, opacity `.7`–`.75` |
+| Loading | 12px | 500 | `.18em` | uppercase, `--c-loading` |
+| Toast | 13px | 500 | `.04em` | |
+| Credit | 10px | 500 | `.04em` | opacity `.7` |
+
+## Panels
+
+Menu, Devices, Help and Ride log open under the top bar on the right: `position: fixed; top: 62px; right: 18px`, width 268–300px, padding 14–16px, `border-radius: 14px`, `background: var(--panel-bg-80)` (menu `-74`, log `-72`), `border: 1px solid var(--white-30)`, `backdrop-filter: blur(var(--blur-8))`. Dividers inside: `1px solid var(--white-16)` (log rows `-14`, summary `-18`).
+
+Centred dialogs (ride summary, shifter pairing): `border-radius: 18px`, padding 18–24px, width up to 340–360px.
+
+## Buttons
+
+All buttons are pills: `border-radius: 999px`, `1px` border, `font: inherit`, no wrapping.
+
+| Kind | Background | Border | Padding | Hover |
+|---|---|---|---|---|
+| Chip (top bar, menu) | `--panel-bg-45`, `blur-6` | `--white-35` | `7px 13px` | `--panel-bg-70` |
+| Chip, selected (`.on`) | `--white-30` | `--c-white` | | |
+| Panel button | `--white-10` / `-12` | `--white-40` | `6px 12px`, summary `9px 16px` | `--white-25` |
+| Quiet button | none | `--white-35` | `5px 12px` | |
+| Primary (Stop ride) | `--c-accent`, text `--c-on-accent`, 600 | `--c-accent` | `8px 16px` | `--c-accent-light` |
+
+## Status dots
+
+`.dd`: 7px circle, `1px solid var(--white-60)`, 5px gap to the right. `.dd.ok` fills with `--c-ok`, `.dd.warn` with `--c-warn`.
+
+## Toast
+
+Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, border `1px solid var(--c-accent)`, 13px. Fades in and out over `.25s`, no pointer events.
+
+## Spacing and radii
+
+Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 16 and 26px. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
+
+Text over the scene gets a shadow: HUD `0 1px 12px var(--shadow-55)`, top bar `0 1px 8px var(--shadow-60)`, credit `0 1px 6px var(--shadow-70)`.
