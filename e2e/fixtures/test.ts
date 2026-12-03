@@ -1,10 +1,13 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { installBluetoothFake, type TrainerKind } from './bluetooth';
 
 export { expect };
 
 type Options = {
   /** localStorage set before the page's own scripts run; null leaves it empty (a first visit). */
   storage: Record<string, string> | null;
+  /** A fake Bluetooth trainer in navigator.bluetooth, or none (the browser's own, which finds nothing in tests). */
+  bt: 'none' | TrainerKind;
 };
 type Fixtures = { pageErrors: Error[]; blockOtherHosts: void };
 
@@ -13,6 +16,7 @@ const ALLOWED = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 
 export const test = base.extend<Options & Fixtures>({
   storage: [{ 'golden-hour-ride-welcomed': '1' }, { option: true }],
+  bt: ['none', { option: true }],
 
   blockOtherHosts: [async ({ context, baseURL }, use) => {
     const own = new URL(baseURL!).host;
@@ -29,7 +33,8 @@ export const test = base.extend<Options & Fixtures>({
     await use(errors);
   }, { auto: true }],
 
-  page: async ({ page, storage, baseURL }, use) => {
+  page: async ({ page, storage, bt, baseURL }, use) => {
+    if (bt !== 'none') await page.addInitScript(installBluetoothFake, bt);
     // seed once per test, so a reload sees what the page itself saved, not the fixture again
     await page.addInitScript(([items, origin]) => {
       if (location.origin !== origin) return;
