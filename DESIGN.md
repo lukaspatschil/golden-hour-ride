@@ -43,26 +43,31 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 ## Type
 
-Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`. Numbers use `font-variant-numeric: tabular-nums`.
+Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`; buttons use `font: inherit`. The shifter overlay from `remote-laptop.js` still uses `11px/1.4 -apple-system, Segoe UI, sans-serif`; new UI uses the main font. Numbers use `font-variant-numeric: tabular-nums`. Weights in use: 300, 500 and 600.
 
 | Role | Size | Weight | Letter-spacing | Other |
 |---|---|---|---|---|
 | HUD number | 30px | 300 | `-.01em` | |
 | Summary number | 28px | 300 | | |
 | Log total | 22px | 300 | | |
-| Panel text | 13px | 500 | | Help: line-height 1.5 |
-| Top bar, chips | 11px | 500 | `.08em` | |
-| Panel heading | 10–11px | 600 | `.12em`–`.16em` | uppercase, opacity `.7`–`.75` |
+| Dialog title (shifter pairing) | 17px | 600 | `.01em` | |
+| Summary line (ghost, pacer), pairing status | 14px | 500 | | |
+| Panel text, toast | 13px | 500 | toast `.04em` | Help: line-height 1.5 |
+| Panel button, device detail | 12px | 500 | `.06em` | |
+| Top bar, chips, panel heading | 11px | 500, heading 600 | chips `.08em`, heading `.12em`–`.16em` | heading uppercase, opacity `.75` |
+| Menu section label, help heading | 10px | 500, help 600 | `.14em` | uppercase, opacity `.7` |
 | Label under a number | 10px | 500 | `.1em`–`.16em` | uppercase, opacity `.7`–`.75` |
-| Loading | 12px | 500 | `.18em` | uppercase, `--c-loading` |
-| Toast | 13px | 500 | `.04em` | |
+| Loading screen | 12px | 500 | `.18em` | uppercase, `--c-loading` |
+| Course loading overlay | 13px | 500 | `.1em` | `--c-loading-bg` |
 | Credit | 10px | 500 | `.04em` | opacity `.7` |
+
+Line heights: 1.2 (body), 1.4 (shifter overlay), 1.5 (help), 1 and 13px for icon buttons.
 
 ## Panels
 
-Menu, Devices, Help and Ride log open under the top bar on the right: `position: fixed; top: 62px; right: 18px`, width 268–300px, padding 14–16px, `border-radius: 14px`, `background: var(--panel-bg-80)` (menu `-74`, log `-72`), `border: 1px solid var(--white-30)`, `backdrop-filter: blur(var(--blur-8))`. Dividers inside: `1px solid var(--white-16)` (log rows `-14`, summary `-18`).
+Menu, Devices, Help and Ride log open under the top bar on the right: `position: fixed; top: 62px; right: 18px`, width 268–300px, padding `14px`, `14px 16px`, `16px 18px` or `4px 16px` (devices, whose rows pad `12px 0`), `border-radius: 14px`, `background: var(--panel-bg-80)` (menu `-74`, log `-72`), `border: 1px solid var(--white-30)`, `backdrop-filter: blur(var(--blur-8))`. Dividers inside: `1px solid var(--white-16)` (log rows `-14`, summary `-18`).
 
-Centred dialogs (ride summary, shifter pairing): `border-radius: 18px`, padding 18–24px, width up to 340–360px.
+Centred dialogs (ride summary, shifter pairing): `border-radius: 18px`, padding `22px 24px` or `18px`, width up to 340–360px.
 
 ## Buttons
 
@@ -73,7 +78,7 @@ All buttons are pills: `border-radius: 999px`, `1px` border, `font: inherit`, no
 | Chip (top bar, menu) | `--panel-bg-45`, `blur-6` | `--white-35` | `7px 13px` | `--panel-bg-70` |
 | Chip, selected (`.on`) | `--white-30` | `--c-white` | | |
 | Panel button | `--white-10` / `-12` | `--white-40` | `6px 12px`, summary `9px 16px` | `--white-25` |
-| Quiet button | none | `--white-35` | `5px 12px` | |
+| Quiet button | none | `--white-35` | `5px 12px`, log `4px 10px` | |
 | Primary (Stop ride) | `--c-accent`, text `--c-on-accent`, 600 | `--c-accent` | `8px 16px` | `--c-accent-light` |
 
 ## Status dots
@@ -86,6 +91,6 @@ Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, borde
 
 ## Spacing and radii
 
-Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 16 and 26px. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
+Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
 
 Text over the scene gets a shadow: HUD `0 1px 12px var(--shadow-55)`, top bar `0 1px 8px var(--shadow-60)`, credit `0 1px 6px var(--shadow-70)`.
