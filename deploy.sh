@@ -8,9 +8,13 @@
 # (a 21 MB embedded copy of the textures, only needed when the page is opened straight from disk).
 #   ./deploy.sh "message"     publish and make it live
 # Every publish goes live straight away. (Asking for a preview did not stop a build from the main branch going live.)
-# To undo a bad publish, from dist/:  sf rollback v26   (or whichever version number was live before)
+# Nothing is published unless the end-to-end tests pass (npm run e2e:legacy). The version that was live before each
+# publish is noted in deploy.log. To undo a bad publish, from dist/:  sf rollback vN --yes   (N from deploy.log)
 set -e
 cd "$(dirname "$0")"
+npm ci
+npx playwright install chromium
+npm run e2e:legacy          # nothing goes live unless the ride still works
 mkdir -p dist
 find dist -mindepth 1 -maxdepth 1 ! -name .spacefast ! -name .git -exec rm -rf {} +
 mkdir -p dist/assets dist/server
@@ -25,4 +29,5 @@ cd dist
 [ -d .git ] || git init -q -b main
 git add -A
 git -c user.name="deploy" -c user.email="deploy@localhost" commit -q -m "${1:-Update}" --allow-empty
+echo "$(date -u +%FT%TZ) live before: $(sf versions inspect --json 2>&1 || echo unknown)" >> ../deploy.log
 sf publish . --remote -y -m "${1:-Update}" --wait
