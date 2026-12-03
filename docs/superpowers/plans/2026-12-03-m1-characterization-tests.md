@@ -315,7 +315,7 @@ npm run e2e:legacy          # nothing goes live unless the ride still works
 ```
 
   `set -e` gilt bereits, ein Fehler bricht also vor `sf publish` ab.
-- [ ] **Step 2: Live-Version notieren.** Den Befehl aus `docs/designs/reviews/research_open_questions.md` (Frage 3) verwenden. Dessen Ausgabe wird mit Datum an `deploy.log` angehängt, und `deploy.log` kommt in `.gitignore`. Liefert die Recherche keinen Befehl, entfällt dieser Schritt. Dann bleibt offene Frage 1 im Design-Dokument offen, und der Kommentar in `deploy.sh` zu `sf rollback` bleibt die Anleitung.
+- [ ] **Step 2: Live-Version notieren.** Vor `sf publish` in `dist/` aufrufen: `echo "$(date -u +%FT%TZ) live before: $(sf versions inspect --json)" >> ../deploy.log`. `deploy.log` kommt in `.gitignore`. Den Rollback-Hinweis im Kommentar von `deploy.sh` auf `sf rollback vN --yes` ändern. Quelle ist `docs/designs/reviews/research_open_questions.md`, Frage 3. Nicht ausgeführt, weil `sf` hier nicht installiert ist. Beim ersten echten Deploy prüfen, ob die JSON-Ausgabe die Versionsnummer enthält.
 - [ ] **Step 3: Gegenprobe ohne Veröffentlichung.**
   - Mit `sh -n deploy.sh` die Syntax prüfen.
   - In einer Wegwerf-Kopie `sf publish` durch `echo PUBLISH` ersetzen.
