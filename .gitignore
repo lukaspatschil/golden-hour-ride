@@ -2,3 +2,12 @@ dist/
 index.v*.html
 .DS_Store
 __pycache__/
+node_modules/
+build/
+coverage/
+test-results/
+playwright-report/
+.env.local
+supabase/.temp/
+tools/.cache/
+.superpowers/
