@@ -7,7 +7,10 @@ export const LIVE_URL = 'https://golden-hour-ride.space.fast';
 const GL_ARGS = process.platform === 'darwin'
   ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
   : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'];
-const baseURL = TARGET === 'live' ? LIVE_URL : 'http://localhost:8791';
+// The tests serve this checkout on a port of their own and never reuse a running server: a dev server left on 8791
+// (README) from another checkout would otherwise be tested in place of the files deploy.sh is about to publish.
+const PORT = 8792;
+const baseURL = TARGET === 'live' ? LIVE_URL : `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -19,5 +22,5 @@ export default defineConfig({
     name: 'gate',
     use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } },
   }],
-  webServer: TARGET === 'live' ? undefined : { command: 'npm run serve:legacy', url: baseURL, reuseExistingServer: true },
+  webServer: TARGET === 'live' ? undefined : { command: `python3 -m http.server ${PORT}`, url: baseURL, reuseExistingServer: false, stderr: 'ignore' },
 });
