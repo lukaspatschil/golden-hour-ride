@@ -9,7 +9,7 @@ How Golden Hour Ride looks, written down so every new feature looks the same. Th
 3. New panels follow the panel recipe below.
 4. Text is English and short, like the rest of the UI.
 
-`e2e/design.spec.ts` enforces rule 1. The variables live in `index.html` between `/* tokens:start */` and `/* tokens:end */`. Scripts that may run on another page, like `remote/remote-laptop.js`, write `var(--c-accent, #ffcf8f)` with the value as fallback. Colours of the 3D scene and its canvas textures are not UI and are not covered.
+`e2e/design.spec.ts` enforces rule 1. The variables live in `src/styles/tokens.css`; the check covers `src/styles/*.css`, `index.html`, `src/**/*.ts` and `public/remote-laptop.js`. Scripts that may run on another page, like `public/remote-laptop.js`, write `var(--c-accent, #ffcf8f)` with the value as fallback. Colours of the 3D scene and its canvas textures are not UI and are not covered.
 
 ## Colours
 

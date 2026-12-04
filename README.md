@@ -1,6 +1,6 @@
 # Golden Hour Ride
 
-A proof-of-concept indoor cycling ride that runs in the browser (Three.js, one `index.html`).
+A proof-of-concept indoor cycling ride that runs in the browser (Three.js, Vite, TypeScript).
 
 Live: https://golden-hour-ride.space.fast/ · Leckhampton loop: https://golden-hour-ride.space.fast/?course=leckhampton
 
@@ -14,33 +14,39 @@ Live: https://golden-hour-ride.space.fast/ · Leckhampton loop: https://golden-h
 - Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
 - Christmas sounds on the Christmas ride, all made in the browser: snow crunching under the tyres, a sleigh going by now and then (its bells shake faster the faster you ride), a church far down the valley ringing rounds, and a crackling fire and a music box playing Silent Night as you pass each chalet.
 - Race your ghost: ride a course for five minutes or more and stop, and your fastest ride there is kept in the browser. Turn on Ghost in Settings (or say "ghost") and a see-through rider rides it again beside you.
-- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`, so it works on the hosted site but not when the ride is run locally.
+- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`, so it works on the hosted site but not when the ride is run locally: there the shifter shows, but does nothing.
 
 ## Run it locally
 
+Needs Node 22 or later.
+
 ```bash
-python3 -m http.server 8791
+npm install
+npm run dev
 ```
 
-Then open http://localhost:8791/.
+Then open http://localhost:8791/. `npm run verify` runs every check `deploy.sh` runs before publishing: types, lint, unit tests, the build and the end-to-end tests.
 
 ## Layout
 
-- `index.html` – the whole ride.
-- `assets/` – textures and course data. `textures.js` is an embedded copy of the textures, used only when the page is opened straight from disk.
+- `index.html` – the page: the HUD, menu and panels.
+- `src/` – the ride (`main.ts`) and its styles (`styles/tokens.css`, `styles/app.css`).
+- `public/` – served as is: textures, course data (`courses/legacy/`), the phone page and the shifter's laptop script.
+- `e2e/` – end-to-end tests (Playwright).
 - `tools/` – scripts that build the Leckhampton course data.
-- `remote/` – the phone gear shifter: the phone page, the laptop script and a small relay on Spacefast's Zero runtime. See `remote/README.md`.
-- `deploy.sh` – builds the published site from the ride plus `remote/`, and publishes it to Spacefast.
+- `remote/` – the phone gear shifter's relay on Spacefast's Zero runtime. See `remote/README.md`.
+- `DESIGN.md` – how the UI looks. Binding for every change.
+- `deploy.sh` – checks everything, builds the site with Vite, adds the relay from `remote/`, and publishes it to Spacefast.
 
 ## Credits
 
 - Textures: Poly Haven (CC0).
 - Terrain: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0.
 - Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL.
-- 3D engine: Three.js (MIT), loaded from jsDelivr.
+- 3D engine: Three.js (MIT).
 
 ## Licence
 
 The code is released under the MIT licence: see `LICENSE`. Use it, change it, build your own ride.
 
-The MIT licence covers the code only. The course data in `assets/leckhampton.js` and `assets/leckhampton_osm.js` is derived from the sources credited above and stays under their terms: the Open Government Licence v3.0 for the terrain and the ODbL for the OpenStreetMap data. If you share or adapt that data, keep those credits.
+The MIT licence covers the code only. The course data in `public/courses/legacy/leckhampton.js` and `public/courses/legacy/leckhampton_osm.js` is derived from the sources credited above and stays under their terms: the Open Government Licence v3.0 for the terrain and the ODbL for the OpenStreetMap data. If you share or adapt that data, keep those credits.

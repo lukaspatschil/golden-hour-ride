@@ -1,0 +1,42 @@
+/* Every UI colour, blur and jersey colour. DESIGN.md says what each is for. */
+:root {
+  --c-bg: #0b0a09;
+  --c-white: #fff;
+  --c-accent: #ffcf8f;
+  --c-accent-light: #ffdcae;
+  --c-accent-strong: #ffc46b;
+  --c-on-accent: #2a1b0a;
+  --c-warn: #ffb347;
+  --c-ok: #6fd6ae;
+  --c-ghost: #cfe4ff;
+  --c-loading: #cdb99a;
+  --c-loading-bg: rgba(10,9,8,.8);
+  --panel-bg-45: rgba(20,16,12,.45);
+  --panel-bg-70: rgba(20,16,12,.7);
+  --panel-bg-72: rgba(20,16,12,.72);
+  --panel-bg-74: rgba(20,16,12,.74);
+  --panel-bg-80: rgba(20,16,12,.8);
+  --panel-bg-90: rgba(20,16,12,.9);
+  --white-10: rgba(255,255,255,.1);
+  --white-12: rgba(255,255,255,.12);
+  --white-14: rgba(255,255,255,.14);
+  --white-16: rgba(255,255,255,.16);
+  --white-18: rgba(255,255,255,.18);
+  --white-25: rgba(255,255,255,.25);
+  --white-30: rgba(255,255,255,.3);
+  --white-35: rgba(255,255,255,.35);
+  --white-40: rgba(255,255,255,.4);
+  --white-60: rgba(255,255,255,.6);
+  --shadow-55: rgba(0,0,0,.55);
+  --shadow-60: rgba(0,0,0,.6);
+  --shadow-70: rgba(0,0,0,.7);
+  --blur-6: 6px;
+  --blur-8: 8px;
+  --blur-10: 10px;
+  --jersey-1: #e8453c;
+  --jersey-2: #2f6fed;
+  --jersey-3: #9b51e0;
+  --jersey-4: #ff5fa2;
+  --jersey-5: #00b8c8;
+  --jersey-6: #f4f4f4;
+}

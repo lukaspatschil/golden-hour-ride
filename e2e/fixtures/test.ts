@@ -11,8 +11,8 @@ type Options = {
 };
 type Fixtures = { pageErrors: Error[]; blockOtherHosts: void };
 
-// three.js comes from jsDelivr until M3, the phone shifter's QR code from cdnjs; nothing else may leave the machine
-const ALLOWED = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
+// the phone shifter's QR code comes from cdnjs; nothing else may leave the machine
+const ALLOWED = ['cdnjs.cloudflare.com'];
 
 export const test = base.extend<Options & Fixtures>({
   storage: [{ 'golden-hour-ride-welcomed': '1' }, { option: true }],

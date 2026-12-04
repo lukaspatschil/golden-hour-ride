@@ -9,7 +9,6 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
 
   await page.goto('/');
   await waitForFirstFrame(page);
-  await page.addScriptTag({ url: '/remote/remote-laptop.js' });   // deploy.sh adds it just before </body>
   await page.evaluate(() => (window as any).ride.setDevices(true));
   await page.locator('#rm-btn').click();                           // polling starts only once the phone is paired
   expect(await page.evaluate(() => (window as any).rideRemote.code)).toMatch(/^[a-z0-9]{8}$/);
