@@ -1,0 +1,78 @@
+import { $ } from './dom';
+import { st } from '../state';
+import { wrap } from '../core/loop';
+import { setDevices } from './devices-panel';
+import { setGear, gear } from '../devices/trainer';
+
+/** Place is where you ride, season is what the land looks like. Both are built when the page loads, so choosing either
+ *  reloads; weather changes at once. Only the Alps has a Christmas so far. */
+export function initPlaces(real: boolean, xmas: boolean): void {
+  const PLACE = real ? 'leckhampton' : 'alps', SEASON = xmas ? 'christmas' : 'summer', list = $('places');
+  const go = (place: string | undefined, season: string | undefined) => { location.search = place === 'leckhampton' ? '?course=leckhampton' : season === 'christmas' ? '?theme=christmas' : ''; };
+  for (const b of [...list.children] as HTMLElement[]) {
+    if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }
+    b.addEventListener('click', () => { if (b.dataset['p'] === PLACE) list.hidden = true; else go(b.dataset['p'], SEASON); });
+  }
+  $('course').addEventListener('click', () => { list.hidden = !list.hidden; $('course').setAttribute('aria-expanded', String(!list.hidden)); });
+  for (const b of [...$('season').children] as HTMLElement[]) {
+    if (b.dataset['s'] === 'christmas' && PLACE !== 'alps') { b.remove(); continue; }
+    b.classList.toggle('on', b.dataset['s'] === SEASON);
+    b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
+  }
+}
+
+/** Weather buttons and the number keys, which follow the buttons left to right. Each season has its own weathers: snow
+ *  only falls at Christmas, and rain on deep snow looks wrong, so Christmas has none. */
+export function initWeather(setWeather: (name: string, instant?: boolean) => void, xmas: boolean): void {
+  const buttons = () => document.querySelectorAll<HTMLElement>('#wx button');
+  buttons().forEach(b => b.addEventListener('click', () => setWeather(b.dataset['w'] ?? '')));
+  document.querySelector(`#wx [data-w="${xmas ? 'rain' : 'snow'}"]`)?.remove();
+  if (xmas) setWeather('snow', true);
+  addEventListener('keydown', e => { const b = buttons()[+e.key - 1]; if (b) setWeather(b.dataset['w'] ?? ''); });
+}
+
+let LEN = 1;
+/** Jump m metres along the road. */
+export const skip = (m: number): void => { st.s = wrap(st.s + m, LEN); };
+/** The power asked for, 0 to 900 W, shown on the slider. */
+export const setTarget = (w: number): void => { st.target = Math.min(900, Math.max(0, w)); $<HTMLInputElement>('pwr').value = String(st.target); };
+
+/** Hide everything on screen, leaving only the ride: the button, the H key, or by voice. H, a click, or "show" brings it back. */
+export const setClean = (hide: boolean): void => { document.body.classList.toggle('clean', hide); };
+export const isClean = (): boolean => document.body.classList.contains('clean');
+
+/** Power and skip keys, the slider, hiding the screen. */
+export function initInput(roadLength: number): void {
+  LEN = roadLength;
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowUp') setTarget(st.target + 10);
+    if (e.key === 'ArrowDown') setTarget(st.target - 10);
+    if (e.key === 'ArrowRight') skip(250);
+    if (e.key === 'ArrowLeft') skip(-250);
+    if (e.key === '.' || e.key === '>') setGear(gear() + 1);
+    if (e.key === ',' || e.key === '<') setGear(gear() - 1);
+  });
+  $<HTMLInputElement>('pwr').addEventListener('input', e => { st.target = +(e.target as HTMLInputElement).value; });
+  $('clean').addEventListener('click', e => { e.stopPropagation(); setClean(true); });
+  addEventListener('click', () => { if (isClean()) setClean(false); });
+  addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey) setClean(!isClean()); });
+  $('skip').addEventListener('click', () => skip(250));
+}
+
+let cog: Node[] = [];                  // the settings cog, kept to put back when the menu closes
+/** The menu: one button, the M key, and a click on the scenery closes it. The ride log shares its corner, so only one is open. */
+export function setMenu(open: boolean): void {
+  const btn = $('menubtn');
+  if (!cog.length) cog = [...btn.childNodes];
+  $('menu').hidden = !open; btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', String(open));
+  if (open) btn.textContent = '✕'; else btn.replaceChildren(...cog);
+  if (open && !$('log').hidden) $('logbtn').click();
+  if (open) { $('help').hidden = true; setDevices(false); }
+}
+
+export function initMenu(): void {
+  $('menubtn').addEventListener('click', () => setMenu(!!$('menu').hidden));
+  $('c').addEventListener('click', () => { setMenu(false); setDevices(false); $('help').hidden = true; $('places').hidden = true; if (!$('log').hidden) $('logbtn').click(); });
+  addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu(!!$('menu').hidden); });
+  $('logbtn').addEventListener('click', () => setTimeout(() => { if (!$('log').hidden) { setMenu(false); setDevices(false); $('help').hidden = true; } }, 0));   // after the log has opened
+}

@@ -1,0 +1,46 @@
+import { $ } from './dom';
+import { st } from '../state';
+import { setMenu, setClean, isClean } from './menu';
+
+/** h:mm:ss, or m:ss under an hour. */
+const clockTime = (t: number) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s; };
+
+/** Stop ride: roll to a halt and show what you did. Keep riding carries on; New ride starts the numbers (and a new log
+ *  entry) again. */
+export function stopRide(): void {
+  if (st.stopped) return;
+  st.stopped = true; setMenu(false); if (isClean()) setClean(false);
+  $('d-km').textContent = (st.dist / 1000).toFixed(st.dist < 99950 ? 2 : 1); $('d-time').textContent = clockTime(st.time);
+  $('d-pw').textContent = String(st.time > 1 ? Math.round(st.work / st.time) : 0); $('d-up').textContent = String(Math.round(st.climb));
+  $('tcx').hidden = st.track.length < 2;
+  const verdict = st.pacerResult ? st.pacerResult() : ''; $('d-pacer').hidden = !verdict; $('d-pacer').textContent = verdict;
+  // the ghost's verdict first (against the ghost you rode with), then whether this ride is the new ghost
+  const spooked = st.ghostResult ? st.ghostResult() : '', best = st.keepGhost ? st.keepGhost() : false;
+  const gtext = [spooked, best ? 'Your fastest ride here: it is your ghost now' : ''].filter(Boolean).join('. ');
+  $('d-ghost').hidden = !gtext; $('d-ghost').textContent = gtext;
+  $('done').hidden = false; $('resume').focus();
+  if (st.saveRide) st.saveRide();
+}
+export function resumeRide(): void { st.stopped = false; $('done').hidden = true; if (st.v < 3) st.v = 3; }
+
+/** The summary's buttons. rideFile: the ride as TCX, for "Download for Strava". */
+export function initDone(rideFile: () => string): void {
+  st.rideFile = rideFile;                                    // for testing
+  $('tcx').addEventListener('click', () => {
+    if (st.track.length < 2) return;
+    const d = new Date(st.track[0]![0]), two = (n: number) => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rideFile()], { type: 'application/vnd.garmin.tcx+xml' }));
+    a.download = `golden-hour-ride-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.tcx`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  });
+  $('stop').addEventListener('click', stopRide);
+  $('resume').addEventListener('click', resumeRide);
+  $('again').addEventListener('click', () => {
+    if (st.newRide) st.newRide();
+    st.dist = st.time = st.work = st.climb = 0; st.track = []; st.sampled = -1;
+    if (st.pacerReset) st.pacerReset();
+    if (st.ghostReset) st.ghostReset();
+    resumeRide();
+  });
+}

@@ -1,0 +1,68 @@
+import * as THREE from 'three';
+import { canvas2d } from './util';
+import type { Route } from '../course/route';
+
+const V3 = THREE.Vector3;
+export const LANE = -1.75;          // you ride on the left of the road's middle
+
+/** The handlebars, front tyre and head unit, fixed to the camera. */
+export function build(camera: THREE.Camera) {
+  const rig = new THREE.Group();
+  rig.position.set(0, -0.33, -0.5);
+  camera.add(rig);
+  const [huC, huG] = canvas2d(128, 224);
+  const huTex = new THREE.CanvasTexture(huC); huTex.colorSpace = THREE.SRGBColorSpace;
+  const half = [[.205, -.135, .05], [.21, -.13, -.05], [.21, -.07, -.105], [.205, -.005, -.085], [.19, 0, -.02], [.14, 0, 0], [0, 0, 0]] as const;
+  const pts = [...half, ...half.slice(0, -1).reverse().map(p => [-p[0], p[1], p[2]] as const)].map(p => new V3(...p));
+  const tape = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.82 });
+  const gloss = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.35, metalness: 0.3 });
+  rig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 0.0135, 12), tape));
+  for (const sx of [-1, 1]) {
+    const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.075, 6, 14), gloss);
+    hood.position.set(sx * 0.207, 0.022, -0.115); hood.rotation.x = -1.0; rig.add(hood);
+  }
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.12), gloss); stem.position.set(0, -0.004, 0.06); rig.add(stem);
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.012, 0.092), gloss); unit.position.set(0, 0.03, -0.075); unit.rotation.x = 0.4; rig.add(unit);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.047, 0.083).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: huTex }));
+  screen.position.y = 0.0065; unit.add(screen);
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.014, 10, 72), tape); tyre.rotation.y = Math.PI / 2; tyre.position.set(0, -0.66, -0.12); rig.add(tyre);
+  rig.traverse(o => { if (o instanceof THREE.Mesh && o !== screen) o.receiveShadow = true; });
+
+  /** The head unit's screen: speed and watts. */
+  function drawHeadUnit(kmh: number, w: number) {
+    huG.fillStyle = '#d9dccf'; huG.fillRect(0, 0, 128, 224);
+    huG.fillStyle = '#16181a'; huG.textAlign = 'center';
+    huG.font = '600 58px Helvetica, Arial, sans-serif'; huG.fillText(kmh.toFixed(0), 64, 82);
+    huG.font = '600 13px Helvetica, Arial, sans-serif'; huG.fillText('KM/H', 64, 104);
+    huG.fillRect(14, 122, 100, 2);
+    huG.font = '600 40px Helvetica, Arial, sans-serif'; huG.fillText(w.toFixed(0), 64, 176);
+    huG.font = '600 13px Helvetica, Arial, sans-serif'; huG.fillText('WATTS', 64, 198);
+    huTex.needsUpdate = true;
+  }
+  return { rig, drawHeadUnit };
+}
+
+/** The rider's eye: follow the lane, look down the road, lean into bends, rock with the pedals. */
+export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Vector3>) {
+  const mk = () => ({ p: new V3(), t: new V3(), r: new V3() });
+  const pose = mk(), ahead = mk(), probe = mk(), look = new V3();
+  let lean = 0, phase = 0;
+  return {
+    pose,
+    follow(s: number, v: number, power: number, dt: number) {
+      road.at(s, pose); road.at(s + 9, ahead); road.at(s + 4, probe);
+      const kappa = -(pose.t.z * probe.t.x - pose.t.x * probe.t.z) / 4;
+      lean += (Math.atan(v * v * kappa / 9.81) * 0.55 - lean) * Math.min(1, dt * 3);
+      const effort = Math.min(1, power / 300);
+      phase += dt * Math.PI * 2 * (power > 5 ? 60 + Math.min(40, power / 8) : 0) / 60;
+      const sway = Math.sin(phase);
+      camera.position.copy(pose.p).addScaledVector(pose.r, LANE + sway * 0.004 * effort);
+      camera.position.y += 1.52;
+      look.copy(ahead.p).addScaledVector(ahead.r, LANE); look.y += 0.3;
+      camera.lookAt(look);
+      camera.rotateZ(-lean);
+      const fov = 62 + Math.min(v, 20) * 0.75;
+      if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    },
+  };
+}

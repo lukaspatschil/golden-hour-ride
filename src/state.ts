@@ -1,0 +1,67 @@
+import type { TrackPoint } from './export/tcx';
+import type { Pacer } from './core/pacer';
+
+/**
+ * The ride state `st`, one object for the whole page, also published as `window.ride`.
+ *
+ * `window.ride` is an interface others rely on, so its names do not change:
+ * - The phone shifter (public/remote-laptop.js) uses `toast`, `say`, `stopped`, `bike.point`, `pacer.on`, `pacer.wait`,
+ *   `pacer.watts`, `setPacer` and `setDevices`.
+ * - The end-to-end tests also use `goNear`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer` and `pad`, and set
+ *   `time`, `dist`, `track` and `stopped` directly between frames. Code reads these fields afresh each time and never
+ *   replaces `trace`, `bike` or `pacer`.
+ * The hooks are filled in by the modules that own them while the page starts.
+ */
+export interface RideState {
+  /** place on the loop, m */ s: number;
+  /** speed, m/s */ v: number;
+  /** power now and the power asked for, W */ power: number; target: number;
+  /** metres ridden, seconds ridden, joules, metres climbed */ dist: number; time: number; work: number; climb: number;
+  /** a trainer is sending power */ trainer: boolean;
+  /** the ride is stopped (summary showing) */ stopped: boolean;
+  /** one point a second for the ride file */ track: TrackPoint[];
+  /** ride time of the last track point */ sampled: number;
+  /** road gradient in %, smoothed, for the HUD and the trainer */ grade: number;
+
+  // the phone shifter's hooks
+  toast?: (text: string) => void;
+  say?: (heard: string) => string | null;
+  bike?: { point: unknown };
+  pacer?: Pacer;
+  setPacer?: (on: boolean) => void;
+  setDevices?: (open: boolean) => void;
+  // for the tests
+  goNear?: (x: number, z: number) => number;
+  weather?: (name: string, instant?: boolean) => void;
+  trace?: number[];
+  keepGhost?: () => boolean;
+  setGhost?: (on: boolean) => string;
+  useTrainer?: (dev: BluetoothDevice) => Promise<void>;
+  pad?: (bytes: number[]) => void;
+  zpad?: (bytes: number[]) => void;
+  sendGrade?: () => void;
+  rideFile?: () => string;
+  haze?: unknown;
+  built?: Record<string, unknown>;
+  ghost?: unknown;
+  ghostReset?: () => void;
+  ghostResult?: () => string;
+  pacerReset?: () => void;
+  pacerResult?: () => string;
+  saveRide?: () => void;
+  newRide?: () => void;
+  sleigh?: () => string;
+  church?: () => string;
+  audio?: () => unknown;
+}
+
+declare global { interface Window { ride: RideState } }
+
+export const st: RideState = { s: 0, v: 6, power: 220, target: 220, dist: 0, trainer: false, stopped: false, time: 0, work: 0, climb: 0, track: [], sampled: -1, grade: 0 };
+
+/** Start the ride at s metres along the loop and publish it as window.ride. */
+export function createState(start: number): RideState {
+  st.s = start;
+  window.ride = st;
+  return st;
+}

@@ -1,0 +1,41 @@
+/* Sound: wind and tyres from filtered noise, and rain. Starts on the first key or click, as browsers require. */
+import { st } from '../state';
+import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells } from './christmas';
+
+export interface Voice { f: BiquadFilterNode; g: GainNode }
+export interface Audio { ac: AudioContext; buf: AudioBuffer; wind: Voice; tyre: Voice; rain: Voice }
+let audio: Audio | null = null, xmas = false;
+
+function startAudio() {
+  if (audio) return;
+  const ac = new AudioContext(), buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const mk = (type: BiquadFilterType, freq: number, q: number): Voice => {
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = 0;
+    src.connect(f).connect(g).connect(ac.destination); src.start();
+    return { f, g };
+  };
+  audio = { ac, buf, wind: mk('bandpass', 500, 0.5), tyre: mk('lowpass', 240, 0.8), rain: mk('highpass', 2600, 0.5) };
+  if (xmas) startChristmas(audio);
+}
+
+export function initAudio(christmas: boolean): void {
+  xmas = christmas;
+  const playing = () => !!audio && !!christmasState();
+  st.sleigh = () => playing() ? sleighBy() : 'No sound yet'; st.church = () => playing() ? churchBells() : 'No sound yet';
+  st.audio = () => ({ audio, xmas: christmasState() });
+  addEventListener('pointerdown', startAudio); addEventListener('keydown', startAudio);
+}
+
+/** Wind and tyre noise follow your speed; rain follows the weather. */
+export function update(dt: number, rain: number): void {
+  if (!audio) return;
+  const t = audio.ac.currentTime;
+  audio.wind.g.gain.setTargetAtTime(Math.min(0.5, st.v * st.v / 400 * 0.35), t, 0.2);
+  audio.wind.f.frequency.setTargetAtTime(300 + st.v * 40, t, 0.2);
+  audio.tyre.g.gain.setTargetAtTime(Math.min(0.35, st.v / 15 * 0.25) * (xmas ? 0.4 : 1), t, 0.2);   // on snow the hiss is mostly crunch
+  audio.rain.g.gain.setTargetAtTime(rain * 0.1, t, 0.4);
+  if (christmasState()) stepChristmas(Math.min(dt, 0.1));
+}
