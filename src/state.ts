@@ -41,6 +41,8 @@ export interface RideState {
   zpad?: (bytes: number[]) => void;
   sendGrade?: () => void;
   rideFile?: () => string;
+  /** the lens uniforms the last frame set, read-only */
+  lens?: () => { time: number; speed: number; sunUv: number[] };
   haze?: unknown;
   built?: Record<string, unknown>;
   ghost?: unknown;

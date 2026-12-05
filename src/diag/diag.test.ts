@@ -25,6 +25,11 @@ describe('ring', () => {
     target.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: 'nope' }));
     expect(entries().map(e => [e.kind, e.msg])).toEqual([['error', 'Error: boom'], ['error', 'Script error.'], ['unhandledrejection', 'nope']]);
   });
+  it('folds a repeating event into one entry', () => {
+    report('frame', new Error('x'), 1); report('frame', new Error('x'), 2); report('frame', new Error('x'), 3); report('frame', 'y', 4);
+    expect(entries()).toEqual([{ t: 3, kind: 'frame', msg: 'Error: x', n: 3 }, { t: 4, kind: 'frame', msg: 'y' }]);
+    expect(copyText('b')).toContain('frame Error: x (×3)');
+  });
   it('copies as text under the build id', () => {
     report('storage', 'full', Date.UTC(2026, 11, 5, 17));
     expect(copyText('abc123')).toBe('Golden Hour Ride abc123\n2026-12-05T17:00:00.000Z storage full');

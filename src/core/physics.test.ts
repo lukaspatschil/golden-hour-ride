@@ -5,7 +5,7 @@ const settle = (w: number, slope: number) => { let v = 5; for (let i = 0; i < 20
 const motion = (o: Partial<Motion> = {}): Motion => ({ power: 200, target: 200, v: 8, dist: 0, time: 0, work: 0, climb: 0, stopped: false, ...o });
 
 describe('speedFor', () => {
-  it('holds about 33 km/h on the flat at 200 W', () => expect(settle(200, 0) * 3.6).toBeCloseTo(34.6, 0));
+  it('holds about 34.6 km/h on the flat at 200 W', () => expect(settle(200, 0) * 3.6).toBeCloseTo(34.6, 0));
   it('is slower up a climb', () => expect(settle(200, 0.08)).toBeLessThan(settle(200, 0) / 2));
   it('counts a descent half', () => {
     const drag = 0.5 * 1.2 * 0.32 * 100, gravity = 80 * 9.81 * (-0.02 + 0.004);

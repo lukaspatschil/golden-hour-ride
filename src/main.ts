@@ -97,6 +97,7 @@ st.goNear = (x, z) => {                // for checking: ride to the road nearest
   st.s = Math.max(0, b * LEN / road.n - 60); return Math.round(Math.sqrt(bd));
 };
 st.weather = (n, i) => setWeather(n, i);
+st.lens = () => post.read();
 initInput(LEN);
 // The ride file: a real course also gets its true position, so the ride draws on the map; the invented valley has none to give.
 const origin = real?.origin;
@@ -122,7 +123,7 @@ if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobar
 const clock = new THREE.Clock(), view = cockpit.createView(camera, road), pose = view.pose;
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
-let sceneT = 0, sceneI = 0, first = true;
+let sceneT = 0, sceneI = 0, first = true, frameFailed = false;
 
 function frame(dt: number) {
   U.time.value += dt;
@@ -158,7 +159,10 @@ function tick() {
   try {                                // one bad frame must not stop the ride
     frame(Math.min(clock.getDelta(), 0.05));
     if (first) { first = false; $('loading').style.opacity = '0'; setTimeout(() => $('loading').remove(), 900); }
-  } catch (err) { report('frame', err); }
+  } catch (err) {
+    report('frame', err);
+    if (!frameFailed) { frameFailed = true; setTimeout(() => { throw err; }); }   // surface the first one as an uncaught error, so tests and devtools see it
+  }
   requestAnimationFrame(tick);
 }
 tick();

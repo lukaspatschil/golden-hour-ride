@@ -105,5 +105,7 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
     lensU.uSpeed.value = Math.min(1, v / 22);
     lensU.uTime.value = U.time.value; lensU.uRain.value = w.rain; lensU.uPaint.value = w.paint;
   }
-  return { composer, aim };
+  /** What the lens was last set to, for checking that frames move it. */
+  const read = () => ({ time: lensU.uTime.value, speed: lensU.uSpeed.value, sunUv: raysU.uSunUv.value.toArray() });
+  return { composer, aim, read };
 }
