@@ -1,0 +1,22 @@
+/** The one place that knows the courses. */
+export interface CourseEntry {
+  id: string;
+  /** display name */ name: string;
+  /** must equal `version` in course.json */ version: number;
+  /** where course.json lives, relative to the page */ dataUrl: string;
+  /** the side of the road you ride on */ side: 'left' | 'right';
+  /** what the scene adds: sheep, hay, quarry-smoke, chalets (the Christmas look) */ scenery: string[];
+  /** text for the ride log */ region: string;
+}
+
+export const COURSES: readonly CourseEntry[] = [
+  { id: 'valley', name: 'the valley', version: 1, dataUrl: 'courses/valley/course.json', side: 'left', scenery: ['chalets'], region: 'Alps' },
+  { id: 'leckhampton', name: 'Leckhampton Hill', version: 1, dataUrl: 'courses/leckhampton/course.json', side: 'left',
+    scenery: ['sheep', 'hay', 'quarry-smoke'], region: 'Leckhampton' },
+];
+
+/** The course for a ?course= value; anything unknown (or none) is the valley. */
+export const courseById = (id: string | null): CourseEntry => COURSES.find(c => c.id === id) ?? COURSES[0]!;
+
+/** Where you ride across the road's middle, m: left is negative. */
+export const laneOf = (c: CourseEntry): number => c.side === 'left' ? -1.75 : 1.75;

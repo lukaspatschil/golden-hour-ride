@@ -1,0 +1,48 @@
+import { readFileSync } from 'node:fs';
+import { describe, it, expect } from 'vitest';
+import { loadCourse, parseCourse, type CourseFile } from './format';
+import { courseById } from './registry';
+
+const valley = courseById('valley'), leck = courseById('leckhampton');
+const file = (): CourseFile => ({ format: 2, id: 'valley', version: 1, length: 6, start: 0, credit: '',
+  route: { s: [0, 2, 4], x: [0, 1, 2], y: [0, 0, 0], z: [0, 1, 0], lat: null, lon: null }, terrain: null, features: {}, osm: null });
+const fromDisk = (path: string) => { const b = readFileSync(path); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
+// a fetch that serves public/
+const serve = (async (url: string) => {
+  try { const b = fromDisk('public/' + url); return { ok: true, status: 200, json: async () => JSON.parse(new TextDecoder().decode(b)), arrayBuffer: async () => b }; }
+  catch { return { ok: false, status: 404 }; }
+}) as unknown as typeof fetch;
+
+describe('parseCourse', () => {
+  it('accepts a good file', () => expect(parseCourse(valley, file(), null).heights).toBeNull());
+  it.each([
+    ['not format 2', (f: CourseFile) => { (f as { format: number }).format = 1; }, /format 2/],
+    ['another version', (f: CourseFile) => { f.version = 2; }, /version 2, the app expects 1/],
+    ['too few points', (f: CourseFile) => { f.route.s = [0]; }, /too few/],
+    ['uneven arrays', (f: CourseFile) => { f.route.z = [0]; }, /route.z/],
+    ['s not rising', (f: CourseFile) => { f.route.s = [0, 2, 2]; }, /does not rise at point 2/],
+    ['short loop', (f: CourseFile) => { f.length = 4; }, /shorter/],
+    ['wrong heights size', (f: CourseFile) => { f.terrain = { cell: 10, nx: 2, nz: 2, x0: 0, z0: 0, min: 0, max: 1, heights: 'heights.bin' }; }, /8 bytes, not 0/],
+  ])('rejects %s', (_, change, msg) => {
+    const f = file(); change(f);
+    expect(() => parseCourse(valley, f, null)).toThrow(msg);
+  });
+  it('rejects something that is not a course', () => expect(() => parseCourse(valley, null, null)).toThrow(/Course "valley" can't be loaded/));
+});
+
+describe('loadCourse', () => {
+  it('loads the valley without ground heights', async () => {
+    const c = await loadCourse(valley, serve);
+    expect(c.heights).toBeNull();
+    expect(c.file.start).toBe(0);
+  });
+  it('loads Leckhampton with its heights', async () => {
+    const c = await loadCourse(leck, serve), t = c.file.terrain!;
+    expect(c.heights!.length).toBe(t.nx * t.nz);
+    expect(c.heights!.every(h => h >= t.min - 1e-3 && h <= t.max + 1e-3)).toBe(true);
+    expect(c.file.start).toBe(850);
+  });
+  it('says which file is missing', async () => {
+    await expect(loadCourse({ ...valley, dataUrl: 'courses/none/course.json' }, serve)).rejects.toThrow(/courses\/none\/course.json answered 404/);
+  });
+});

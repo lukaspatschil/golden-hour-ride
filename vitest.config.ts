@@ -7,7 +7,7 @@ const PURE = ['src/core/**/*.ts', 'src/course/**/*.ts', 'src/devices/parse/**/*.
 export default defineConfig({
   test: {
     environment: 'node',          // storage tests set happy-dom and fake-indexeddb per file
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tools/**/*.test.ts'],
     coverage: { provider: 'v8', include: PURE, exclude: ['**/*.test.ts'], thresholds: { lines: 90, perFile: true } },
   },
 });
