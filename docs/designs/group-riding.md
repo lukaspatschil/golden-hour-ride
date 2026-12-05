@@ -941,7 +941,7 @@ Für jedes Modul gilt: Code aus `src/main.ts` herausschneiden, Typen ergänzen, 
 
 ##### 57. `src/core/opponents.ts` (Neu) und Test (Neu)
 
-*   **Änderung:** Die gemeinsame Gegnerliste aus Pacer und Ghost, ab M8 mit Mitfahrern. Szene und HUD lesen ab hier ebenfalls daraus.
+*   **Änderung:** Die gemeinsame Gegnerliste aus Pacer und Ghost, ab M8 mit Mitfahrern. Ab M6b liest die Minimap daraus, Szene und HUD ab M8.
 
 ##### 58. `index.html`, `src/styles/app.css` (Ändern)
 
