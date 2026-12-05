@@ -37,6 +37,7 @@ import { initRideLog } from './ui/ride-log';
 import { initPacer, updatePacer } from './ui/pacer';
 import { initGhost, updateGhost } from './ui/ghost';
 import { updateHud } from './ui/hud';
+import { initMinimap, updateMinimap } from './ui/minimap';
 import { initTrainer, cadence } from './devices/trainer';
 import { initHeartRate, heartRate } from './devices/heart-rate';
 import { initController } from './devices/controller';
@@ -117,6 +118,7 @@ initAudio(XMAS);
 placeChristmasSound(chalets, camera);
 initPacer(buildRider(scene, false));
 initGhost(buildRider(scene, true), COURSE);
+initMinimap(road);
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }
@@ -154,6 +156,7 @@ function frame(dt: number) {
   post.aim(S.sunDir, wx, st.v);
   updateAudio(dt, wx.rain);
   updateHud(dt, bars.drawHeadUnit);
+  updateMinimap();
   post.composer.render();
 }
 

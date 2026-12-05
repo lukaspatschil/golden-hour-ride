@@ -41,6 +41,8 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 **Name tag** above a rider: panel style (`--panel-bg-80`, 1px border in the jersey colour, pill radius), 11px, uppercase, letter-spacing `.08em`. Hidden in `body.clean`.
 
+**Minimap:** 140 × 140px bottom left, 30px in and 96px up (above the HUD), chip style (`--panel-bg-45`, `--blur-6`, border `--white-30`, radius 14px). Road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`. Hidden in `body.clean` and below 700 × 500.
+
 ## Type
 
 Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`; buttons use `font: inherit`. The shifter overlay from `remote-laptop.js` still uses `11px/1.4 -apple-system, Segoe UI, sans-serif`; new UI uses the main font. Numbers use `font-variant-numeric: tabular-nums`. Weights in use: 300, 500 and 600.

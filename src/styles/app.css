@@ -88,6 +88,10 @@ canvas#c { display: block; width: 100vw; height: 100vh; }
 #log td:last-child { text-align: right; }
 #log .muted { opacity: .65; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit { display: none; }
+body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap { display: none; }
 body.clean { cursor: none; }
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 46vw; text-align: right; }
+/* minimap: a panel bottom left, above the HUD; too cramped below 700 × 500, so gone there (phones included) */
+#minimap { position: fixed; left: 30px; bottom: 96px; width: 140px; height: 140px; border-radius: 14px; background: var(--panel-bg-45);
+  border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-6)); pointer-events: none; }
+@media (max-width: 699px), (max-height: 499px) { #minimap { display: none; } }

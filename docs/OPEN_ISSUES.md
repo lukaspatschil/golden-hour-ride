@@ -26,6 +26,9 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M6a `s` in the ride file:** the TCX takes positions from `latLonAt(s)` on the road's centre line, without the ±1.75 m lane offset: under GPS accuracy, and the same for both sides. Tracks are not persisted, so old rows without `s`/`hr`/`cad` only matter in tests; the type keeps those columns optional.
 - **M6a strap rejoin:** after a reload the strap button tries only the remembered strap's id from `getDevices()`, so it never reaches for the trainer.
 - **M6a coasting:** Cycling Power cadence falls to 0 after 3 s without a new crank event (wall clock), as the review asked.
+- **M6b minimap place:** bottom left sits above the HUD tiles (`bottom: 96px`), not on them; on phones the < 700 × 500 rule hides it, so the 390px layout is unchanged. Colours: road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, read once via `getComputedStyle`.
+- **M6b opponents:** `core/opponents.ts` lists pacer and ghost (you are drawn separately); only the minimap reads it so far, scene and HUD keep their own pacer/ghost code until M8 adds live riders.
+- **M6b e2e:** the "own dot moves" check compares the canvas's `toDataURL()` instead of a screenshot, because the scene shows through the panel and never holds still.
 
 ## Problems
 
