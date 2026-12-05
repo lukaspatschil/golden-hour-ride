@@ -155,8 +155,10 @@ function frame(dt: number) {
 }
 
 function tick() {
-  try { frame(Math.min(clock.getDelta(), 0.05)); } catch (err) { report('frame', err); }   // one bad frame must not stop the ride
-  if (first) { first = false; $('loading').style.opacity = '0'; setTimeout(() => $('loading').remove(), 900); }
+  try {                                // one bad frame must not stop the ride
+    frame(Math.min(clock.getDelta(), 0.05));
+    if (first) { first = false; $('loading').style.opacity = '0'; setTimeout(() => $('loading').remove(), 900); }
+  } catch (err) { report('frame', err); }
   requestAnimationFrame(tick);
 }
 tick();

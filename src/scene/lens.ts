@@ -12,9 +12,9 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.6, 3.5);
   composer.addPass(bloom);
-  const raysU = { tDiffuse: { value: null }, uSunUv: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 }, uThr: { value: hazeLum * 2.0 } };
+  const raysInit = { tDiffuse: { value: null }, uSunUv: { value: new THREE.Vector2(0.5, 0.5) }, uAmt: { value: 0 }, uThr: { value: hazeLum * 2.0 } };
   const rays = new ShaderPass({      // light shafts: smear the bright sky outward from the sun
-    uniforms: raysU,
+    uniforms: raysInit,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
     uniform sampler2D tDiffuse; uniform vec2 uSunUv; uniform float uAmt, uThr; varying vec2 vUv;
@@ -34,10 +34,11 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
     }`,
   });
   composer.addPass(rays);
+  const raysU = rays.uniforms as typeof raysInit;        // ShaderPass works on its own copy of the uniforms
   composer.addPass(new OutputPass());
-  const lensU = { tDiffuse: { value: null }, uTime: { value: 0 }, uSpeed: { value: 0 }, uRain: { value: 0 }, uPaint: { value: 0 }, uAspect: { value: innerWidth / innerHeight } };
+  const lensInit = { tDiffuse: { value: null }, uTime: { value: 0 }, uSpeed: { value: 0 }, uRain: { value: 0 }, uPaint: { value: 0 }, uAspect: { value: innerWidth / innerHeight } };
   const lens = new ShaderPass({
-    uniforms: lensU,
+    uniforms: lensInit,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime, uSpeed, uRain, uPaint, uAspect; varying vec2 vUv;
@@ -87,6 +88,7 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
     }`,
   });
   composer.addPass(lens);
+  const lensU = lens.uniforms as typeof lensInit;
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);

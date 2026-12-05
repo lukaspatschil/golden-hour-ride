@@ -132,14 +132,14 @@ export function initController(setWeather: (name: string) => void): void {
       const dev = await navigator.bluetooth.requestDevice(want);
       trying = dev; pad.name = dev.name || 'unnamed device';
       const gatt = await step('Connecting…', dev.gatt!.connect(), 20000);
-      dev.addEventListener('gattserverdisconnected', () => { const was = conn.dev; conn.lost(); pad.haptic = pad.rx = null; pad.held = 0; if (was) label('Connect controller'); }, { once: true });
+      dev.addEventListener('gattserverdisconnected', () => { report('bluetooth', 'controller disconnected'); const was = conn.dev; conn.lost(); pad.haptic = pad.rx = null; pad.held = 0; if (was) label('Connect controller'); }, { once: true });
       let svc: BluetoothRemoteGATTService | null = null;
       try { svc = await step('Looking for buttons…', gatt.getPrimaryService(SVC)); } catch (err) { if (stuck(err)) throw err; }
-      if (!svc) { await joinRide(gatt); conn.connected(dev); label('Controller: ready'); return; }
+      if (!svc) { await joinRide(gatt); conn.connected(dev); report('bluetooth', 'controller connected: ' + pad.name); label('Controller: ready'); return; }
       const ch = await svc.getCharacteristic(BUTTONS);
       ch.addEventListener('characteristicvaluechanged', ev => onButtons((ev.target as Char).value!));
       await ch.startNotifications();
-      conn.connected(dev); pad.down.clear();
+      conn.connected(dev); pad.down.clear(); report('bluetooth', 'controller connected: ' + pad.name);
       try { pad.haptic = await svc.getCharacteristic(HAPTIC); } catch { pad.haptic = null; }   // no buzz on this one
       try {                                              // tell the controller who we are and which buttons we use
         const txt = (t: string) => [t.length, ...new TextEncoder().encode(t)], ids = Object.keys(ACT).map(Number);

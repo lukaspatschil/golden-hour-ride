@@ -153,6 +153,7 @@ export async function useTrainer(dev: BluetoothDevice): Promise<void> {
       void conn.rejoin(dev);
     });
   }
+  report('bluetooth', 'trainer connected: ' + (dev.name || dev.id));
   conn.connected(dev); bike.since = performance.now(); bike.heard = 0; $('bt').title = dev.name || '';
   await ftmsStart(server);
   if (dev.gatt!.connected) btLabel();
