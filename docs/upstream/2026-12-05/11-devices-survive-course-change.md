@@ -161,3 +161,7 @@ None added. Uses `#ds-trainer`, `#devlabel`, `#bt`.
 
 - `npm run verify` passes with the new unit and e2e cases.
 - Manual in Chrome with a real trainer: connect, switch Alps → Leckhampton Hill in `#places`; the new page shows `Reconnecting bike…` then `Bike connected` with no click, within ~5 s. Wait 3 min on a closed tab and reopen: no auto connect.
+
+## Update after b2345ec (M6a landed)
+
+There is now a second device, the heart-rate strap: `src/devices/heart-rate.ts`, `#hrbt`, and `loadHr` in `storage/prefs.ts`. The trainer's `getDevices` filter skips the strap and any device already connected. Give the strap the same rejoin flag and auto rejoin, so a course change keeps both devices. Extend the e2e case to `e2e/sensors.spec.ts`.

@@ -137,3 +137,7 @@ Lines L5049–5058 (stream strip, pacer/ghost gap, `pwrkeys`, `connrow`) belong 
 - `npm run verify` passes.
 - A: bottom left shows avg watts and time; "no trainer" under the label in accent; click still opens Devices.
 - B (later): resize the window from wide to 800 px; the numbers shrink and never overlap the left hood; with pacer and ghost on they stay one row until the scale would drop below 0.6.
+
+## Update after b2345ec (M6a, M6b landed)
+
+`#minimap` now exists: `left: 30px; bottom: 96px`, 140 × 140, hidden below 700 × 500 and in `body.clean` (`src/styles/app.css`). The HUD gained `#h-hrt` (bpm) and `#h-cadt` (rpm), shown only once a strap or a cadence is seen, and wraps on phones (`max-width: 480px`). For part B, the fitted HUD height must also set the minimap's `bottom` (for example a CSS variable `--hud-h` that both use). Otherwise a wrapped row runs under the minimap. Part A is unaffected.

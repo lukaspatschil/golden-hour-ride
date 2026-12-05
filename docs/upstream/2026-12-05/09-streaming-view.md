@@ -160,3 +160,7 @@ New IDs: `streambar`, `sb-a`, `sb-b`, `stream`, `snrow`, `sname`. New hooks `st.
 
 - `npm run verify` passes.
 - Manual: OBS browser source at `/?stream=Name` 1920×1080 shows only the road, the strip top-left, and nothing bottom-right; buttons fade after 3 s of still mouse while riding; moving the mouse brings them back.
+
+## Update after b2345ec
+
+The minimap (`#minimap`, bottom left) landed. In stream mode, hide it like the other buttons or move it out of the camera corner. The idle-cursor part builds on plan 04 (`body.nocursor`). If 04 is in, reuse its timer instead of adding a second one.
