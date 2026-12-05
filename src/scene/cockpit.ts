@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { canvas2d } from './util';
+import { st } from '../state';
 import type { Route } from '../course/route';
 
 const V3 = THREE.Vector3;
-export let LANE = -1.75;            // where you ride across the road's middle, from the course's side
-export const setLane = (lane: number): void => { LANE = lane; };
 
 /** The handlebars, front tyre and head unit, fixed to the camera. */
 export function build(camera: THREE.Camera) {
@@ -57,9 +56,9 @@ export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Ve
       const effort = Math.min(1, power / 300);
       phase += dt * Math.PI * 2 * (power > 5 ? 60 + Math.min(40, power / 8) : 0) / 60;
       const sway = Math.sin(phase);
-      camera.position.copy(pose.p).addScaledVector(pose.r, LANE + sway * 0.004 * effort);
+      camera.position.copy(pose.p).addScaledVector(pose.r, st.lane + sway * 0.004 * effort);
       camera.position.y += 1.52;
-      look.copy(ahead.p).addScaledVector(ahead.r, LANE); look.y += 0.3;
+      look.copy(ahead.p).addScaledVector(ahead.r, st.lane); look.y += 0.3;
       camera.lookAt(look);
       camera.rotateZ(-lean);
       const fov = 62 + Math.min(v, 20) * 0.75;

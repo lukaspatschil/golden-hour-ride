@@ -9,7 +9,6 @@ import { GHOST_MAX, ghostKmh, shouldKeep, replay, ghostResult, type GhostRide } 
 import { gapSecs } from '../core/gap-text';
 import { loadGhost, saveGhost } from '../storage/ghost';
 import { place, type Rider } from '../scene/riders';
-import { LANE } from '../scene/cockpit';
 import { pacer } from './pacer';
 import type { Route } from '../course/route';
 import type * as THREE from 'three';
@@ -65,5 +64,5 @@ export function updateGhost(road: Route<THREE.Vector3>, dt: number): void {
   ghost.secs = gapSecs(ghost.gap, st.v, now.v);
   if (!st.stopped && now.v > 0.3) { rider.crank += dt * Math.PI * 2 * 85 / 60; rider.pedal(); }
   road.at(st.s + ghost.gap, rider.pose);
-  place(rider, LANE + (pacer.on ? 1.6 : 0.9));   // the pacer's line, or beside it when both ride
+  place(rider, st.lane + (pacer.on ? 1.6 : 0.9));   // the pacer's line, or beside it when both ride
 }

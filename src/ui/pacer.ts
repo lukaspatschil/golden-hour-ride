@@ -5,7 +5,6 @@ import { $ } from './dom';
 import { st } from '../state';
 import { stepPacer, pacerResult, pacerWatts, type Pacer } from '../core/pacer';
 import { place, type Rider } from '../scene/riders';
-import { LANE } from '../scene/cockpit';
 import type { Route } from '../course/route';
 import type * as THREE from 'three';
 
@@ -44,5 +43,5 @@ export function updatePacer(road: Route<THREE.Vector3>, dt: number): void {
     rider.crank += dt * Math.PI * 2 * 85 / 60; rider.pedal();
   }
   road.at(st.s + pacer.gap, pp);
-  place(rider, LANE + 0.9);   // a little nearer the middle of the road than you, so you can ride past
+  place(rider, st.lane + 0.9);   // a little nearer the middle of the road than you, so you can ride past
 }

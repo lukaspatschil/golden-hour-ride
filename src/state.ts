@@ -22,7 +22,7 @@ export interface RideState {
   /** one point a second for the ride file */ track: TrackPoint[];
   /** ride time of the last track point */ sampled: number;
   /** road gradient in %, smoothed, for the HUD and the trainer */ grade: number;
-  /** where you ride across the road's middle, m, from the course's side */ lane?: number;
+  /** where you ride across the road's middle, m, from the course's side */ lane: number;
 
   // the phone shifter's hooks
   toast?: (text: string) => void;
@@ -60,7 +60,7 @@ export interface RideState {
 
 declare global { interface Window { ride: RideState } }
 
-export const st: RideState = { s: 0, v: 6, power: 220, target: 220, dist: 0, trainer: false, stopped: false, time: 0, work: 0, climb: 0, track: [], sampled: -1, grade: 0 };
+export const st: RideState = { s: 0, v: 6, power: 220, target: 220, dist: 0, trainer: false, stopped: false, time: 0, work: 0, climb: 0, track: [], sampled: -1, grade: 0, lane: -1.75 };
 
 /** Start the ride at s metres along the loop and publish it as window.ride. */
 export function createState(start: number): RideState {

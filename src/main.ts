@@ -26,7 +26,6 @@ import * as dust from './scene/dust';
 import * as quarry from './scene/quarry-smoke';
 import * as weather from './scene/weather';
 import * as cockpit from './scene/cockpit';
-import { setLane } from './scene/cockpit';
 import * as lens from './scene/lens';
 import { buildRider } from './scene/riders';
 import { toast } from './ui/toast';
@@ -63,7 +62,6 @@ const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c')
 const S = sky.build(gl, scene, XMAS);
 const real = realCourse(course);
 if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
-setLane(laneOf(ENTRY));
 initPlaces(COURSE, XMAS);
 const road = roads.line(course.file), LEN = road.len;
 const ground = terrain.build(scene, road, real, S, img, XMAS);

@@ -5,14 +5,14 @@ export interface CourseEntry {
   /** must equal `version` in course.json */ version: number;
   /** where course.json lives, relative to the page */ dataUrl: string;
   /** the side of the road you ride on */ side: 'left' | 'right';
-  /** what the scene adds: sheep, hay, quarry-smoke, chalets (the Christmas look) */ scenery: string[];
+  /** what the scene adds: sheep (and hay stooks), quarry-smoke, chalets (the Christmas look) */ scenery: string[];
   /** text for the ride log */ region: string;
 }
 
 export const COURSES: readonly CourseEntry[] = [
   { id: 'valley', name: 'the valley', version: 1, dataUrl: 'courses/valley/course.json', side: 'left', scenery: ['chalets'], region: 'Alps' },
   { id: 'leckhampton', name: 'Leckhampton Hill', version: 1, dataUrl: 'courses/leckhampton/course.json', side: 'left',
-    scenery: ['sheep', 'hay', 'quarry-smoke'], region: 'Leckhampton' },
+    scenery: ['sheep', 'quarry-smoke'], region: 'Leckhampton' },
 ];
 
 /** The course for a ?course= value; anything unknown (or none) is the valley. */

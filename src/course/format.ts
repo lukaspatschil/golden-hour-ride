@@ -27,9 +27,11 @@ export function parseCourse(entry: CourseEntry, json: unknown, bin: ArrayBuffer 
   if (n < 3) bad('the route has too few points');
   for (const k of ['x', 'y', 'z', 'lat', 'lon'] as const) if (r[k] !== null && r[k]?.length !== n) bad(`route.${k} has a different length from route.s`);
   for (let i = 1; i < n; i++) if (!(r.s[i]! > r.s[i - 1]!)) bad(`route.s does not rise at point ${i}`);
+  for (const k of ['x', 'y', 'z'] as const) { const i = r[k].findIndex(v => !Number.isFinite(v)); if (i >= 0) bad(`route.${k} is not a number at point ${i}`); }
   if (!(f.length > r.s[n - 1]!)) bad('the loop length is shorter than the route');
   const t = f.terrain;
   if (!t) return { file: f, heights: null };
+  for (const k of ['nx', 'nz'] as const) if (!Number.isInteger(t[k]) || t[k] <= 0) bad(`terrain.${k} must be a whole number above 0, not ${t[k]}`);
   if (!bin || bin.byteLength !== t.nx * t.nz * 2) bad(`heights.bin should be ${t.nx * t.nz * 2} bytes, not ${bin?.byteLength ?? 0}`);
   const q = new DataView(bin!), h = new Float32Array(t.nx * t.nz);
   for (let i = 0; i < h.length; i++) h[i] = t.min + q.getUint16(i * 2, true) / 65535 * (t.max - t.min);
@@ -39,7 +41,8 @@ export function parseCourse(entry: CourseEntry, json: unknown, bin: ArrayBuffer 
 /** Fetch course.json (and heights.bin next to it) and check them. */
 export async function loadCourse(entry: CourseEntry, get: typeof fetch = fetch): Promise<Course> {
   const ok = async (url: string) => { const res = await get(url); if (!res.ok) throw new Error(`Course "${entry.id}" can't be loaded: ${url} answered ${res.status}.`); return res; };
-  const json = await (await ok(entry.dataUrl)).json() as CourseFile;
-  const bin = json?.terrain ? await (await ok(entry.dataUrl.replace(/[^/]*$/, json.terrain.heights))).arrayBuffer() : null;
+  const v = `?v=${entry.version}`;   // a new course version must not come from the browser's cache
+  const json = await (await ok(entry.dataUrl + v)).json() as CourseFile;
+  const bin = json?.terrain ? await (await ok(entry.dataUrl.replace(/[^/]*$/, json.terrain.heights) + v)).arrayBuffer() : null;
   return parseCourse(entry, json, bin);
 }
