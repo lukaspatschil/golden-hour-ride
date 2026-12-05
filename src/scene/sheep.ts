@@ -12,17 +12,17 @@ export interface Stamp { x: number; z: number; r: number; amt: number }
 /** 19th-century touches on a real course: sheep on the hill, hay stooks in cut fields in the vale.
  *  Returns the grazed and cut patches for the meadow, and counts for checking. */
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse) {
-  const { P, R, T, n: N } = road, { TS, TC, TG, TW, tPos, tCol, meshH } = terrain;
+  const { P, R, T, n: N } = road, { X0, Z0, X1, Z1, TC, NX, NZ, tPos, tCol, meshH } = terrain;
   const stamps: Stamp[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
-  const open = (x: number, z: number) => Math.abs(x) < TS / 2 - 60 && Math.abs(z) < TS / 2 - 60 && !real.wood(x, z);
+  const open = (x: number, z: number) => x > X0 + 60 && x < X1 - 60 && z > Z0 + 60 && z < Z1 - 60 && !real.wood(x, z);
   const slopeAt = (x: number, z: number) => Math.hypot(demH(real, x + 10, z) - demH(real, x - 10, z), demH(real, x, z + 10) - demH(real, x, z - 10)) / 20;
   const roadGap = (x: number, z: number) => { const nr = road.nearRoad(x, z); return nr ? nr.d : 999; };
   const tint = (x: number, z: number, r: number, c: number[]) => {                      // recolour the ground around a point
-    const i0 = Math.round((x + TS / 2) / TC), j0 = Math.round((z + TS / 2) / TC), n = Math.ceil(r / TC);
+    const i0 = Math.round((x - X0) / TC), j0 = Math.round((z - Z0) / TC), n = Math.ceil(r / TC);
     for (let j = j0 - n; j <= j0 + n; j++) for (let i = i0 - n; i <= i0 + n; i++) {
-      if (i < 0 || j < 0 || i > TG || j > TG) continue;
-      const k = j * TW + i, f = smooth(r, r * 0.6, Math.hypot(tPos[k * 3]! - x, tPos[k * 3 + 2]! - z));
+      if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
+      const k = j * NX + i, f = smooth(r, r * 0.6, Math.hypot(tPos[k * 3]! - x, tPos[k * 3 + 2]! - z));
       for (let a = 0; a < 3; a++) tCol[k * 3 + a]! += (c[a]! - tCol[k * 3 + a]!) * f;
     }
   };

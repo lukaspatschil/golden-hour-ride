@@ -22,24 +22,26 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     const k = real ? smooth(6, 34, n.d) : smooth(9, 62, n.d);     // a real hillside keeps its shape closer to the road
     return (n.y - 0.6) * (1 - k) + b * k;
   }
-  const TS = real ? real.size : 3200, TG = real ? real.cells : 400, TC = TS / TG, TW = TG + 1;
-  const H = new Float32Array(TW * TW);
-  const tPos = new Float32Array(TW * TW * 3), tUv = new Float32Array(TW * TW * 2), tCol = new Float32Array(TW * TW * 3);
-  for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
-    const x = -TS / 2 + ix * TC, z = -TS / 2 + iz * TC, k = iz * TW + ix, h = terrainH(x, z);
+  // the grid: north-west corner, spacing and points across (x) and down (z); the valley's is 3.2 km square round 0
+  const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : 8, NX = real ? real.nx : 401, NZ = real ? real.nz : 401;
+  const X1 = X0 + (NX - 1) * TC, Z1 = Z0 + (NZ - 1) * TC, NV = NX * NZ;
+  const H = new Float32Array(NV);
+  const tPos = new Float32Array(NV * 3), tUv = new Float32Array(NV * 2), tCol = new Float32Array(NV * 3);
+  for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+    const x = X0 + ix * TC, z = Z0 + iz * TC, k = iz * NX + ix, h = terrainH(x, z);
     H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2);
   }
-  const tIdx = new Uint32Array(TG * TG * 6);
-  for (let iz = 0, q = 0; iz < TG; iz++) for (let ix = 0; ix < TG; ix++) {
-    const a = iz * TW + ix, b = a + TW, c = b + 1, d = a + 1;
+  const tIdx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
+  for (let iz = 0, q = 0; iz < NZ - 1; iz++) for (let ix = 0; ix < NX - 1; ix++) {
+    const a = iz * NX + ix, b = a + NX, c = b + 1, d = a + 1;
     tIdx[q++] = a; tIdx[q++] = b; tIdx[q++] = d; tIdx[q++] = b; tIdx[q++] = c; tIdx[q++] = d;
   }
   const h = (k: number) => H[k]!;
   // Exact height of the rendered mesh (so grass and trees sit on it, not near it).
   function meshH(x: number, z: number) {
-    const fx = (x + TS / 2) / TC, fz = (z + TS / 2) / TC;
-    const ix = Math.min(TG - 1, Math.max(0, Math.floor(fx))), iz = Math.min(TG - 1, Math.max(0, Math.floor(fz)));
-    const u = fx - ix, v = fz - iz, a = h(iz * TW + ix), b = h((iz + 1) * TW + ix), c = h((iz + 1) * TW + ix + 1), d = h(iz * TW + ix + 1);
+    const fx = (x - X0) / TC, fz = (z - Z0) / TC;
+    const ix = Math.min(NX - 2, Math.max(0, Math.floor(fx))), iz = Math.min(NZ - 2, Math.max(0, Math.floor(fz)));
+    const u = fx - ix, v = fz - iz, a = h(iz * NX + ix), b = h((iz + 1) * NX + ix), c = h((iz + 1) * NX + ix + 1), d = h(iz * NX + ix + 1);
     return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v);
   }
   const tGeo = new THREE.BufferGeometry();
@@ -47,11 +49,11 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const tMix = new Float32Array(TW * TW * 2);
+  const tMix = new Float32Array(NV * 2);
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
-    for (let k = 0; k < TW * TW; k++) {
+    for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
       const rk = smooth(0.86, 0.66, ny), sn = xmas ? smooth(0.42, 0.72, ny) * 1.25 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny);
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
@@ -61,17 +63,17 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
     tGeo.setAttribute('aMix', new THREE.BufferAttribute(tMix, 2));
     // Relief that reads from far away: gullies darker, crests lighter, and ridges casting long shadows across distant slopes.
-    const shade = new Float32Array(TW * TW);
-    for (let iz = 0; iz < TW; iz++) for (let ix = 0; ix < TW; ix++) {
-      const k = iz * TW + ix, x = tPos[k * 3]!, hk = h(k), z = tPos[k * 3 + 2]!;
-      const around = h(iz * TW + Math.max(ix - 1, 0)) + h(iz * TW + Math.min(ix + 1, TG)) + h(Math.max(iz - 1, 0) * TW + ix) + h(Math.min(iz + 1, TG) * TW + ix);
+    const shade = new Float32Array(NV);
+    for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
+      const k = iz * NX + ix, x = tPos[k * 3]!, hk = h(k), z = tPos[k * 3 + 2]!;
+      const around = h(iz * NX + Math.max(ix - 1, 0)) + h(iz * NX + Math.min(ix + 1, NX - 1)) + h(Math.max(iz - 1, 0) * NX + ix) + h(Math.min(iz + 1, NZ - 1) * NX + ix);
       const cav = Math.min(1.2, Math.max(0.6, 1 - (around - 4 * hk) * 0.06));
       tCol[k * 3]! *= cav; tCol[k * 3 + 1]! *= cav; tCol[k * 3 + 2]! *= cav;
       let lit = 1, far = smooth(450, 650, Math.hypot(x, z));
       if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach
       if (far > 0) for (let t = 20; t < 1400; t += 22) {            // walk toward the sun; does a ridge get in the way?
         const px = x + sunDir.x * t, pz = z + sunDir.z * t;
-        if (Math.abs(px) > TS / 2 || Math.abs(pz) > TS / 2) break;
+        if (px < X0 || px > X1 || pz < Z0 || pz > Z1) break;
         lit = Math.min(lit, (hk + 3 + sunDir.y * t - meshH(px, pz)) / t * 10);
         if (lit <= 0) { lit = 0; break; }
       }
@@ -97,6 +99,6 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, TS, TG, TC, TW, meshH, mat };
+  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, mat };
 }
 export type Terrain = ReturnType<typeof build>;

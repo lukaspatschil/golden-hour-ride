@@ -6,20 +6,20 @@ import type { Stamp } from './sheep';
 
 /** The meadow: a field of grass that travels with the rider and reads the terrain's height from a texture. */
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean) {
-  const { H, tPos, tMix: mix, TS, TC, TG, TW } = terrain;
-  const data = new Float32Array(TW * TW * 4);
-  for (let k = 0; k < TW * TW; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
+  const { H, tPos, tMix: mix, X0, Z0, TC, NX, NZ } = terrain;
+  const data = new Float32Array(NX * NZ * 4);
+  for (let k = 0; k < NX * NZ; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
     const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, nr = road.nearRoad(x, z);
     data.set([H[k]!, nr ? Math.min(nr.d, 100) : 100, Math.max(mix[k * 2]!, mix[k * 2 + 1]!), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);
   }
   for (const s of stamps) {            // grazed pasture and stubble: shorter grass, or none
-    const i0 = Math.round((s.x + TS / 2) / TC), j0 = Math.round((s.z + TS / 2) / TC), n = Math.ceil(s.r / TC);
+    const i0 = Math.round((s.x - X0) / TC), j0 = Math.round((s.z - Z0) / TC), n = Math.ceil(s.r / TC);
     for (let j = j0 - n; j <= j0 + n; j++) for (let i = i0 - n; i <= i0 + n; i++) {
-      if (i < 0 || j < 0 || i > TG || j > TG) continue;
-      const k = j * TW + i; data[k * 4 + 2] = Math.max(data[k * 4 + 2]!, s.amt * smooth(s.r, s.r * 0.55, Math.hypot(tPos[k * 3]! - s.x, tPos[k * 3 + 2]! - s.z)));
+      if (i < 0 || j < 0 || i >= NX || j >= NZ) continue;
+      const k = j * NX + i; data[k * 4 + 2] = Math.max(data[k * 4 + 2]!, s.amt * smooth(s.r, s.r * 0.55, Math.hypot(tPos[k * 3]! - s.x, tPos[k * 3 + 2]! - s.z)));
     }
   }
-  const field = new THREE.DataTexture(data, TW, TW, THREE.RGBAFormat, THREE.FloatType); field.needsUpdate = true;
+  const field = new THREE.DataTexture(data, NX, NZ, THREE.RGBAFormat, THREE.FloatType); field.needsUpdate = true;
   const S = 260, COUNT = 260000, inst = new Float32Array(COUNT * 4), tall = new Float32Array(COUNT), tint = new Float32Array(COUNT * 3), col = new THREE.Color();
   for (let i = 0; i < COUNT; i++) {
     inst.set([rnd() * S, rnd() * S, rnd() * 6.283, 0.6 + rnd() * 0.6], i * 4);
@@ -39,8 +39,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
     s.vertexShader = 'uniform float uTime; uniform vec2 uMeadowC; uniform sampler2D uField; attribute vec4 aInst; attribute float aTall;\n' + s.vertexShader
       .replace('#include <color_vertex>', `
       vec2 wxz = mod(aInst.xy - uMeadowC, ${S.toFixed(1)}) - ${(S / 2).toFixed(1)} + uMeadowC;   // wrap around a point ahead of the rider
-      vec2 gf = (wxz + ${(TS / 2).toFixed(1)}) / ${TC.toFixed(1)};
-      ivec2 gi = clamp(ivec2(floor(gf)), ivec2(0), ivec2(${TG - 1}));
+      vec2 gf = (wxz - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / ${TC.toFixed(1)};
+      ivec2 gi = clamp(ivec2(floor(gf)), ivec2(0), ivec2(${NX - 2}, ${NZ - 2}));
       vec2 gu = clamp(gf - vec2(gi), 0., 1.);
       vec4 fa = texelFetch(uField, gi, 0), fb = texelFetch(uField, gi + ivec2(0, 1), 0), fc = texelFetch(uField, gi + ivec2(1, 1), 0), fd = texelFetch(uField, gi + ivec2(1, 0), 0);
       vec4 fl = gu.x + gu.y <= 1. ? fa + (fd - fa) * gu.x + (fb - fa) * gu.y : fc + (fb - fc) * (1. - gu.x) + (fd - fc) * (1. - gu.y);

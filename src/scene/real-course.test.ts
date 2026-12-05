@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { demH, realCourse } from './real-course';
+import type { CourseFile } from '../course/format';
+
+// A 3 × 2 grid (not square), its north-west corner at x 100, z -50 (not centred), 10 m apart; height = x + 1000·row.
+const nx = 3, nz = 2, h = new Float32Array(nx * nz).map((_, i) => 100 + (i % nx) * 10 + 1000 * Math.floor(i / nx));
+const woods = btoa(String.fromCharCode(0b100000));         // only the last point (column 2, row 1) is woodland
+const file = { terrain: { cell: 10, nx, nz, x0: 100, z0: -50, min: 0, max: 1, heights: 'heights.bin' }, features: {}, credit: '',
+  osm: { buildings: [], trees: [], lines: [], woods, credit: '' } } as unknown as CourseFile;
+
+describe('realCourse on a grid that is neither square nor centred', () => {
+  const real = realCourse({ file, heights: h })!;
+  it('reads heights at the grid points and between them', () => {
+    expect(demH(real, 100, -50)).toBeCloseTo(100);
+    expect(demH(real, 120, -40)).toBeCloseTo(1120);
+    expect(demH(real, 115, -45)).toBeCloseTo(615);
+  });
+  it('holds the edge value outside the grid', () => expect(demH(real, 500, 500)).toBeCloseTo(1120));
+  it('finds the woodland point and nothing outside', () => {
+    expect(real.wood(120, -40)).toBe(true);
+    expect(real.wood(100, -50)).toBe(false);
+    expect(real.wood(0, 0)).toBe(false);
+  });
+});
