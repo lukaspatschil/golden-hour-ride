@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rnd, canvas2d, smooth } from './util';
-import { demH, type RealCourse } from './legacy-course';
+import { demH, type RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 

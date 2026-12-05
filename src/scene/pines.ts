@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, fbm, U } from './util';
 import { LIGHT_COLOURS, type Lights } from './christmas';
-import type { RealCourse } from './legacy-course';
+import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 

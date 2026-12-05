@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
-import type { RealCourse } from './legacy-course';
+import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 

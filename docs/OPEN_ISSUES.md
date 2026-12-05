@@ -17,6 +17,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M4 dead code dropped:** the unused `speckleTex` and the switched-off (`if (false)`) Christmas pole lights; neither drew anything.
 - **M4 coverage:** thresholds are per file and only `.ts` files of the pure globs count; `storage/prefs`, `log` and `ghost` touch localStorage, so they have tests but are not in the 90 % gate.
 - **M4 "Copy diagnostics":** a second button in Help, next to Close. Storage read errors (not only write errors) also go to the ring.
+- **M5 route spacing:** `course.json` keeps the points the browser used up to M4 (`N = floor(length / 1.5)`, about 1.5 m apart, positions to 0.1 mm) instead of re-sampling at 2 m, so the ride stays the same point for point.
+- **M5 `origin`:** `course.json` carries an extra `origin` (BNG of x = z = 0) so the ride file keeps `latLon(x, z)` byte for byte until M6a switches to `latLonAt(s)`.
+- **M5 `osm.credit` and `features: {}`:** the OSM block keeps its own `credit`, as `build_leckhampton_osm.py` writes it; the valley has empty `features`.
+- **M5 scenery tags:** valley `['chalets']` (it has the Christmas look), Leckhampton `['sheep', 'hay', 'quarry-smoke']`; ground, woods, buildings and broadleaf trees follow from `terrain`/`osm` in `course.json`, not from tags. The valley's registry name is "the valley" (loading text and ride file stay as before).
+- **M5 tests without the legacy files:** the Leckhampton road's control points stay in `tools/fixtures/leckhampton-road.json`, so the tool test can check the committed track against the M4 curve; heights and OSM were checked equal to the legacy files once before deletion.
 
 ## Problems
 

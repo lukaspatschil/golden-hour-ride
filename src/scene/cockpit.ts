@@ -3,7 +3,8 @@ import { canvas2d } from './util';
 import type { Route } from '../course/route';
 
 const V3 = THREE.Vector3;
-export const LANE = -1.75;          // you ride on the left of the road's middle
+export let LANE = -1.75;            // where you ride across the road's middle, from the course's side
+export const setLane = (lane: number): void => { LANE = lane; };
 
 /** The handlebars, front tyre and head unit, fixed to the camera. */
 export function build(camera: THREE.Camera) {

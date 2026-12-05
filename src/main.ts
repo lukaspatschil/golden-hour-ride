@@ -8,7 +8,9 @@ import { rideToTcx } from './export/tcx';
 import { firstVisit } from './storage/prefs';
 import { $ } from './ui/dom';
 import { U, loadImages } from './scene/util';
-import { loadLegacyCourse, type RealCourse } from './scene/legacy-course';
+import { realCourse } from './scene/real-course';
+import { courseById, laneOf } from './course/registry';
+import { loadCourse } from './course/format';
 import * as renderer from './scene/renderer';
 import * as sky from './scene/sky';
 import * as roads from './scene/road';
@@ -24,6 +26,7 @@ import * as dust from './scene/dust';
 import * as quarry from './scene/quarry-smoke';
 import * as weather from './scene/weather';
 import * as cockpit from './scene/cockpit';
+import { setLane } from './scene/cockpit';
 import * as lens from './scene/lens';
 import { buildRider } from './scene/riders';
 import { toast } from './ui/toast';
@@ -46,30 +49,29 @@ installGlobalHandlers(window);
 /* ---------- what to ride: ?course=leckhampton, ?theme=christmas, ?scenery ---------- */
 const params = new URLSearchParams(location.search);
 // ?theme=christmas: the same valley under snow at dusk, with lights in the trees and a few chalets
-const XMAS = params.get('theme') === 'christmas' && params.get('course') !== 'leckhampton';
-const COURSE = params.get('course') === 'leckhampton' ? 'leckhampton' : 'valley';
+const ENTRY = courseById(params.get('course')), COURSE = ENTRY.id;
+const XMAS = params.get('theme') === 'christmas' && ENTRY.scenery.includes('chalets');
 // Scenery mode (?scenery): the ride drifts along on its own at a gentle pace with nothing on screen and the weather
 // slowly changing, for leaving on in the background. ?scenery=nobars also hides the handlebars.
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 
 /* ---------- the scene, built in this order: every part draws from one seeded random sequence ---------- */
-const img = await loadImages();
+$('loading').textContent = `Building ${ENTRY.name}…`;
+// fetched alongside the images; on failure say why instead of leaving a black screen
+const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY).catch((err: Error) => { $('loading').textContent = err.message; throw err; })]);
 const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c'));
 const S = sky.build(gl, scene, XMAS);
-let real: RealCourse | null = null;
-if (COURSE !== 'valley') {
-  $('loading').textContent = 'Building Leckhampton Hill…';
-  real = await loadLegacyCourse(COURSE);
-  $('credit').textContent = real.credit + ' ' + real.osm.credit;
-}
-initPlaces(!!real, XMAS);
-const road = roads.line(real), LEN = road.len;
+const real = realCourse(course);
+if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
+setLane(laneOf(ENTRY));
+initPlaces(COURSE, XMAS);
+const road = roads.line(course.file), LEN = road.len;
 const ground = terrain.build(scene, road, real, S, img, XMAS);
 const tarmac = roads.build(scene, road, img, XMAS);
 const verge = grass.build(scene, road, ground, XMAS);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
-if (real) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
+if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
 pasture.build(scene, road, ground, verge, stamps, XMAS);
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
@@ -80,7 +82,7 @@ if (lights) built['lights'] = lights;
 if (real) buildings.build(scene, road, ground, real);
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
-if (real) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
+if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
 const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
@@ -88,8 +90,8 @@ const bars = cockpit.build(camera);
 const post = lens.build(gl, scene, camera, S.hazeLum);
 
 /* ---------- the ride state, input and UI ---------- */
-const START = real ? 850 : 0;          // Leckhampton: begin on the lane about 150 m below where the hill steepens, not out in the vale
-const st = createState(START);
+const st = createState(course.file.start);
+st.lane = laneOf(ENTRY);
 st.haze = S.hazeCol; st.built = built;
 st.goNear = (x, z) => {                // for checking: ride to the road nearest a point
   let b = 0, bd = 1e12;
@@ -101,7 +103,7 @@ st.lens = () => post.read();
 initInput(LEN);
 // The ride file: a real course also gets its true position, so the ride draws on the map; the invented valley has none to give.
 const origin = real?.origin;
-initDone(() => rideToTcx(st, origin ? { name: 'Leckhampton Hill', latLon: (x, z) => bngToLatLon(origin[0] + x, origin[1] - z) } : { name: 'the valley' }));
+initDone(() => rideToTcx(st, origin ? { name: ENTRY.name, latLon: (x, z) => bngToLatLon(origin[0] + x, origin[1] - z) } : { name: ENTRY.name }));
 st.toast = toast;
 initDevicesPanel();
 st.setDevices = setDevices;

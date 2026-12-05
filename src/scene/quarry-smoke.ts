@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rnd, U } from './util';
-import { demH, type RealCourse } from './legacy-course';
+import { demH, type RealCourse } from './real-course';
 import type { Terrain } from './terrain';
 
 /** Smoke from the quarry workings on the scarp (real courses). Returns where it rises, for checking. */

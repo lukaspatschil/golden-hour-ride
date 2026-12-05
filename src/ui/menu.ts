@@ -1,21 +1,24 @@
 import { $ } from './dom';
+import { courseById } from '../course/registry';
 import { st } from '../state';
 import { wrap } from '../core/loop';
 import { setDevices } from './devices-panel';
 import { setGear, gear } from '../devices/trainer';
 
 /** Place is where you ride, season is what the land looks like. Both are built when the page loads, so choosing either
- *  reloads; weather changes at once. Only the Alps has a Christmas so far. */
-export function initPlaces(real: boolean, xmas: boolean): void {
-  const PLACE = real ? 'leckhampton' : 'alps', SEASON = xmas ? 'christmas' : 'summer', list = $('places');
-  const go = (place: string | undefined, season: string | undefined) => { location.search = place === 'leckhampton' ? '?course=leckhampton' : season === 'christmas' ? '?theme=christmas' : ''; };
+ *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. */
+export function initPlaces(courseId: string, xmas: boolean): void {
+  const PLACE = courseId, SEASON = xmas ? 'christmas' : 'summer', list = $('places');
+  const go = (place: string | undefined, season: string | undefined) => {
+    location.search = place !== 'valley' ? '?course=' + place : season === 'christmas' ? '?theme=christmas' : '';
+  };
   for (const b of [...list.children] as HTMLElement[]) {
     if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }
     b.addEventListener('click', () => { if (b.dataset['p'] === PLACE) list.hidden = true; else go(b.dataset['p'], SEASON); });
   }
   $('course').addEventListener('click', () => { list.hidden = !list.hidden; $('course').setAttribute('aria-expanded', String(!list.hidden)); });
   for (const b of [...$('season').children] as HTMLElement[]) {
-    if (b.dataset['s'] === 'christmas' && PLACE !== 'alps') { b.remove(); continue; }
+    if (b.dataset['s'] === 'christmas' && !courseById(PLACE).scenery.includes('chalets')) { b.remove(); continue; }
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }

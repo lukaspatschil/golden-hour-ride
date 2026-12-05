@@ -22,6 +22,7 @@ export interface RideState {
   /** one point a second for the ride file */ track: TrackPoint[];
   /** ride time of the last track point */ sampled: number;
   /** road gradient in %, smoothed, for the HUD and the trainer */ grade: number;
+  /** where you ride across the road's middle, m, from the course's side */ lane?: number;
 
   // the phone shifter's hooks
   toast?: (text: string) => void;

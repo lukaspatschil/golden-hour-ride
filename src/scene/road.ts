@@ -1,25 +1,15 @@
 import * as THREE from 'three';
 import { createRoute, type Route, type Vec3 } from '../course/route';
 import { rnd, canvas2d, imgTex, GL, U, type Images } from './util';
-import type { RealCourse } from './legacy-course';
+import type { CourseFile } from '../course/format';
 
 const V3 = THREE.Vector3;
 export type Road = Route<THREE.Vector3>;
 
-/** The road line: the survey's road on a real course, or the invented valley's loop, as points every 1.5 m. */
-export function line(real: RealCourse | null): Road {
-  const ctrl: THREE.Vector3[] = [];
-  if (real) for (const p of real.road) ctrl.push(new V3(p[0], p[1], p[2]));
-  else for (let i = 0; i < 22; i++) {
-    const a = i / 22 * Math.PI * 2;
-    const r = 430 + 110 * Math.sin(a * 3 + 0.6) + 60 * Math.sin(a * 5 + 2.1);
-    ctrl.push(new V3(Math.cos(a) * r, 40 + 16 * Math.sin(a * 2 + 1) + 4 * Math.sin(a * 5), Math.sin(a) * r));
-  }
-  const curve = new THREE.CatmullRomCurve3(ctrl, true, 'centripetal');
-  curve.arcLengthDivisions = Math.max(4000, ctrl.length * 12);
-  const LEN = curve.getLength();
-  const N = Math.floor(LEN / 1.5);
-  return createRoute(curve.getSpacedPoints(N).slice(0, N), LEN);
+/** The road line from course.json: points every ~1.5 m round the loop. */
+export function line(f: CourseFile): Road {
+  const r = f.route;
+  return createRoute(r.x.map((x, i) => new V3(x, r.y[i]!, r.z[i]!)), f.length);
 }
 
 /** A strip of triangles along the road between two offsets to the side. */

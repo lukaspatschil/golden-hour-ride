@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fbm, ridged, smooth, imgTex, U, type Images } from './util';
-import { demH, type RealCourse } from './legacy-course';
+import { demH, type RealCourse } from './real-course';
 import type { Road } from './road';
 
 /** The ground: survey heights on a real course, noise hills and mountains around the valley, eased into the road. */

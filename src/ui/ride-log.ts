@@ -1,4 +1,5 @@
 import { $ } from './dom';
+import { courseById } from '../course/registry';
 import { st } from '../state';
 import { loadLog, saveLogRide, clearLog, LOG_MIN, type LogRide } from '../storage/log';
 
@@ -30,7 +31,7 @@ export function initRideLog(course: string): void {
     const parts: HTMLElement[] = [el('h3', 'Ride log'), tot];
     const rows = all.slice(-10).reverse().map(r => {
       const tr = el('tr');
-      tr.append(el('td', day(r.t)), el('td', r.c === 'leckhampton' ? 'Leckhampton' : 'Alps', 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'));
+      tr.append(el('td', day(r.t)), el('td', courseById(r.c).region, 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'));
       return tr;
     });
     if (rows.length) { const table = el('table'); table.append(...rows); parts.push(table); }
