@@ -1,0 +1,21 @@
+import { describe, it, expect } from 'vitest';
+import { gapText, byText, gapSecs } from './gap-text';
+
+describe('gapText', () => {
+  it('reads 0 s when level', () => { expect(gapText(0)).toBe('0 s'); expect(gapText(0.4)).toBe('0 s'); });
+  it('is minus when they are ahead', () => expect(gapText(12.4)).toBe('−12 s'));
+  it('is plus when you are ahead', () => expect(gapText(-7)).toBe('+7 s'));
+  it('switches to minutes at 100 s', () => { expect(gapText(99)).toBe('−99 s'); expect(gapText(-100)).toBe('+1:40'); expect(gapText(605)).toBe('−10:05'); });
+});
+
+describe('byText', () => {
+  it('uses seconds under 100 and minutes above', () => { expect(byText(42)).toBe('42 s'); expect(byText(125)).toBe('2 min 5 s'); });
+});
+
+describe('gapSecs', () => {
+  it('divides by your speed when they are ahead, theirs when behind', () => {
+    expect(gapSecs(20, 10, 5)).toBe(2);
+    expect(gapSecs(-20, 10, 5)).toBe(-4);
+  });
+  it('never divides by less than 1.5 m/s', () => { expect(gapSecs(3, 0, 0)).toBe(2); expect(gapSecs(-3, 0, 0)).toBe(-2); });
+});

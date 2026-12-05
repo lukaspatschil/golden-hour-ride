@@ -7,6 +7,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { step as physicsStep } from './core/physics';
+import { wrap } from './core/loop';
+import { gapText as gapLabel, gapSecs } from './core/gap-text';
+import { GHOST_MAX, ghostKmh, isGhost, shouldKeep, replay, ghostResult } from './core/ghost-rules';
+import { stepPacer as pacerPhysics, pacerResult, pacerWatts } from './core/pacer';
+import { createRoute, bngToLatLon } from './course/route';
+import { rideToTcx } from './export/tcx';
+import { parseIndoorBikeData } from './devices/parse/ftms';
+import { createCyclingPowerParser } from './devices/parse/cycling-power';
 
 const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
@@ -173,41 +182,10 @@ curve.arcLengthDivisions = Math.max(4000, ctrl.length * 12);
 const LEN = curve.getLength();
 const N = Math.floor(LEN / 1.5);
 const P = curve.getSpacedPoints(N).slice(0, N);
-const T = P.map((_, i) => new V3().subVectors(P[(i + 1) % N], P[(i - 1 + N) % N]).normalize());
-const R = T.map(t => new V3(-t.z, 0, t.x).normalize());
-
-function at(s, out) {
-  const f = (((s % LEN) + LEN) % LEN) / LEN * N;
-  const i = Math.floor(f) % N, j = (i + 1) % N, k = f - Math.floor(f);
-  out.p.lerpVectors(P[i], P[j], k);
-  out.t.lerpVectors(T[i], T[j], k).normalize();
-  out.r.set(-out.t.z, 0, out.t.x).normalize();
-  return out;
-}
+const route = createRoute(P, LEN), { T, R } = route;
+const at = (s, out) => route.at(s, out);
 const mkPose = () => ({ p: new V3(), t: new V3(), r: new V3() });
-
-// Spatial hash so "how far is this point from the road" is cheap.
-const CELL = 64, grid = new Map(), gkey = (cx, cz) => cx * 4096 + cz;
-P.forEach((p, i) => {
-  const k = gkey(Math.floor(p.x / CELL), Math.floor(p.z / CELL));
-  (grid.get(k) || grid.set(k, []).get(k)).push(i);
-});
-const near = { d: 0, y: 0, i: 0, side: 0 };
-function nearRoad(x, z) {
-  const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-  let best = 1e12, bi = -1;
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-    const arr = grid.get(gkey(cx + dx, cz + dz));
-    if (!arr) continue;
-    for (const i of arr) { const ex = x - P[i].x, ez = z - P[i].z, d2 = ex * ex + ez * ez; if (d2 < best) { best = d2; bi = i; } }
-  }
-  if (bi < 0) return null;
-  const ex = x - P[bi].x, ez = z - P[bi].z;
-  near.d = Math.sqrt(best); near.i = bi;
-  near.y = P[bi].y + T[bi].y * (ex * T[bi].x + ez * T[bi].z);
-  near.side = ex * R[bi].x + ez * R[bi].z;
-  return near;
-}
+const nearRoad = (x, z) => route.nearRoad(x, z);
 
 /* ---------- terrain ---------- */
 function baseH(x, z) {
@@ -1251,7 +1229,7 @@ const st = { s: START, v: 6, power: 220, target: 220, dist: 0, trainer: false, s
 window.ride = st; st.haze = hazeCol; st.built = st0;
 st.goNear = (x, z) => { let b = 0, bd = 1e12; for (let i = 0; i < N; i++) { const d = (P[i].x - x) ** 2 + (P[i].z - z) ** 2; if (d < bd) { bd = d; b = i; } } st.s = Math.max(0, b * LEN / N - 60); return Math.round(Math.sqrt(bd)); };   // for checking: ride to the road nearest a point
 st.weather = (n, i) => setWeather(n, i);
-const skip = m => { st.s = (((st.s + m) % LEN) + LEN) % LEN; };
+const skip = m => { st.s = wrap(st.s + m, LEN); };
 const setTarget = w => { st.target = Math.min(900, Math.max(0, w)); $('pwr').value = st.target; };
 addEventListener('keydown', e => {
   if (e.key === 'ArrowUp') setTarget(st.target + 10);
@@ -1288,46 +1266,8 @@ const stopRide = () => {
 };
 // The ride as a file Strava and others can read (TCX): a point a second with time, distance, height, speed and power.
 // A real course also gets its true position, so the ride draws on the map; the invented valley has none to give.
-// British National Grid easting/northing -> WGS84 latitude/longitude (Ordnance Survey's formulas; good to a few metres)
-const bngToLatLon = (E, N) => {
-  let a = 6377563.396, b = 6356256.909, e2 = 1 - b * b / (a * a);
-  const F0 = 0.9996012717, p0 = 49 * Math.PI / 180, l0 = -2 * Math.PI / 180, N0 = -100000, E0 = 400000, n = (a - b) / (a + b);
-  let p = p0, M = 0;
-  do {
-    p += (N - N0 - M) / (a * F0);
-    M = b * F0 * ((1 + n + 1.25 * n * n + 1.25 * n ** 3) * (p - p0) - (3 * n + 3 * n * n + 2.625 * n ** 3) * Math.sin(p - p0) * Math.cos(p + p0)
-      + (1.875 * n * n + 1.875 * n ** 3) * Math.sin(2 * (p - p0)) * Math.cos(2 * (p + p0)) - 35 / 24 * n ** 3 * Math.sin(3 * (p - p0)) * Math.cos(3 * (p + p0)));
-  } while (Math.abs(N - N0 - M) >= 1e-5);
-  const sp = Math.sin(p), nu = a * F0 / Math.sqrt(1 - e2 * sp * sp), rho = a * F0 * (1 - e2) / (1 - e2 * sp * sp) ** 1.5, eta2 = nu / rho - 1;
-  const t = Math.tan(p), t2 = t * t, sec = 1 / Math.cos(p), dE = E - E0;
-  const lat = p - t / (2 * rho * nu) * dE ** 2 + t / (24 * rho * nu ** 3) * (5 + 3 * t2 + eta2 - 9 * t2 * eta2) * dE ** 4 - t / (720 * rho * nu ** 5) * (61 + 90 * t2 + 45 * t2 * t2) * dE ** 6;
-  const lon = l0 + sec / nu * dE - sec / (6 * nu ** 3) * (nu / rho + 2 * t2) * dE ** 3 + sec / (120 * nu ** 5) * (5 + 28 * t2 + 24 * t2 * t2) * dE ** 5 - sec / (5040 * nu ** 7) * (61 + 662 * t2 + 1320 * t2 * t2 + 720 * t2 ** 3) * dE ** 7;
-  // to x, y, z on the Airy ellipsoid, shift and turn to WGS84 (Helmert), and back to latitude and longitude
-  const v = a / Math.sqrt(1 - e2 * Math.sin(lat) ** 2), x = v * Math.cos(lat) * Math.cos(lon), y = v * Math.cos(lat) * Math.sin(lon), z = (1 - e2) * v * Math.sin(lat);
-  const s = -20.4894e-6, as = Math.PI / 648000, rx = 0.1502 * as, ry = 0.247 * as, rz = 0.8421 * as;
-  const x2 = 446.448 + (1 + s) * x - rz * y + ry * z, y2 = -125.157 + rz * x + (1 + s) * y - rx * z, z2 = 542.06 - ry * x + rx * y + (1 + s) * z;
-  a = 6378137; b = 6356752.3142; e2 = 1 - b * b / (a * a);
-  const pr = Math.hypot(x2, y2); let phi = Math.atan2(z2, pr * (1 - e2));
-  for (let i = 0; i < 10; i++) { const w = a / Math.sqrt(1 - e2 * Math.sin(phi) ** 2); phi = Math.atan2(z2 + e2 * w * Math.sin(phi), pr); }
-  return [phi * 180 / Math.PI, Math.atan2(y2, x2) * 180 / Math.PI];
-};
-const rideFile = () => {
-  const iso = t => new Date(t).toISOString().replace(/\.\d+Z$/, 'Z'), pts = st.track, t0 = pts[0][0];
-  const body = pts.map(([t, x, y, z, d, v, w]) => {
-    let pos = '';
-    if (real && real.origin) { const [la, lo] = bngToLatLon(real.origin[0] + x, real.origin[1] - z); pos = `<Position><LatitudeDegrees>${la.toFixed(6)}</LatitudeDegrees><LongitudeDegrees>${lo.toFixed(6)}</LongitudeDegrees></Position>`; }
-    return `<Trackpoint><Time>${iso(t)}</Time>${pos}<AltitudeMeters>${y.toFixed(1)}</AltitudeMeters><DistanceMeters>${d.toFixed(1)}</DistanceMeters>`
-      + `<Extensions><ns3:TPX><ns3:Speed>${v.toFixed(2)}</ns3:Speed><ns3:Watts>${Math.round(w)}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`;
-  }).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
-<Activities><Activity Sport="Biking"><Id>${iso(t0)}</Id>
-<Lap StartTime="${iso(t0)}"><TotalTimeSeconds>${Math.round(st.time)}</TotalTimeSeconds><DistanceMeters>${st.dist.toFixed(1)}</DistanceMeters><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>
-<Track>
-${body}
-</Track></Lap><Notes>Golden Hour Ride, ${real ? 'Leckhampton Hill' : 'the valley'}</Notes></Activity></Activities>
-</TrainingCenterDatabase>`;
-};
+const rideFile = () => rideToTcx(st, real && real.origin
+  ? { name: 'Leckhampton Hill', latLon: (x, z) => bngToLatLon(real.origin[0] + x, real.origin[1] - z) } : { name: 'the valley' });
 st.rideFile = rideFile;                                    // for testing
 $('tcx').addEventListener('click', () => {
   if (st.track.length < 2) return;
@@ -1367,22 +1307,6 @@ $('logbtn').addEventListener('click', () => setTimeout(() => { if (!$('log').hid
    Service (FTMS), the game takes control of it and sends the road gradient, so climbs feel harder on the bike.
    Without FTMS, or if the trainer refuses control, it stays power only. */
 const FTMS = 0x1826, FTMS_POINT = 0x2AD9, FTMS_BIKE = 0x2AD2;   // service, its Control Point, and its Indoor Bike Data
-// Indoor Bike Data: a flags word, then only the fields the flags say are there, in a fixed order.
-// Power (bit 6) comes after speed (present when bit 0 is clear), average speed, cadence, average cadence,
-// distance (3 bytes) and resistance. Null when this packet carries no power.
-function bikeDataPower(d) {
-  if (d.byteLength < 2) return null;
-  const f = d.getUint16(0, true);
-  if (!(f & 0x40)) return null;
-  let o = 2;
-  if (!(f & 0x01)) o += 2;
-  if (f & 0x02) o += 2;
-  if (f & 0x04) o += 2;
-  if (f & 0x08) o += 2;
-  if (f & 0x10) o += 3;
-  if (f & 0x20) o += 2;
-  return o + 2 <= d.byteLength ? d.getInt16(o, true) : null;
-}
 const OP_CONTROL = 0x00, OP_SIM = 0x11, OP_REPLY = 0x80, OP_OK = 0x01;
 const bike = { dev: null, known: null, point: null, busy: false, sent: 0, at: 0, fails: 0, timer: 0, tries: 0 };
 // How much of the road's gradient the trainer is asked to feel. Half by default, like most indoor games,
@@ -1492,14 +1416,14 @@ async function useTrainer(dev) {
   let ch, read;
   try {
     ch = await (await server.getPrimaryService('cycling_power')).getCharacteristic('cycling_power_measurement');
-    read = d => d.getInt16(2, true);
+    read = createCyclingPowerParser();
   } catch (err) {
-    try { ch = await (await server.getPrimaryService(FTMS)).getCharacteristic(FTMS_BIKE); read = bikeDataPower; }
+    try { ch = await (await server.getPrimaryService(FTMS)).getCharacteristic(FTMS_BIKE); read = parseIndoorBikeData; }
     catch (err2) { try { dev.gatt.disconnect(); } catch {} throw new Error('no power'); }
   }
   await ch.startNotifications();
   ch.addEventListener('characteristicvaluechanged', e => {
-    const w = read(e.target.value); if (w === null) return;   // an Indoor Bike Data packet without power in it
+    const w = read(e.target.value).watts; if (w === undefined) return;   // an Indoor Bike Data packet without power in it
     st.trainer = true; bike.heard = performance.now(); setTarget(w);
   });
   if (!watched.has(dev)) {
@@ -1927,7 +1851,7 @@ st.sleigh = () => audio && xmas ? sleighBy() : 'No sound yet'; st.church = () =>
 addEventListener('pointerdown', startAudio); addEventListener('keydown', startAudio);
 
 /* ---------- ride ---------- */
-const MASS = 80, LANE = -1.75, clock = new THREE.Clock();
+const LANE = -1.75, clock = new THREE.Clock();
 const pose = mkPose(), ahead = mkPose(), probe = mkPose(), look = new V3(), sunNdc = new V3(), fwd = new V3();
 
 /* ---------- pacer: a computer rider who holds a steady power on the same road ----------
@@ -1968,45 +1892,30 @@ function buildRider(who, ghost) {
   who.pedal();
 }
 buildRider(pacer, false);
-const gapText = () => {                                    // seconds between you: minus when they are ahead, plus when you are
-  const t = Math.round(Math.abs(pacer.secs)); if (!t) return '0 s';
-  return (pacer.secs > 0 ? '−' : '+') + (t < 100 ? t + ' s' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
-};
 const pacerLabel = () => { $('h-pw2').textContent = 'pacer · ' + pacer.watts + ' W'; $('pacer').textContent = pacer.on ? 'Pacer: ' + pacer.watts + ' W' : 'Pacer: off'; $('pacer').classList.toggle('on', pacer.on); };
 const setPacer = on => {
   pacer.on = on;
   if (on) {                                                // they start beside you, at your speed; the first time, at about your own effort
-    if (!pacer.set) { pacer.set = true; pacer.watts = Math.max(50, Math.min(500, Math.round((st.time > 60 ? st.work / st.time : st.power) / 10) * 10)); }
+    if (!pacer.set) { pacer.set = true; pacer.watts = pacerWatts(st.time > 60 ? st.work / st.time : st.power); }
     pacer.gap = 6; pacer.v = st.v; pacer.pw = pacer.watts; pacer.secs = 0;   // a bike length or two up the road, where you can see them
   }
   pacer.rig.visible = on;
   pacerLabel();
 };
-const setPacerWatts = w => { pacer.watts = Math.max(50, Math.min(500, Math.round(w / 10) * 10)); pacer.set = true; pacerLabel(); };
+const setPacerWatts = w => { pacer.watts = pacerWatts(w); pacer.set = true; pacerLabel(); };
 $('pacer').addEventListener('click', () => setPacer(!pacer.on));
 $('pless').addEventListener('click', () => setPacerWatts(pacer.watts - 10));
 $('pmore').addEventListener('click', () => setPacerWatts(pacer.watts + 10));
 for (const b of $('pwait').children) b.addEventListener('click', () => { pacer.wait = b.dataset.wait === '1'; for (const c of $('pwait').children) c.classList.toggle('on', c === b); });
 st.pacer = pacer; st.setPacer = setPacer;                  // for testing
 st.pacerReset = () => { if (pacer.on) setPacer(true); };
-st.pacerResult = () => {
-  if (!pacer.on || st.dist < 100) return '';
-  const t = Math.round(Math.abs(pacer.secs)), by = t < 100 ? t + ' s' : Math.floor(t / 60) + ' min ' + (t % 60) + ' s';
-  return !t ? `Level with the ${pacer.watts} W pacer` : pacer.secs > 0 ? `The ${pacer.watts} W pacer is ${by} ahead of you` : `You are ${by} ahead of the ${pacer.watts} W pacer`;
-};
+st.pacerResult = () => pacerResult(pacer, st.dist);
 const tagAt = new V3();                                   // (their watts sit under the gap, bottom left; the amber jersey is the only marker on the road)
 function stepPacer(dt) {
   if (!pacer.on) return;
   const pp = at(st.s + pacer.gap, pacer.pose);
   if (!st.stopped) {
-    // a friendly pacer eases to just over half power while you are more than 20 seconds behind
-    const want = pacer.wait && pacer.secs > 20 ? pacer.watts * 0.55 : pacer.watts;
-    pacer.pw += (want - pacer.pw) * Math.min(1, dt * 1.5);
-    const v = pacer.v, slope = pp.t.y > 0 ? pp.t.y : pp.t.y * 0.5, brake = v > 15 ? MASS * 0.5 * (v - 15) : 0;
-    const force = pacer.pw / Math.max(v, 2) - MASS * 9.81 * (slope + 0.004) - 0.5 * 1.2 * 0.32 * v * v - brake;
-    pacer.v = Math.max(0.5, v + force / MASS * dt);
-    pacer.gap += (pacer.v - st.v) * dt;
-    pacer.secs = pacer.gap > 0 ? pacer.gap / Math.max(st.v, 1.5) : pacer.gap / Math.max(pacer.v, 1.5);
+    pacerPhysics(pacer, pp.t.y, st.v, dt);
     pacer.crank += dt * Math.PI * 2 * 85 / 60; pacer.pedal();
   }
   at(st.s + pacer.gap, pp);
@@ -2019,19 +1928,16 @@ function stepPacer(dt) {
    the ride was faster on average than the ghost kept for this course, it becomes the new ghost (kept in this browser).
    Turned on, the ghost sets off beside you and replays that ride second by second. Like the pacer it is kept as a gap,
    so skipping along the course carries it with you, and it waits while you are stopped. */
-const GHOST_KEY = 'golden-hour-ride-ghost-' + COURSE, GHOST_MIN = 300, GHOST_MAX = 10800;   // five minutes at least, three hours at most
+const GHOST_KEY = 'golden-hour-ride-ghost-' + COURSE;
 const ghost = { on: false, rec: null, t0: 0, d0: 0, gap: 0, secs: 0, done: false, crank: 0, pose: mkPose(), rig: new THREE.Group(), legs: [] };
 buildRider(ghost, true);
 const trace = [];                                        // this ride: metres ridden at second 0, 1, 2, ...
 let traceId = new Date().toISOString();                  // which ride the trace is, so leaving the tab mid-ride and stopping later updates one ghost
-const loadGhost = () => { try { const g = JSON.parse(localStorage.getItem(GHOST_KEY)); return g && Array.isArray(g.d) && g.d.length > GHOST_MIN ? g : null; } catch { return null; } };
+const loadGhost = () => { try { const g = JSON.parse(localStorage.getItem(GHOST_KEY)); return isGhost(g) ? g : null; } catch { return null; } };
 let bestGhost = loadGhost();
-const ghostKmh = d => (d[d.length - 1] - d[0]) / (d.length - 1) * 3.6;
 // keep this ride as the ghost if it is long enough and faster than the one kept; true when it was
 const keepGhost = () => {
-  if (trace.length - 1 < GHOST_MIN) return false;
-  const same = bestGhost && bestGhost.t === traceId;       // this ride is already the ghost: keep the longer trace of it
-  if (bestGhost && (same ? trace.length <= bestGhost.d.length : ghostKmh(trace) <= ghostKmh(bestGhost.d))) return false;
+  if (!shouldKeep(trace, bestGhost, !!bestGhost && bestGhost.t === traceId)) return false;   // same ride: keep the longer trace of it
   bestGhost = { t: traceId, d: trace.slice() };
   try { localStorage.setItem(GHOST_KEY, JSON.stringify(bestGhost)); } catch {}
   ghostLabel(); return true;
@@ -2059,24 +1965,17 @@ ghostLabel();
 st.ghost = ghost; st.setGhost = setGhost; st.keepGhost = keepGhost; st.trace = trace;   // for testing
 st.ghostReset = () => { trace.length = 0; traceId = new Date().toISOString(); if (ghost.on) setGhost(true); };
 const ghostGapText = () => {                               // as the pacer's gap: minus when the ghost is ahead
-  if (ghost.done) return 'done';
-  const t = Math.round(Math.abs(ghost.secs)); if (!t) return '0 s';
-  return (ghost.secs > 0 ? '−' : '+') + (t < 100 ? t + ' s' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
+  return ghost.done ? 'done' : gapLabel(ghost.secs);
 };
-st.ghostResult = () => {
-  if (!ghost.on || st.time - ghost.t0 < 30) return '';
-  if (ghost.done) return 'You outlasted your ghost: its ride was shorter than yours';
-  const t = Math.round(Math.abs(ghost.secs)), by = t < 100 ? t + ' s' : Math.floor(t / 60) + ' min ' + (t % 60) + ' s';
-  return !t ? 'Level with your ghost' : ghost.secs > 0 ? `Your ghost is ${by} ahead of you` : `You are ${by} ahead of your ghost`;
-};
+st.ghostResult = () => ghostResult(ghost, st.time - ghost.t0);
 function stepGhost(dt) {
   if (!st.stopped) while (trace.length <= st.time && trace.length <= GHOST_MAX) trace.push(Math.round(st.dist * 10) / 10);
   if (!ghost.on || ghost.done) return;
-  const d = ghost.rec.d, n = st.time - ghost.t0, i = Math.floor(n);
-  if (i >= d.length - 1) { ghost.done = true; ghost.rig.visible = false; return; }   // its ride has run out
-  const gd = d[i] + (d[i + 1] - d[i]) * (n - i) - d[0], gv = d[i + 1] - d[i];
-  ghost.gap = gd - (st.dist - ghost.d0);
-  ghost.secs = ghost.gap > 0 ? ghost.gap / Math.max(st.v, 1.5) : ghost.gap / Math.max(gv, 1.5);
+  const at_ = replay(ghost.rec.d, st.time - ghost.t0);
+  if (!at_) { ghost.done = true; ghost.rig.visible = false; return; }   // its ride has run out
+  const gv = at_.v;
+  ghost.gap = at_.dist - (st.dist - ghost.d0);
+  ghost.secs = gapSecs(ghost.gap, st.v, gv);
   if (!st.stopped && gv > 0.3) { ghost.crank += dt * Math.PI * 2 * 85 / 60; ghost.pedal(); }
   const pp = at(st.s + ghost.gap, ghost.pose);
   ghost.rig.position.copy(pp.p).addScaledVector(pp.r, LANE + (pacer.on ? 1.6 : 0.9));   // the pacer's line, or beside it when both ride
@@ -2095,20 +1994,13 @@ function tick() {
   uTime.value += dt;
 
   // power -> speed: gravity, rolling resistance and air drag
-  st.power += (st.target - st.power) * Math.min(1, dt * 3);
   at(st.s, pose);
-  // Descents count half, and above 54 km/h the rider feathers the brakes, so speed does not run away downhill.
-  const v = st.v, slope = pose.t.y > 0 ? pose.t.y : pose.t.y * 0.5, brake = v > 15 ? MASS * 0.5 * (v - 15) : 0;
-  const force = st.power / Math.max(v, 2) - MASS * 9.81 * (slope + 0.004) - 0.5 * 1.2 * 0.32 * v * v - brake;
-  st.v = Math.max(0.5, v + force / MASS * dt);
+  physicsStep(st, dt, { slope: pose.t.y, scenery: SCENERY !== null });
   if (SCENERY !== null) {
-    st.v = v + (5 - v) * Math.min(1, dt);                 // a steady 18 km/h, whatever the gradient
     scene_t += dt;
     if (scene_t >= SCENE_PLAN[scene_i][1]) { scene_t = 0; scene_i = (scene_i + 1) % SCENE_PLAN.length; setWeather(SCENE_PLAN[scene_i][0]); }
   }
-  if (st.stopped) st.v = Math.max(0, v - 5 * dt);          // roll to a halt; nothing counts while stopped
-  else {
-    st.dist += st.v * dt; st.time += dt; st.work += st.power * dt; if (pose.t.y > 0) st.climb += pose.t.y * st.v * dt;
+  if (!st.stopped) {
     if (st.time - st.sampled >= 1 && st.track.length < 43200) {          // one point a second for the ride file, up to twelve hours
       st.sampled = st.time; st.track.push([Date.now(), pose.p.x, pose.p.y, pose.p.z, st.dist, st.v, st.power]);
     }
@@ -2170,7 +2062,7 @@ function tick() {
     $('h-gr').textContent = (grade >= 0 ? '+' : '') + grade.toFixed(1);
     $('h-di').textContent = (st.dist / 1000).toFixed(2);
     $('h-gear').hidden = $('gearrow').hidden = !bike.point; // gears only mean something while a trainer is taking the gradient
-    $('h-pacer').hidden = !pacer.on; if (pacer.on) $('h-gap').textContent = gapText();
+    $('h-pacer').hidden = !pacer.on; if (pacer.on) $('h-gap').textContent = gapLabel(pacer.secs);
     $('h-ghost').hidden = !ghost.on; if (ghost.on) $('h-ggap').textContent = ghostGapText();
     $('pwrrow').hidden = !!bike.dev;                        // and the power slider only while there is no trainer to read
     // say when the watts are not the rider's: no trainer at all, or one that has sent no power yet
