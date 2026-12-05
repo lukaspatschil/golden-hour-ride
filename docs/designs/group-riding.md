@@ -543,6 +543,7 @@ Den früheren Meilenstein M6c (Titelbildschirm, lokal) gibt es nicht mehr. Der T
 ## Offene Fragen
 
 1.  **Spacefast und Vite:** Verarbeitet Spacefast einen Vite-Build zusammen mit dem Zero-Relay? `sf.jsonc` verweist mit `client` auf `client/index.tsx`, und diese Datei gibt es nicht. Welcher `sf`-Befehl gibt die Live-Version aus? Eine Probe-Veröffentlichung klärt das, bevor M3 abgeschlossen wird.
+    *   **Stand 5. 12. 2026, lokal geprüft:** `spacefast build` packt den Vite-Build plus Relay (`client`-Eintrag fehlt, stört nicht). Statische Dateien bleiben byte-gleich, das Relay antwortet, und alle E2E-Tests laufen unter `spacefast dev` grün. Achtung: `sf` im PATH ist auf diesem Mac die Salesforce-CLI. `deploy.sh` nutzt deshalb `spacefast@0.13.0` aus `package.json`, nennt den Space mit `--space` und braucht `--message` statt `-m`. Offen bleibt nur, was `versions list` angemeldet ausgibt.
 2.  **Strava-Freigabe:** Wie viele Athleten darf die neue Strava-App verbinden, und wie lange dauert die Freigabe? Bis dahin funktioniert der Upload nur für den Besitzer der App.
 3.  **Österreichische Höhendaten:** Welcher Datensatz wird es (das 1-m-Geländemodell aus dem Airborne-Laserscanning des Landes Niederösterreich oder das 10-m-Geländemodell des BEV), wie kommt man automatisiert an die Kacheln, unter welcher Lizenz, und mit welchem Namensnennungstext? Bis zur Antwort ist M6d blockiert.
 4.  **Erreichbarkeit von Supabase:** Unter welcher Domain läuft das selbst gehostete Supabase, und ist es über HTTPS und WSS erreichbar?
