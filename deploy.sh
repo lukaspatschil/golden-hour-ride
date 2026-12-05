@@ -16,10 +16,10 @@ SPACE=golden-hour-ride.space.fast ROOT=$(pwd)
 npm ci
 sf() { "$ROOT/node_modules/.bin/spacefast" "$@"; }   # by path: dist/ has a package.json of its own, which would stop npx finding it
 sf status --json | grep -q '"authenticated":true' || { echo "Not signed in to Spacefast: run  npx spacefast login" >&2; exit 1; }
+live_before=$(sf versions list --space $SPACE --json 2>&1) || { echo "This Spacefast account can't reach $SPACE: sign in with the account that owns it" >&2; echo "$live_before" >&2; exit 1; }
 npx playwright install chromium
 npm run verify              # types, lint, unit tests, build and the end-to-end tests: nothing goes live unless all pass
 mkdir -p dist
-live_before=$(sf versions list --space $SPACE --json 2>&1 | head -c 2000 || echo unknown)
 echo "$(date -u +%FT%TZ) live before: $live_before" >> deploy.log
 find dist -mindepth 1 -maxdepth 1 ! -name .spacefast ! -name .git -exec rm -rf {} +
 cp -R build/. dist/
