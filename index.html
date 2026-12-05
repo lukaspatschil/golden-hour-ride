@@ -14,6 +14,8 @@
   <div><b id="h-sp">0.0</b><span>km/h</span></div>
   <div><b id="h-gr">0.0</b><span>gradient %</span></div>
   <div><b id="h-di">0.00</b><span>km</span></div>
+  <div id="h-hrt" hidden><b id="h-hr">–</b><span>bpm</span></div>
+  <div id="h-cadt" hidden><b id="h-cad">–</b><span>rpm</span></div>
   <div id="h-gear" hidden><b id="h-ge">6</b><span>gear</span></div>
   <div id="h-pacer" hidden><b id="h-gap">0 s</b><span id="h-pw2">pacer</span></div>
   <div id="h-ghost" hidden><b id="h-ggap">0 s</b><span>ghost</span></div>
@@ -48,6 +50,7 @@
 <div id="log" hidden></div>
 <div id="devices" hidden role="dialog" aria-label="Connect bike">
   <div class="dev"><div class="t"><b>Trainer</b><span id="ds-trainer">Not connected</span></div><button id="bt">Connect</button></div>
+  <div class="dev"><div class="t"><b><span class="dd" id="dd-hr"></span>Heart rate</b><span id="ds-hr">Not connected</span></div><button id="hrbt">Connect</button></div>
   <div class="dev"><div class="t"><b>Voice</b><span id="ds-voice">Off</span></div><button id="voice" title="Say: rain, mist, overcast, sunny, skip, back, stop, carry on, hide or show. For a smart trainer: gear up, gear down, a gear number such as “four” or “gear four”, easier, harder, flat, full">Turn on</button></div>
 </div>
 <div id="toast"></div>

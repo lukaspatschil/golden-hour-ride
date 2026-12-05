@@ -22,6 +22,9 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M5 `osm.credit` and `features: {}`:** the OSM block keeps its own `credit`, as `build_leckhampton_osm.py` writes it; the valley has empty `features`.
 - **M5 scenery tags:** valley `['chalets']` (it has the Christmas look), Leckhampton `['sheep', 'quarry-smoke']` (`sheep` also brings the hay stooks); ground, woods, buildings and broadleaf trees follow from `terrain`/`osm` in `course.json`, not from tags. The valley's registry name is "the valley" (loading text and ride file stay as before).
 - **M5 tests without the legacy files:** the Leckhampton road's control points stay in `tools/fixtures/leckhampton-road.json`, so the tool test can check the committed track against the M4 curve; heights and OSM were checked equal to the legacy files once before deletion.
+- **M6a cadence tile:** appears once the trainer has sent a cadence, not on connection, so a power-only meter without crank data shows no empty tile. Cadence comes from the trainer only (no separate cadence sensor).
+- **M6a `s` in the ride file:** the track now stores `s`, but the TCX still takes lat/lon from `x`, `z` via `origin`; switching to `latLonAt(s)` is left for later. Tracks are not persisted, so old rows without `s`/`hr`/`cad` only matter in tests; the type keeps those columns optional.
+- **M6a strap rejoin:** after a reload the strap button tries only the remembered strap's id from `getDevices()`, so it never reaches for the trainer.
 
 ## Problems
 

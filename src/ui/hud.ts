@@ -1,7 +1,8 @@
 import { $ } from './dom';
 import { st } from '../state';
 import { gapText } from '../core/gap-text';
-import { bike } from '../devices/trainer';
+import { bike, cadence } from '../devices/trainer';
+import { strap, heartRate } from '../devices/heart-rate';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
 
@@ -16,6 +17,9 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   $('h-sp').textContent = (st.v * 3.6).toFixed(1);
   $('h-gr').textContent = (st.grade >= 0 ? '+' : '') + st.grade.toFixed(1);
   $('h-di').textContent = (st.dist / 1000).toFixed(2);
+  const hr = heartRate(), cad = cadence();       // "–" while the source is stale or reconnecting
+  $('h-hrt').hidden = !strap.seen; $('h-hr').textContent = hr === null ? '–' : String(Math.round(hr));
+  $('h-cadt').hidden = !bike.cadSeen; $('h-cad').textContent = cad === null ? '–' : String(Math.round(cad));
   $('h-gear').hidden = $('gearrow').hidden = !bike.point; // gears only mean something while a trainer is taking the gradient
   $('h-pacer').hidden = !pacer.on; if (pacer.on) $('h-gap').textContent = gapText(pacer.secs);
   $('h-ghost').hidden = !ghost.on; if (ghost.on) $('h-ggap').textContent = ghost.done ? 'done' : gapText(ghost.secs);

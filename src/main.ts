@@ -37,7 +37,8 @@ import { initRideLog } from './ui/ride-log';
 import { initPacer, updatePacer } from './ui/pacer';
 import { initGhost, updateGhost } from './ui/ghost';
 import { updateHud } from './ui/hud';
-import { initTrainer } from './devices/trainer';
+import { initTrainer, cadence } from './devices/trainer';
+import { initHeartRate, heartRate } from './devices/heart-rate';
 import { initController } from './devices/controller';
 import { initVoice } from './voice/voice';
 import { initAudio, update as updateAudio } from './audio/wind';
@@ -108,6 +109,7 @@ st.setDevices = setDevices;
 initMenu();
 initHelp();
 initTrainer();
+initHeartRate();
 initController(setWeather);
 initRideLog(COURSE);
 initVoice(setWeather, XMAS);
@@ -134,7 +136,7 @@ function frame(dt: number) {
     if (sceneT >= SCENE_PLAN[sceneI]![1]) { sceneT = 0; sceneI = (sceneI + 1) % SCENE_PLAN.length; setWeather(SCENE_PLAN[sceneI]![0]); }
   }
   if (!st.stopped && st.time - st.sampled >= 1 && st.track.length < 43200) {          // one point a second for the ride file, up to twelve hours
-    st.sampled = st.time; st.track.push([Date.now(), pose.p.x, pose.p.y, pose.p.z, st.dist, st.v, st.power]);
+    st.sampled = st.time; st.track.push([Date.now(), pose.p.x, pose.p.y, pose.p.z, st.dist, st.v, st.power, st.s, heartRate(), cadence()]);
   }
   st.s = (st.s + st.v * dt) % LEN;
   st.grade += (pose.t.y * 100 - st.grade) * Math.min(1, dt * 2);

@@ -19,6 +19,13 @@ function setup(o: Partial<ConnectionOptions<Dev>> = {}) {
 }
 
 describe('DeviceConnection', () => {
+  it('passes a reading only while live', () => {
+    const { conn, tick } = setup();
+    expect(conn.reading(72)).toBeNull();
+    conn.connected(a); expect(conn.reading(72)).toBe(72);
+    tick(3001); expect(conn.reading(72)).toBeNull();
+    conn.data(); expect(conn.reading(null)).toBeNull();
+  });
   it('goes idle → connecting → live and remembers the device', () => {
     const { conn, states, kept } = setup();
     expect(conn.state).toBe('idle');

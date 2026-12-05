@@ -20,7 +20,11 @@ type Char = BluetoothRemoteGATTCharacteristic;
 export const bike = {
   get dev(): BluetoothDevice | null { return conn.dev; },
   point: null as Char | null, busy: false, sent: 0, at: 0, fails: 0, timer: 0, heard: 0, since: 0, busyJoin: false,
+  /** the last cadence, rpm, and whether the trainer ever sent one */ cad: null as number | null, cadSeen: false,
 };
+
+/** the cadence now, or null when the trainer is not live or sends none */
+export const cadence = (): number | null => conn.reading(bike.cad);
 
 const disconnect = (dev: BluetoothDevice) => { try { dev.gatt?.disconnect(); } catch (err) { report('bluetooth', err); } };
 /** forget a trainer that dropped or failed: no gradient, no control point */
@@ -132,7 +136,7 @@ export async function useTrainer(dev: BluetoothDevice): Promise<void> {
   catch (err) { disconnect(dev); throw err; }
   // Power comes from the Cycling Power service when the trainer has it; some trainers and smart bikes only
   // report it inside FTMS's Indoor Bike Data, so that is the fallback.
-  let ch: Char, read: (d: DataView) => { watts?: number };
+  let ch: Char, read: (d: DataView) => { watts?: number; cadence?: number };
   try {
     ch = await (await server.getPrimaryService('cycling_power')).getCharacteristic('cycling_power_measurement');
     read = createCyclingPowerParser();
@@ -142,14 +146,16 @@ export async function useTrainer(dev: BluetoothDevice): Promise<void> {
   }
   await ch.startNotifications();
   ch.addEventListener('characteristicvaluechanged', e => {
-    const w = read((e.target as Char).value!).watts; if (w === undefined) return;   // an Indoor Bike Data packet without power in it
+    const r = read((e.target as Char).value!), w = r.watts;
+    if (r.cadence !== undefined) { bike.cad = r.cadence; bike.cadSeen = true; }
+    if (w === undefined) return;   // an Indoor Bike Data packet without power in it
     st.trainer = true; bike.heard = performance.now(); conn.data(); setTarget(w);
   });
   if (!watched.has(dev)) {
     watched.add(dev);
     dev.addEventListener('gattserverdisconnected', () => {
       report('bluetooth', 'trainer disconnected');
-      st.trainer = false; clearInterval(bike.timer); conn.lost(); bike.point = null; btLabel();
+      st.trainer = false; bike.cad = null; clearInterval(bike.timer); conn.lost(); bike.point = null; btLabel();
       void conn.rejoin(dev);
     });
   }

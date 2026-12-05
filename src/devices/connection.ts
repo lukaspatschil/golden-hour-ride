@@ -48,6 +48,8 @@ export class DeviceConnection<D extends DeviceLike> {
   data(): void { this.lastDataAt = this.now(); if (this.state === 'stale') this.set('live'); }
   /** live or stale, by the time since the last reading */
   check(): ConnState { if (this.state === 'live' && this.now() - this.lastDataAt > STALE_MS) this.set('stale'); return this.state; }
+  /** a reading while live, otherwise null: the HUD shows "–" and the ride file leaves it out */
+  reading<T>(v: T | null): T | null { return this.check() === 'live' ? v : null; }
   /** the device dropped out */
   lost(): void { this.dev = null; this.set('idle'); }
   /** a click: stop retrying on our own */

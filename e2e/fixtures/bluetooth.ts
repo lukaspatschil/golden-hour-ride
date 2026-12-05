@@ -1,6 +1,6 @@
 /**
  * A stand-in for Web Bluetooth (Playwright has none): one smart trainer, either with FTMS (power, cadence and
- * gradient control) or with the Cycling Power service only. Runs in the page through addInitScript, so it must not
+ * gradient control) or with the Cycling Power service only, and a heart-rate strap. Runs in the page through addInitScript, so it must not
  * use anything from outside the function. Tests drive it through window.__bt.
  */
 export type TrainerKind = 'ftms' | 'power';
@@ -55,6 +55,27 @@ export function installBluetoothFake(kind: TrainerKind) {
     },
   });
 
+  // the strap: offered by requestDevice when asked for heart_rate, and by getDevices once picked (as Chrome grants it)
+  const hrMeasurement = new Characteristic();
+  const strap = Object.assign(new EventTarget(), {
+    id: 'fake-strap-1',
+    name: 'Fake HRM',
+    gatt: {
+      connected: false,
+      connect() { bt.strapConnects++; strap.gatt.connected = true; return Promise.resolve(strapServer); },
+      disconnect() { strap.gatt.connected = false; },
+    },
+  });
+  const strapServer = {
+    getPrimaryService(uuid: string | number) {
+      if (!strap.gatt.connected || String(uuid) !== 'heart_rate') return notFound();
+      return Promise.resolve({ getCharacteristic: (c: string | number) => String(c) === 'heart_rate_measurement' ? Promise.resolve(hrMeasurement) : notFound() });
+    },
+  };
+  let bpm = 0, hrTimer = 0;
+  const sendHr = () => { if (strap.gatt.connected) hrMeasurement.notify(new DataView(Uint8Array.from([0x00, bpm]).buffer)); };
+  const picked = () => sessionStorage.getItem('e2e-strap') === '1';
+
   let watts = 0, timer = 0;
   const send = () => {
     if (!device.gatt.connected) return;
@@ -79,6 +100,9 @@ export function installBluetoothFake(kind: TrainerKind) {
   const bt = {
     grades,
     connects: 0,
+    strapConnects: 0,
+    setHr(b: number) { bpm = b; sendHr(); clearInterval(hrTimer); hrTimer = window.setInterval(sendHr, 250); },
+    dropHr() { strap.gatt.connected = false; strap.dispatchEvent(new Event('gattserverdisconnected')); },
     setPower(w: number) { watts = w; send(); clearInterval(timer); timer = window.setInterval(send, 250); },
     drop() { device.gatt.connected = false; device.dispatchEvent(new Event('gattserverdisconnected')); },
   };
@@ -86,8 +110,11 @@ export function installBluetoothFake(kind: TrainerKind) {
   Object.defineProperty(navigator, 'bluetooth', {
     configurable: true,
     value: {
-      requestDevice: () => Promise.resolve(device),
-      getDevices: () => Promise.resolve([device]),
+      requestDevice: (o: RequestDeviceOptions) => {
+        if (!o.filters?.some(f => f.services?.includes('heart_rate'))) return Promise.resolve(device);
+        sessionStorage.setItem('e2e-strap', '1'); return Promise.resolve(strap);
+      },
+      getDevices: () => Promise.resolve(picked() ? [device, strap] : [device]),
     },
   });
   (window as any).__bt = bt;

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { legacyStorage } from '../../e2e/fixtures/storage';
 import { KEYS, ghostKey } from './keys';
-import { loadHills, saveHills, loadTrainer, saveTrainer, firstVisit } from './prefs';
+import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr, saveHr, firstVisit } from './prefs';
 import { loadLog, saveLogRide, clearLog, LOG_MAX } from './log';
 import { loadGhost, saveGhost } from './ghost';
 import { entries, clear } from '../diag/ring';
@@ -30,6 +30,7 @@ describe('prefs', () => {
     saveHills(40); expect(loadHills(null)).toBe(0.4);
     expect(loadTrainer()).toEqual({ id: 'fake-trainer-1', name: 'Fake Kickr' });
     saveTrainer({ id: 'b', name: '' }); expect(loadTrainer()).toEqual({ id: 'b', name: '' });
+    expect(loadHr()).toBeNull(); saveHr({ id: 'h', name: 'Strap' }); expect(loadHr()).toEqual({ id: 'h', name: 'Strap' });
   });
   it('says first visit once', () => {
     expect(firstVisit()).toBe(false);

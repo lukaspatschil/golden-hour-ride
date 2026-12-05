@@ -19,6 +19,10 @@ export function loadTrainer(): Remembered | null {
 }
 export const saveTrainer = (v: Remembered): boolean => write(KEYS.trainer, JSON.stringify(v));
 
+/** The last heart-rate strap. */
+export const loadHr = (): Remembered | null => (readJson(KEYS.hr) as Remembered | null) || null;
+export const saveHr = (v: Remembered): boolean => write(KEYS.hr, JSON.stringify(v));
+
 /** True once per browser, the first time someone opens the ride. */
 export function firstVisit(): boolean {
   return !read(KEYS.welcomed) && write(KEYS.welcomed, '1');
