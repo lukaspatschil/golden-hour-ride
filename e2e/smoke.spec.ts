@@ -3,8 +3,8 @@ import { test, expect, waitForFirstFrame } from './fixtures/test';
 import { lumaStdDev } from './fixtures/pixels';
 import type { Page } from '@playwright/test';
 
-// Every course and look. Add '/?course=wienerwald' in M6d.
-const URLS = ['/', '/?course=valley', '/?course=leckhampton', '/?theme=christmas', '/?scenery'];
+// Every course and look.
+const URLS = ['/', '/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?theme=christmas', '/?scenery'];
 
 async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await page.goto(url);
@@ -17,6 +17,13 @@ async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await expect.poll(() => page.evaluate(() => (window as any).ride.dist), { timeout: 5_000 }).toBeGreaterThan(d0);
   expect(pageErrors).toEqual([]);
 }
+
+test('/?course=wienerwald rides on the right', async ({ page, pageErrors }) => {
+  await page.goto('/?course=wienerwald');
+  await waitForFirstFrame(page);
+  expect(await page.evaluate(() => (window as any).ride.lane)).toBeGreaterThan(0);
+  expect(pageErrors).toEqual([]);
+});
 
 for (const url of URLS) {
   test(`${url} lädt, zeichnet und fährt`, async ({ page, pageErrors }) => ridesAndDraws(page, url, pageErrors));

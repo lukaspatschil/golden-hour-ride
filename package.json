@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "test": "vitest run --coverage",
     "e2e": "playwright test --project=gate",
-    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run e2e"
+    "test:tools": "python3 -m unittest discover tools",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run test:tools && npm run build && npm run e2e"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

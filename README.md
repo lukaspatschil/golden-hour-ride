@@ -31,14 +31,15 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 - `src/` – the ride. `main.ts` is only the start-up order; `state.ts` is the ride state, published as `window.ride` (its hooks are documented there). Pure logic with unit tests: `core/` (physics, pacer, ghost rules, gaps), `course/route.ts`, `devices/parse/` and `devices/connection.ts`, `export/tcx.ts`, `diag/`. The rest: `scene/` (the 3D world), `ui/`, `devices/` (trainer, controller), `storage/`, `audio/`, `voice/`, and the styles (`styles/tokens.css`, `styles/app.css`).
 - `public/` – served as is: textures, course data (`courses/legacy/`), the phone page and the shifter's laptop script.
 - `e2e/` – end-to-end tests (Playwright).
-- `tools/` – scripts that build the Leckhampton course data.
+- `tools/` – scripts that build the course data. `python3 tools/build_course.py wienerwald` builds a course from a GPX (`tools/courses/<id>.json`), standard-library Python only; GDAL is not needed. Downloads are cached in `tools/.cache/`. `python3 -m unittest discover tools` tests it.
 - `remote/` – the phone gear shifter's relay, written for Spacefast's Zero runtime and not hosted anywhere now. See `remote/README.md`.
 - `DESIGN.md` – how the UI looks. Binding for every change.
 
 ## Credits
 
 - Textures: Poly Haven (CC0).
-- Terrain: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0.
+- Terrain, Leckhampton: Environment Agency LiDAR Composite DTM, Open Government Licence v3.0.
+- Terrain, Wienerwald: Datenquelle BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 1 m, CC BY 4.0.
 - Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL.
 - 3D engine: Three.js (MIT).
 
@@ -46,4 +47,4 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 
 The code is released under the MIT licence: see `LICENSE`. Use it, change it, build your own ride.
 
-The MIT licence covers the code only. The course data in `public/courses/legacy/leckhampton.js` and `public/courses/legacy/leckhampton_osm.js` is derived from the sources credited above and stays under their terms: the Open Government Licence v3.0 for the terrain and the ODbL for the OpenStreetMap data. If you share or adapt that data, keep those credits.
+The MIT licence covers the code only. The course data in `public/courses/legacy/leckhampton.js` and `public/courses/legacy/leckhampton_osm.js` is derived from the sources credited above and stays under their terms: the Open Government Licence v3.0 (Leckhampton) and CC BY 4.0 (Wienerwald, `public/courses/wienerwald/`) for the terrain and the ODbL for the OpenStreetMap data. If you share or adapt that data, keep those credits.

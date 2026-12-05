@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { installGlobalHandlers, report } from './diag/ring';
 import { createState } from './state';
 import { step as physicsStep } from './core/physics';
-import { latLonAt } from './course/route';
+import { latLonAt, latLonAlong } from './course/route';
 import { rideToTcx } from './export/tcx';
 import { firstVisit } from './storage/prefs';
 import { $ } from './ui/dom';
@@ -103,7 +103,9 @@ st.lens = () => post.read();
 initInput(LEN);
 // The ride file: a real course also gets its true position, so the ride draws on the map; the invented valley has none to give.
 const origin = real?.origin;
-initDone(() => rideToTcx(st, origin ? { name: ENTRY.name, latLonAt: s => latLonAt(road, origin, s) } : { name: ENTRY.name }));
+const { lat, lon, s: rs } = course.file.route;
+initDone(() => rideToTcx(st, { name: ENTRY.name, latLonAt: origin ? s => latLonAt(road, origin, s)
+  : lat && lon ? s => latLonAlong({ s: rs, lat, lon }, LEN, s) : undefined }));
 st.toast = toast;
 initDevicesPanel();
 st.setDevices = setDevices;

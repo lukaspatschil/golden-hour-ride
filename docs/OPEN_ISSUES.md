@@ -29,9 +29,21 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M6b minimap place:** bottom left sits above the HUD tiles (`bottom: 96px`), not on them; on phones the < 700 × 500 rule hides it, so the 390px layout is unchanged. Colours: road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, read once via `getComputedStyle`.
 - **M6b opponents:** `core/opponents.ts` lists pacer and ghost (you are drawn separately); only the minimap reads it so far; design item 57 now says scene and HUD switch in M8.
 - **M6b e2e:** the "own dot moves" check compares the canvas's `toDataURL()` instead of a screenshot, because the scene shows through the panel and never holds still.
+- **M6d Austrian heights (open question 3):** BEV "ALS DTM Höhenraster 1 m" (Austria-wide, Stichtag 15.09.2025), licence CC BY 4.0 (per the BEV catalogue record ec12896e-1ecd-47ad-8d48-44d236e383cc). Source: `https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2750000E4750000.tif`, a 50 km cloud-optimised GeoTIFF in EPSG:3035, read by HTTP range requests (road from the 2 m overview, ground from the 8 m overview). Attribution used: "Datenquelle BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 1 m, CC BY 4.0."
+- **M6d no GDAL:** the installed GDAL fails to start (missing `libsimdjson.37`), so `build_course.py` decodes the COG itself (LZW, float predictor) in stdlib Python; GDAL is not needed.
+- **M6d GPX copy:** besides `<time>`, the `<extensions>` (heart rate, power, cadence, temperature) are dropped too: health data with no use for the course.
+- **M6d scenery:** Wienerwald's `scenery` is `[]`; trees and buildings come from `osm` in `course.json`, as for Leckhampton (M5 decision). Start at 0 m, the GPX start.
+- **M6d ride file positions:** a course without `origin` (not on the British grid) takes TCX positions from `route.lat/lon` (`latLonAlong`); Leckhampton keeps its BNG path.
+- **M6d multipolygons:** forest relations' member ways are joined into rings before the woodland fill (in `build_course.py`), instead of filling each member way on its own.
+- **M6d snow:** the valley's height-based snowline (330–430 m) no longer applies to real courses; the Wienerwald reaches 670 m and was white.
+- **M6d `npm run verify`:** gains `npm run test:tools` (`python3 -m unittest discover tools`) after the unit tests.
 
 ## Problems
 
 - **Credit over the HUD:** at about 720 × 520 the wrapped map credit (bottom right, 46vw) runs into the KM tile. Needs a layout decision (move or shorten the credit), not a one-line fix.
 
 - **Phone shifter relay unhosted:** `remote/server/index.ts` is written for Spacefast's Zero runtime and runs nowhere now. The shifter shows but does nothing.
+
+- **BEV attribution wording unconfirmed:** the catalogue only states CC BY 4.0; the exact text BEV wants was not found online. Check before publishing.
+- **Wienerwald first frame:** about 1.87 s in SwiftShader against 1.2 s for Leckhampton (median of 3), because its 10 m grid has 1.1 M points to Leckhampton's 0.39 M. The gate's budget (M1 + 500 ms, measured on `/`) is unaffected; the sun walk now takes longer strides further out, which saved about 0.2 s. A coarser grid far from the road would fix the rest.
+- **Wienerwald woods look thin:** 65 km² of mapped woodland share the scene's 26 000-tree cap, so the forest reads as scattered trees. Needs denser trees near the road or a forest-floor look.

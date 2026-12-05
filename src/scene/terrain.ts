@@ -55,7 +55,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
-      const rk = smooth(0.86, 0.66, ny), sn = xmas ? smooth(0.42, 0.72, ny) * 1.25 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny);
+      const rk = smooth(0.86, 0.66, ny), sn = xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
       if (xmas) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
       tCol.set([col.r, col.g, col.b], k * 3); tMix.set([rk, sn], k * 2);
@@ -71,7 +71,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       tCol[k * 3]! *= cav; tCol[k * 3 + 1]! *= cav; tCol[k * 3 + 2]! *= cav;
       let lit = 1, far = smooth(450, 650, Math.hypot(x, z));
       if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach
-      if (far > 0) for (let t = 20; t < 1400; t += 22) {            // walk toward the sun; does a ridge get in the way?
+      if (far > 0) for (let t = 20; t < 1400; t += 22 + t * 0.06) {   // walk toward the sun, longer strides further out; does a ridge get in the way?
         const px = x + sunDir.x * t, pz = z + sunDir.z * t;
         if (px < X0 || px > X1 || pz < Z0 || pz > Z1) break;
         lit = Math.min(lit, (hk + 3 + sunDir.y * t - meshH(px, pz)) / t * 10);

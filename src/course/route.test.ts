@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRoute, bngToLatLon, latLonAt, type Pose } from './route';
+import { createRoute, bngToLatLon, latLonAt, latLonAlong, type Pose } from './route';
 
 // a square loop of side 100 m, one point every 25 m
 const square = () => {
@@ -53,5 +53,14 @@ describe('latLonAt', () => {
     const r = createRoute([{ x: 0, y: 0, z: 0 }, { x: 100, y: 0, z: 0 }, { x: 100, y: 0, z: -100 }, { x: 0, y: 0, z: -100 }], 400);
     expect(latLonAt(r, [395640, 218870], 50)).toEqual(bngToLatLon(395690, 218870));
     expect(latLonAt(r, [395640, 218870], 450)).toEqual(latLonAt(r, [395640, 218870], 50));
+  });
+});
+
+describe('latLonAlong', () => {
+  const r = { s: [0, 10, 20], lat: [48, 48.1, 48.2], lon: [16, 16, 16.3] };
+  it('reads between the points and across the loop\'s join', () => {
+    expect(latLonAlong(r, 30, 5)[0]).toBeCloseTo(48.05);
+    expect(latLonAlong(r, 30, 25)).toEqual([48.1, 16.15]);
+    expect(latLonAlong(r, 30, 35)[0]).toBeCloseTo(48.05);
   });
 });

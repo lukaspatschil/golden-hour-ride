@@ -67,6 +67,15 @@ export function latLonAt(route: Route<Vec3>, origin: readonly [number, number], 
   const { p } = route.at(s, { p: { x: 0, y: 0, z: 0 }, t: { x: 0, y: 0, z: 0 }, r: { x: 0, y: 0, z: 0 } });
   return bngToLatLon(origin[0] + p.x, origin[1] - p.z);
 }
+/** Latitude and longitude s metres along the loop from the course file's own lat/lon arrays (any s; it wraps), for a
+ *  course that isn't on the British grid. */
+export function latLonAlong(r: { s: readonly number[]; lat: readonly number[]; lon: readonly number[] }, len: number, s: number): [number, number] {
+  const n = r.s.length, d = ((s % len) + len) % len;
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (r.s[m]! <= d) lo = m; else hi = m - 1; }
+  const j = (lo + 1) % n, k = (d - r.s[lo]!) / ((j ? r.s[j]! : len) - r.s[lo]!);
+  return [r.lat[lo]! + (r.lat[j]! - r.lat[lo]!) * k, r.lon[lo]! + (r.lon[j]! - r.lon[lo]!) * k];
+}
 export function bngToLatLon(E: number, N: number): [number, number] {
   let a = 6377563.396, b = 6356256.909, e2 = 1 - b * b / (a * a);
   const F0 = 0.9996012717, p0 = 49 * Math.PI / 180, l0 = -2 * Math.PI / 180, N0 = -100000, E0 = 400000, n = (a - b) / (a + b);

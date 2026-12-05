@@ -1,0 +1,13 @@
+{
+  "id": "wienerwald",
+  "name": "Wienerwald",
+  "version": 1,
+  "source": "tools/sources/wienerwald.gpx",
+  "heights": "at-dgm",
+  "side": "right",
+  "scenery": [],
+  "start": 0,
+  "cell": 10,
+  "margin": 1000,
+  "credit": "Route © OpenStreetMap contributors. Heights: Datenquelle BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 1 m, CC BY 4.0."
+}
