@@ -10,11 +10,18 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { step as physicsStep } from './core/physics';
 import { wrap } from './core/loop';
 import { gapText as gapLabel, gapSecs } from './core/gap-text';
-import { GHOST_MAX, ghostKmh, isGhost, shouldKeep, replay, ghostResult } from './core/ghost-rules';
+import { GHOST_MAX, ghostKmh, shouldKeep, replay, ghostResult } from './core/ghost-rules';
 import { stepPacer as pacerPhysics, pacerResult, pacerWatts } from './core/pacer';
 import { createRoute, bngToLatLon } from './course/route';
 import { rideToTcx } from './export/tcx';
 import { parseIndoorBikeData } from './devices/parse/ftms';
+import { report, installGlobalHandlers, copyText } from './diag/ring';
+import { buildId } from './diag/build-id';
+import { loadHills, saveHills, loadTrainer, saveTrainer, firstVisit } from './storage/prefs';
+import { loadLog, saveLogRide, clearLog, LOG_MIN } from './storage/log';
+import { loadGhost as readGhost, saveGhost } from './storage/ghost';
+
+installGlobalHandlers(window);
 import { createCyclingPowerParser } from './devices/parse/cycling-power';
 
 const V3 = THREE.Vector3;
@@ -132,7 +139,7 @@ if (COURSE !== 'valley') {
   const addScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('missing ' + src)); document.head.append(s); });
   const DATA = 3;          // bump when the course files change, so browsers don't reuse an old copy
   await addScript(`courses/legacy/${COURSE}.js?v=${DATA}`);
-  await addScript(`courses/legacy/${COURSE}_osm.js?v=${DATA}`).catch(() => {});          // buildings, woods and hedges are optional
+  await addScript(`courses/legacy/${COURSE}_osm.js?v=${DATA}`).catch(err => report('course', err));          // buildings, woods and hedges are optional
   real = window.RIDE_COURSES[COURSE];
   real.osm = real.osm || { buildings: [], trees: [], lines: [], woods: '', credit: '' };
   const wb = Uint8Array.from(atob(real.osm.woods), c => c.charCodeAt(0));
@@ -1299,6 +1306,8 @@ const setMenu = open => {
 };
 $('helpbtn').addEventListener('click', () => { setMenu(false); $('help').hidden = false; });
 $('helpclose').addEventListener('click', () => { $('help').hidden = true; });
+$('diagcopy').addEventListener('click', () => navigator.clipboard.writeText(copyText(buildId()))
+  .then(() => toast('Diagnostics copied'), err => { report('clipboard', err); toast("Couldn't copy diagnostics"); }));
 $('menubtn').addEventListener('click', () => setMenu($('menu').hidden));
 $('c').addEventListener('click', () => { setMenu(false); setDevices(false); $('help').hidden = true; $('places').hidden = true; if (!$('log').hidden) $('logbtn').click(); });
 addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu($('menu').hidden); });
@@ -1311,16 +1320,10 @@ const OP_CONTROL = 0x00, OP_SIM = 0x11, OP_REPLY = 0x80, OP_OK = 0x01;
 const bike = { dev: null, known: null, point: null, busy: false, sent: 0, at: 0, fails: 0, timer: 0, tries: 0 };
 // How much of the road's gradient the trainer is asked to feel. Half by default, like most indoor games,
 // so a 10 % climb pedals like 5 %; descents count half again. ?hills=100 gives the full gradient, ?hills=0 none.
-const HILLS_KEY = 'golden-hour-ride-hills';         // kept in this browser; ?hills= sets it for one visit
-let HILLS = (() => {
-  const q = new URLSearchParams(location.search).get('hills');
-  let n = 50; try { const k = localStorage.getItem(HILLS_KEY); if (k !== null && isFinite(+k)) n = +k; } catch {}
-  if (q !== null && q !== '' && isFinite(+q)) n = +q;
-  return Math.max(0, Math.min(100, n)) / 100;
-})();
+let HILLS = loadHills(new URLSearchParams(location.search).get('hills'));   // kept in this browser; ?hills= sets it for one visit
 const setHills = pct => {
   HILLS = Math.max(0, Math.min(100, Math.round(pct / 10) * 10)) / 100;
-  try { localStorage.setItem(HILLS_KEY, String(Math.round(HILLS * 100))); } catch {}
+  saveHills(Math.round(HILLS * 100));
   $('hval').textContent = HILLS ? 'Hills ' + Math.round(HILLS * 100) + ' %' : 'Hills off';
   bike.at = 0; if (bike.point) sendGrade();        // tell the trainer now, not on the next quarter-second tick
 };
@@ -1337,8 +1340,7 @@ const setGear = n => {
   bike.at = 0; if (bike.point) sendGrade();        // tell the trainer now, not on the next quarter-second tick
   return 'Gear ' + GEAR;
 };
-const TRAINER_KEY = 'golden-hour-ride-trainer';     // the last trainer used: { id, name }, kept in this browser
-const lastTrainer = () => { try { return JSON.parse(localStorage.getItem(TRAINER_KEY)) || null; } catch { return null; } };
+const lastTrainer = loadTrainer;                    // the last trainer used: { id, name }, kept in this browser
 const btLabel = () => {
   const last = lastTrainer();
   const known = bike.known || (last && navigator.bluetooth && navigator.bluetooth.getDevices);
@@ -1434,7 +1436,7 @@ async function useTrainer(dev) {
     });
   }
   bike.dev = bike.known = dev; bike.tries = 0; bike.since = performance.now(); bike.heard = 0; $('bt').title = dev.name || '';
-  try { localStorage.setItem(TRAINER_KEY, JSON.stringify({ id: dev.id, name: dev.name || '' })); } catch {}
+  saveTrainer({ id: dev.id, name: dev.name || '' });
   await ftmsStart(server);
   if (dev.gatt.connected) btLabel();
 }
@@ -1643,8 +1645,7 @@ setHills(HILLS * 100);
 
 /* ---------- ride log: distance ridden, kept in this browser (localStorage) ---------- */
 {
-  const KEY = 'golden-hour-ride-log', MIN = 100;         // rides under 100 m are not kept
-  const load = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch { return []; } };
+  const MIN = LOG_MIN, load = loadLog;                    // rides under 100 m are not kept
   const ride = { t: new Date().toISOString(), c: COURSE, m: 0, s: 0 };
   let last = performance.now(), ok = true;
   const save = () => {
@@ -1652,8 +1653,7 @@ setHills(HILLS * 100);
     if (!document.hidden && !st.stopped) ride.s += Math.min(10, (now - last) / 1000);
     last = now; ride.m = Math.round(st.dist);
     if (ride.m < MIN) return;
-    const all = load().filter(r => r.t !== ride.t); all.push({ ...ride, s: Math.round(ride.s) });
-    try { localStorage.setItem(KEY, JSON.stringify(all.slice(-300))); ok = true; } catch { ok = false; }
+    ok = saveLogRide(ride);
   };
   st.saveRide = save;
   st.newRide = () => { save(); ride.t = new Date().toISOString(); ride.s = 0; ride.m = 0; last = performance.now(); };   // the ride so far stays in the log; a new entry begins
@@ -1669,7 +1669,7 @@ setHills(HILLS * 100);
       (rows ? `<table>${rows}</table>` : `<div class="muted">Rides appear here after the first 100 m.</div>`) +
       (ok ? '' : `<div class="muted" style="margin-top:8px">This browser is not letting the page save, so the log will not be kept.</div>`) +
       (all.length ? `<button id="logclear">Clear log</button>` : '');
-    const c = $('logclear'); if (c) c.onclick = () => { if (confirm('Delete the whole ride log from this browser?')) { try { localStorage.removeItem(KEY); } catch {} st.dist = 0; ride.s = 0; draw(); } };
+    const c = $('logclear'); if (c) c.onclick = () => { if (confirm('Delete the whole ride log from this browser?')) { clearLog(); st.dist = 0; ride.s = 0; draw(); } };
   };
   btn.onclick = () => { box.hidden = !box.hidden; btn.classList.toggle('on', !box.hidden); if (!box.hidden) draw(); };
   setInterval(() => { save(); if (!box.hidden) draw(); }, 5000);
@@ -1928,18 +1928,16 @@ function stepPacer(dt) {
    the ride was faster on average than the ghost kept for this course, it becomes the new ghost (kept in this browser).
    Turned on, the ghost sets off beside you and replays that ride second by second. Like the pacer it is kept as a gap,
    so skipping along the course carries it with you, and it waits while you are stopped. */
-const GHOST_KEY = 'golden-hour-ride-ghost-' + COURSE;
 const ghost = { on: false, rec: null, t0: 0, d0: 0, gap: 0, secs: 0, done: false, crank: 0, pose: mkPose(), rig: new THREE.Group(), legs: [] };
 buildRider(ghost, true);
 const trace = [];                                        // this ride: metres ridden at second 0, 1, 2, ...
 let traceId = new Date().toISOString();                  // which ride the trace is, so leaving the tab mid-ride and stopping later updates one ghost
-const loadGhost = () => { try { const g = JSON.parse(localStorage.getItem(GHOST_KEY)); return isGhost(g) ? g : null; } catch { return null; } };
-let bestGhost = loadGhost();
+let bestGhost = readGhost(COURSE);
 // keep this ride as the ghost if it is long enough and faster than the one kept; true when it was
 const keepGhost = () => {
   if (!shouldKeep(trace, bestGhost, !!bestGhost && bestGhost.t === traceId)) return false;   // same ride: keep the longer trace of it
   bestGhost = { t: traceId, d: trace.slice() };
-  try { localStorage.setItem(GHOST_KEY, JSON.stringify(bestGhost)); } catch {}
+  saveGhost(COURSE, bestGhost);
   ghostLabel(); return true;
 };
 addEventListener('pagehide', keepGhost);
@@ -1986,7 +1984,7 @@ let lean = 0, phase = 0, grade = 0, huT = 0, first = true;
 const SCENE_PLAN = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let scene_t = 0, scene_i = 0;
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
-try { if (SCENERY === null && !localStorage.getItem('golden-hour-ride-welcomed')) { localStorage.setItem('golden-hour-ride-welcomed', '1'); setDevices(true); } } catch {}
+if (SCENERY === null && firstVisit()) setDevices(true);
 if (SCENERY !== null) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') rig.visible = false; }
 
 function tick() {

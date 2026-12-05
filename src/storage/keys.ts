@@ -1,0 +1,12 @@
+/** Every key this app keeps in localStorage. They never change: browsers hold data under them. */
+export const KEYS = {
+  log: 'golden-hour-ride-log',            // ride log, until M7
+  hills: 'golden-hour-ride-hills',        // how much of the gradient the trainer feels, 0–100
+  trainer: 'golden-hour-ride-trainer',    // the last trainer: { id, name }
+  welcomed: 'golden-hour-ride-welcomed',  // the first visit has opened Devices
+  hr: 'golden-hour-ride-hr',              // the last heart-rate strap: { id, name } (from M6a)
+  auth: 'golden-hour-ride-auth',          // the Supabase session (from M7)
+} as const;
+
+/** The fastest ride per course, until M7. */
+export const ghostKey = (course: string): string => 'golden-hour-ride-ghost-' + course;
