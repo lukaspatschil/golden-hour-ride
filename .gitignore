@@ -11,4 +11,3 @@ playwright-report/
 supabase/.temp/
 tools/.cache/
 .superpowers/
-deploy.log

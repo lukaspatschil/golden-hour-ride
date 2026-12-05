@@ -1,7 +1,7 @@
 import { test, expect, waitForFirstFrame } from './fixtures/test';
 
 test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
-  // the relay on Spacefast, as the laptop script sees it: taps queued here come back from the next poll
+  // the relay, as the laptop script sees it: taps queued here come back from the next poll
   const queue: { at: number; action: string }[] = [];
   await page.route('**/api/remote/poll**', route => route.fulfill({ json: { now: Date.now(), taps: queue.splice(0) } }));
   await page.route('**/api/remote/state', route => route.fulfill({ json: {} }));

@@ -34,7 +34,7 @@ test('first frame', async ({ page }) => {
     runs.push(await waitForFirstFrame(page));
   }
   const ms = Math.round(runs.sort((a, b) => a - b)[1]);
-  const result = JSON.stringify({ ms, measured: new Date().toISOString(), target: process.env.TARGET ?? 'build' }, null, 2) + '\n';
+  const result = JSON.stringify({ ms, measured: new Date().toISOString(), target: 'build' }, null, 2) + '\n';
   mkdirSync('test-results', { recursive: true });
   writeFileSync('test-results/first-frame.json', result);
   if (process.env.UPDATE_BASELINE) writeFileSync('e2e/first-frame-baseline.json', result);

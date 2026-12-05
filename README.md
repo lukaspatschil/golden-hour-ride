@@ -2,8 +2,6 @@
 
 A proof-of-concept indoor cycling ride that runs in the browser (Three.js, Vite, TypeScript).
 
-Live: https://golden-hour-ride.space.fast/ · Leckhampton loop: https://golden-hour-ride.space.fast/?course=leckhampton
-
 ## What's in it
 
 - Two courses: an invented mountain valley, and a real 11.9 km Leckhampton loop built from Environment Agency lidar, dressed as the 19th-century hill (sheep, hay stooks, quarry smoke).
@@ -14,7 +12,7 @@ Live: https://golden-hour-ride.space.fast/ · Leckhampton loop: https://golden-h
 - Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
 - Christmas sounds on the Christmas ride, all made in the browser: snow crunching under the tyres, a sleigh going by now and then (its bells shake faster the faster you ride), a church far down the valley ringing rounds, and a crackling fire and a music box playing Silent Night as you pass each chalet.
 - Race your ghost: ride a course for five minutes or more and stop, and your fastest ride there is kept in the browser. Turn on Ghost in Settings (or say "ghost") and a see-through rider rides it again beside you.
-- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`, so it works on the hosted site but not when the ride is run locally: there the shifter shows, but does nothing.
+- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`, which has no host at the moment: the shifter shows, but does nothing.
 
 ## Run it locally
 
@@ -25,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8791/. `npm run verify` runs every check `deploy.sh` runs before publishing: types, lint, unit tests, the build and the end-to-end tests.
+Then open http://localhost:8791/. `npm run verify` runs every check: types, lint, unit tests, the build and the end-to-end tests.
 
 ## Layout
 
@@ -34,9 +32,8 @@ Then open http://localhost:8791/. `npm run verify` runs every check `deploy.sh` 
 - `public/` – served as is: textures, course data (`courses/legacy/`), the phone page and the shifter's laptop script.
 - `e2e/` – end-to-end tests (Playwright).
 - `tools/` – scripts that build the Leckhampton course data.
-- `remote/` – the phone gear shifter's relay on Spacefast's Zero runtime. See `remote/README.md`.
+- `remote/` – the phone gear shifter's relay, written for Spacefast's Zero runtime and not hosted anywhere now. See `remote/README.md`.
 - `DESIGN.md` – how the UI looks. Binding for every change.
-- `deploy.sh` – checks everything, builds the site with Vite, adds the relay from `remote/`, and publishes it to Spacefast.
 
 ## Credits
 
