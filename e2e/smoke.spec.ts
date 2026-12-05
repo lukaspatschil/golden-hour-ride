@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { test, expect, waitForFirstFrame } from './fixtures/test';
 import { lumaStdDev } from './fixtures/pixels';
 import type { Page } from '@playwright/test';
@@ -46,4 +46,17 @@ test('first frame', async ({ page }) => {
   writeFileSync('test-results/first-frame.json', result);
   if (process.env.UPDATE_BASELINE) writeFileSync('e2e/first-frame-baseline.json', result);
   expect(ms).toBeGreaterThan(0);
+});
+
+// The heaviest course must start within the budget too: M1's first frame (on /) plus 500 ms.
+test('first frame, Wienerwald, within budget', async ({ page }) => {
+  const runs: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.goto('/?course=wienerwald&run=' + i);
+    runs.push(await waitForFirstFrame(page));
+  }
+  const ms = Math.round(runs.sort((a, b) => a - b)[1]!);
+  const base = (JSON.parse(readFileSync('e2e/first-frame-baseline.json', 'utf8')) as { ms: number }).ms;
+  console.log(`Wienerwald first frame ${ms} ms, budget ${base + 500} ms`);
+  expect(ms).toBeLessThanOrEqual(base + 500);
 });

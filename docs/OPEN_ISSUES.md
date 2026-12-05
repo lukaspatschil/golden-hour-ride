@@ -36,6 +36,10 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M6d ride file positions:** a course without `origin` (not on the British grid) takes TCX positions from `route.lat/lon` (`latLonAlong`); Leckhampton keeps its BNG path.
 - **M6d multipolygons:** forest relations' member ways are joined into rings before the woodland fill (in `build_course.py`), instead of filling each member way on its own.
 - **M6d snow:** the valley's height-based snowline (330–430 m) no longer applies to real courses; the Wienerwald reaches 670 m and was white.
+- **M6d coarser ground:** Wienerwald's grid is 20 m with a 600 m margin (514 × 427 points, 0.22 M, was 10 m / 1 km / 1.1 M); road heights stay at 2 m. First frame (SwiftShader, median of 3) 1.87 s before, 0.96 s after, against a budget of 1.76 s (M1's 1.26 s + 0.5 s). The spec's 10 m / 1 km figures are superseded; files now 1.1 MB + 0.47 MB.
+- **M6d first-frame gate:** `e2e/smoke.spec.ts` also measures `/?course=wienerwald` and fails above the baseline + 500 ms.
+- **M6d trees near the road:** on real courses 70 % of the tree tries fall within 300 m of the road (same 26 000 cap), so the Wienerwald reads as forest where you ride. Leckhampton's woods shift a little toward the road too.
+- **M6d `close_loop`:** a track that runs past its start is cut at the tail point (second half) nearest the start; the 50 m gap check comes after the cut.
 - **M6d `npm run verify`:** gains `npm run test:tools` (`python3 -m unittest discover tools`) after the unit tests.
 
 ## Problems
@@ -45,5 +49,4 @@ Problems and decisions taken without asking during the autonomous run through th
 - **Phone shifter relay unhosted:** `remote/server/index.ts` is written for Spacefast's Zero runtime and runs nowhere now. The shifter shows but does nothing.
 
 - **BEV attribution wording unconfirmed:** the catalogue only states CC BY 4.0; the exact text BEV wants was not found online. Check before publishing.
-- **Wienerwald first frame:** about 1.87 s in SwiftShader against 1.2 s for Leckhampton (median of 3), because its 10 m grid has 1.1 M points to Leckhampton's 0.39 M. The gate's budget (M1 + 500 ms, measured on `/`) is unaffected; the sun walk now takes longer strides further out, which saved about 0.2 s. A coarser grid far from the road would fix the rest.
-- **Wienerwald woods look thin:** 65 km² of mapped woodland share the scene's 26 000-tree cap, so the forest reads as scattered trees. Needs denser trees near the road or a forest-floor look.
+- **Wienerwald horizon:** the pale band on the skyline is the sky and haze showing past the grid edge 600 m beyond the road, where real hills should be. Needs a coarse outer ring of terrain (e.g. 100 m cells a few km out), not a one-line fix.

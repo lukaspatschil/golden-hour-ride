@@ -26,8 +26,14 @@ class Route(unittest.TestCase):
     def test_close_loop_joins_near_ends_and_refuses_far_ones(self):
         pts = circle(100) + [(100.2, 0.1)]                 # ends 0.2 m apart: the overlap goes
         self.assertEqual(len(bc.close_loop(pts)), 100)
-        self.assertEqual(len(bc.close_loop(circle(100)[:-1] + [(130.0, 0.0)])), 100)   # 30 m gap: kept, closed by a straight
+        self.assertEqual(len(bc.close_loop(circle(100)[:-5])), 95)       # a 31 m gap: kept, closed by a straight
         with self.assertRaises(ValueError): bc.close_loop(circle(100)[:60])
+
+    def test_close_loop_trims_a_tail_that_runs_past_the_start(self):
+        pts = circle(100) + circle(100)[:10]                 # a tenth of a lap too far
+        out = bc.close_loop(pts)
+        self.assertEqual(len(out), 100)
+        self.assertEqual(out, circle(100))
 
     def test_bridge_heights_run_straight_between_the_banks(self):
         ys = [10, 10, 10, 2, 0, 2, 20, 20]                  # the ground model has the valley under the bridge

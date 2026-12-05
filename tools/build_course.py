@@ -62,6 +62,9 @@ def laea(lat, lon):
 
 def close_loop(pts, gap=50.0):
     """A loop's points with the ends joined: drop the tail where it overlaps the start. Fails if the ends are gap m or more apart."""
+    tail = range(max(1, len(pts) // 2), len(pts))              # the end may run on past the start along the same road:
+    cut = min(tail, key=lambda i: math.dist(pts[0], pts[i]))   # stop at the tail point nearest the start
+    pts = pts[:cut + 1]
     d = math.dist(pts[0], pts[-1])
     if d >= gap: raise ValueError('the track is not a loop: its ends are %.0f m apart (the limit is %.0f m)' % (d, gap))
     while len(pts) > 3 and math.dist(pts[0], pts[-1]) < 0.5: pts = pts[:-1]
