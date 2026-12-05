@@ -14,9 +14,6 @@ export default tseslint.config(
     },
   },
   { files: ['src/net/client.ts'], rules: { 'no-restricted-imports': 'off' } },
-  // shortcut: the old inline script, moved as it was. M4 splits it into modules and drops this block.
-  { files: ['src/main.ts'], rules: { 'no-empty': 'off', 'no-restricted-properties': 'off', '@typescript-eslint/ban-ts-comment': 'off',
-    '@typescript-eslint/no-unused-vars': 'off', '@typescript-eslint/no-unused-expressions': 'off' } },
-  // tests reach into the page through window.ride, which has no type until M4 documents it
+  // tests reach into the page through window.ride (typed in src/state.ts, but the page's types are not the tests')
   { files: ['e2e/**'], rules: { '@typescript-eslint/no-explicit-any': 'off' } },
 );

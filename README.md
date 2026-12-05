@@ -28,7 +28,7 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 ## Layout
 
 - `index.html` – the page: the HUD, menu and panels.
-- `src/` – the ride (`main.ts`) and its styles (`styles/tokens.css`, `styles/app.css`).
+- `src/` – the ride. `main.ts` is only the start-up order; `state.ts` is the ride state, published as `window.ride` (its hooks are documented there). Pure logic with unit tests: `core/` (physics, pacer, ghost rules, gaps), `course/route.ts`, `devices/parse/` and `devices/connection.ts`, `export/tcx.ts`, `diag/`. The rest: `scene/` (the 3D world), `ui/`, `devices/` (trainer, controller), `storage/`, `audio/`, `voice/`, and the styles (`styles/tokens.css`, `styles/app.css`).
 - `public/` – served as is: textures, course data (`courses/legacy/`), the phone page and the shifter's laptop script.
 - `e2e/` – end-to-end tests (Playwright).
 - `tools/` – scripts that build the Leckhampton course data.

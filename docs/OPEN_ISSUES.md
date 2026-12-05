@@ -5,6 +5,18 @@ Problems and decisions taken without asking during the autonomous run through th
 ## Decisions
 
 - **Hosting:** Hetzner (or similar), not Spacefast. `deploy.sh` and the `spacefast` CLI are gone (commit 9224760). The site address is not fixed yet: anything that needs it (Supabase `site_url`, redirects, Strava callback) reads it from configuration instead of using `golden-hour-ride.space.fast`.
+- **M4 commits:** grouped (pure modules, storage and diagnostics, the rest of the split, clean-up) instead of one commit per module, so each commit passes `npm run verify` without stubs.
+- **M4 `course/route.ts`:** stays pure (no three.js): it takes the points sampled from the CatmullRom curve, which stays in `scene/road.ts` until M5 brings `course.json`.
+- **M4 TCX positions:** the track has no `s` until M6a, so `rideToTcx` takes `course.latLon(x, z)` (through `bngToLatLon`) instead of `latLonAt(s)`. Output is byte for byte as before.
+- **M4 `physics.speedFor`:** the speed model is a step, not a closed form, so it is `speedFor(watts, slope, v, dt)`; `step(state, dt, {slope, scenery})` moves the whole ride.
+- **M4 legacy course loader:** loading `courses/legacy/*.js` needs the DOM, so it lives in `scene/legacy-course.ts`, not under the pure `course/`. M5 replaces it.
+- **M4 pacer and ghost:** their menu buttons, labels and per-frame placement live in `ui/pacer.ts` and `ui/ghost.ts` (the spec gives them no home before `core/opponents.ts`); the sums are in `core/pacer.ts` and `core/ghost-rules.ts`.
+- **M4 controller:** uses `DeviceConnection` for its state only and does not rejoin on its own, because it never did and behaviour must stay the same.
+- **M4 `window.ride.grade`:** the smoothed gradient (a loose variable before) is now a field of the ride state, read by the HUD and the trainer.
+- **M4 small helpers outside the spec's tree:** `ui/dom.ts` (`$`), `scene/util.ts` (seeded random, noise, shared uniforms, textures), `storage/local.ts` (localStorage that reports instead of throwing). The ride log ("Fahrtenliste") is `ui/ride-log.ts`.
+- **M4 dead code dropped:** the unused `speckleTex` and the switched-off (`if (false)`) Christmas pole lights; neither drew anything.
+- **M4 coverage:** thresholds are per file and only `.ts` files of the pure globs count; `storage/prefs`, `log` and `ghost` touch localStorage, so they have tests but are not in the 90 % gate.
+- **M4 "Copy diagnostics":** a second button in Help, next to Close. Storage read errors (not only write errors) also go to the ring.
 
 ## Problems
 
