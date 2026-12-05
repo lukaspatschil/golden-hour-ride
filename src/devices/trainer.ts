@@ -6,7 +6,7 @@ import { st } from '../state';
 import { setTarget } from '../ui/menu';
 import { setDevices } from '../ui/devices-panel';
 import { report } from '../diag/ring';
-import { loadHills, saveHills, loadTrainer, saveTrainer } from '../storage/prefs';
+import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr } from '../storage/prefs';
 import { DeviceConnection } from './connection';
 import { parseIndoorBikeData } from './parse/ftms';
 import { createCyclingPowerParser } from './parse/cycling-power';
@@ -33,7 +33,8 @@ const drop = () => { clearInterval(bike.timer); conn.dev = null; bike.point = nu
 const conn: DeviceConnection<BluetoothDevice> = new DeviceConnection<BluetoothDevice>({
   use: dev => useTrainer(dev).catch((err: unknown) => { drop(); throw err; }),
   memory: { get: loadTrainer, set: saveTrainer },
-  getDevices: navigator.bluetooth?.getDevices ? () => navigator.bluetooth.getDevices() : undefined,
+  // never the heart-rate strap, nor anything already connected: a failed try would disconnect it
+  getDevices: navigator.bluetooth?.getDevices ? async () => (await navigator.bluetooth.getDevices()).filter(d => d.id !== loadHr()?.id && !d.gatt?.connected) : undefined,
   onState: s => { if (s === 'retrying') $('ds-trainer').textContent = 'Reconnecting…'; if (s === 'failed') btLabel(); },
   onError: err => report('bluetooth', err),
 });
@@ -65,7 +66,7 @@ export function setGear(n: number): string {
 function btLabel() {
   const last = conn.remembered();
   const known = conn.known || (last && navigator.bluetooth && navigator.bluetooth.getDevices);
-  $('dd-trainer').className = 'dd' + (bike.dev ? (bike.point ? ' ok' : ' warn') : '');
+  $('dd-trainer').className = $('dr-trainer').className = 'dd' + (bike.dev ? (bike.point ? ' ok' : ' warn') : '');
   $('ds-trainer').textContent = bike.dev ? (bike.point ? 'Power and gradient' : 'Power only: no gears or hills') : 'Not connected';
   $('bt').textContent = bike.dev ? (bike.point ? 'Change' : 'Retry') : known ? 'Reconnect' : 'Connect';
   $('devlabel').textContent = bike.dev ? (bike.point ? 'Bike connected' : 'Bike: power only') : 'Connect bike';   // the chip asks first, then reports
@@ -127,7 +128,8 @@ const within = <T>(p: Promise<T>, ms: number) => new Promise<T>((ok, no) => {
   const t = setTimeout(() => no(new Error('timed out')), ms);
   p.then(v => { clearTimeout(t); ok(v); }, (e: unknown) => { clearTimeout(t); no(e); });
 });
-const watched = new WeakSet<BluetoothDevice>();
+const watched = new WeakSet<BluetoothDevice>(), heard = new WeakSet<Char>();
+let read: (d: DataView) => { watts?: number; cadence?: number } = () => ({});
 
 /** Connect to one trainer and start reading its power (and sending gradient, if it allows). */
 export async function useTrainer(dev: BluetoothDevice): Promise<void> {
@@ -136,7 +138,7 @@ export async function useTrainer(dev: BluetoothDevice): Promise<void> {
   catch (err) { disconnect(dev); throw err; }
   // Power comes from the Cycling Power service when the trainer has it; some trainers and smart bikes only
   // report it inside FTMS's Indoor Bike Data, so that is the fallback.
-  let ch: Char, read: (d: DataView) => { watts?: number; cadence?: number };
+  let ch: Char;
   try {
     ch = await (await server.getPrimaryService('cycling_power')).getCharacteristic('cycling_power_measurement');
     read = createCyclingPowerParser();
@@ -145,7 +147,8 @@ export async function useTrainer(dev: BluetoothDevice): Promise<void> {
     catch { disconnect(dev); throw new Error('no power'); }
   }
   await ch.startNotifications();
-  ch.addEventListener('characteristicvaluechanged', e => {
+  const fresh = !heard.has(ch); heard.add(ch);
+  if (fresh) ch.addEventListener('characteristicvaluechanged', e => {   // once per characteristic, also across reconnects
     const r = read((e.target as Char).value!), w = r.watts;
     if (r.cadence !== undefined) { bike.cad = r.cadence; bike.cadSeen = true; }
     if (w === undefined) return;   // an Indoor Bike Data packet without power in it

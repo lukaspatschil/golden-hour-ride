@@ -29,12 +29,13 @@ function label() {
   $('hrbt').textContent = conn.dev ? 'Change' : known ? 'Reconnect' : 'Connect';
 }
 
-const watched = new WeakSet<BluetoothDevice>();
+const watched = new WeakSet<BluetoothDevice>(), heard = new WeakSet<Char>();
 async function useStrap(dev: BluetoothDevice): Promise<void> {
   try {
     const server = await dev.gatt!.connect();
     const ch: Char = await (await server.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
-    ch.addEventListener('characteristicvaluechanged', e => {
+    const fresh = !heard.has(ch); heard.add(ch);
+    if (fresh) ch.addEventListener('characteristicvaluechanged', e => {   // once per characteristic, also across reconnects
       const { hr } = parseHeartRate((e.target as Char).value!); if (hr === undefined) return;
       strap.bpm = hr; conn.data();
     });

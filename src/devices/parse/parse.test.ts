@@ -48,11 +48,23 @@ describe('Cycling Power Measurement', () => {
     expect(p(packet(0x20, 1, [...le16(2), ...le16(2048)])).cadence).toBe(60);
     expect(p(packet(0x20, 1, [...le16(3), ...le16(2048)])).cadence).toBeUndefined();
   });
+  it('drops cadence to 0 after 3 s without a crank event', () => {
+    let t = 0;
+    const p = createCyclingPowerParser(() => t), same = packet(0x20, 0, [...le16(2), ...le16(2048)]);
+    p(packet(0x20, 0, [...le16(1), ...le16(1024)])); p(same);
+    t = 2900; expect(p(same).cadence).toBe(60);
+    t = 3100; expect(p(same).cadence).toBe(0);
+  });
   it('ignores a short packet', () => expect(createCyclingPowerParser()(view(0, 0, 1))).toEqual({}));
 });
 
 describe('Heart Rate Measurement', () => {
   it('reads 8 bits', () => expect(parseHeartRate(view(0x00, 72))).toEqual({ hr: 72 }));
   it('reads 16 bits', () => expect(parseHeartRate(view(0x01, ...le16(301)))).toEqual({ hr: 301 }));
+  it('is null without skin contact, a number with it or without the feature', () => {
+    expect(parseHeartRate(view(0x04, 0))).toEqual({ hr: null });
+    expect(parseHeartRate(view(0x06, 70))).toEqual({ hr: 70 });
+    expect(parseHeartRate(view(0x02, 71))).toEqual({ hr: 71 });
+  });
   it('ignores a short packet', () => { expect(parseHeartRate(view(0x00))).toEqual({}); expect(parseHeartRate(view(0x01, 1))).toEqual({}); });
 });

@@ -4,10 +4,10 @@ import { rideToTcx, type TrackPoint } from './tcx';
 import { bngToLatLon } from '../course/route';
 
 // the ride the fixtures were taken from: index.html's own export before M4, for these five points
-const track: TrackPoint[] = Array.from({ length: 5 }, (_, i) => [1700000000000 + i * 1000, i * 3, 100 + i, -i * 2, i * 7.25, 7.1, 201.4]);
+const track: TrackPoint[] = Array.from({ length: 5 }, (_, i) => [1700000000000 + i * 1000, i * 3, 100 + i, -i * 2, i * 7.25, 7.1, 201.4, i]);
 const ride = { track, time: 5, dist: 36.25 };
 const fixture = (name: string) => readFileSync(new URL(`./tcx-${name}.fixture.xml`, import.meta.url), 'utf8');
-const leckhampton = { name: 'Leckhampton Hill', latLon: (x: number, z: number) => bngToLatLon(395640 + x, 218870 - z) };
+const leckhampton = { name: 'Leckhampton Hill', latLonAt: (s: number) => bngToLatLon(395640 + s * 3, 218870 + s * 2) };   // the same places as before M6a
 
 describe('rideToTcx', () => {
   it('writes the valley exactly as before, without positions', () => {
@@ -32,5 +32,14 @@ describe('rideToTcx', () => {
     expect(xml).toContain('<DistanceMeters>0.0</DistanceMeters><HeartRateBpm><Value>142</Value></HeartRateBpm><Cadence>88</Cadence><Extensions>');
     expect(xml.match(/<HeartRateBpm>/g)).toHaveLength(1);
     expect(xml.match(/<Cadence>/g)).toHaveLength(1);
+  });
+  it('leaves out heart rate outside 1–255 and cadence outside 0–254', () => {
+    const row = (hr: number, cad: number): TrackPoint => [0, 0, 0, 0, 0, 5, 150, 0, hr, cad];
+    const xml = rideToTcx({ track: [row(0, -1), row(256, 255), row(1, 0), row(255, 254)], time: 3, dist: 0 }, { name: 'x' });
+    expect(xml.match(/<HeartRateBpm><Value>(\d+)/g)).toEqual(['<HeartRateBpm><Value>1', '<HeartRateBpm><Value>255']);
+    expect(xml.match(/<Cadence>\d+/g)).toEqual(['<Cadence>0', '<Cadence>254']);
+  });
+  it('has no position for a row without s', () => {
+    expect(rideToTcx({ track: [[0, 0, 0, 0, 0, 5, 150]], time: 0, dist: 0 }, leckhampton)).not.toContain('<Position>');
   });
 });

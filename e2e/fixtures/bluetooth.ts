@@ -50,7 +50,7 @@ export function installBluetoothFake(kind: TrainerKind) {
     name: 'Fake Kickr',
     gatt: {
       connected: false,
-      connect() { bt.connects++; device.gatt.connected = true; return Promise.resolve({ ...server, device, connected: true }); },
+      connect() { bt.connects++; if (bt.off) return Promise.reject(new DOMException('out of range', 'NetworkError')); device.gatt.connected = true; return Promise.resolve({ ...server, device, connected: true }); },
       disconnect() { device.gatt.connected = false; },
     },
   });
@@ -101,6 +101,7 @@ export function installBluetoothFake(kind: TrainerKind) {
     grades,
     connects: 0,
     strapConnects: 0,
+    /** the trainer is switched off: it will not connect */ off: false,
     setHr(b: number) { bpm = b; sendHr(); clearInterval(hrTimer); hrTimer = window.setInterval(sendHr, 250); },
     dropHr() { strap.gatt.connected = false; strap.dispatchEvent(new Event('gattserverdisconnected')); },
     setPower(w: number) { watts = w; send(); clearInterval(timer); timer = window.setInterval(send, 250); },

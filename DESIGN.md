@@ -91,6 +91,6 @@ Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, borde
 
 ## Spacing and radii
 
-Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
+Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Below 480px wide the HUD wraps its tiles into rows 10px apart, between 30px insets on both sides. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
 
 Text over the scene gets a shadow: HUD `0 1px 12px var(--shadow-55)`, top bar `0 1px 8px var(--shadow-60)`, credit `0 1px 6px var(--shadow-70)`.

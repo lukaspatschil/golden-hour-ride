@@ -38,3 +38,29 @@ test('zeigt Puls und Trittfrequenz, schreibt sie in die TCX-Datei, verbindet neu
   await page.locator('#hrbt').click();
   await expect(page.locator('#ds-hr')).toHaveText('Connected');
 });
+
+test('ein abgeschalteter Trainer lässt den gekoppelten Gurt in Ruhe', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => { (window as any).ride.setDevices(true); (window as any).__bt.off = true; });
+  await page.locator('#hrbt').click();
+  await expect(page.locator('#ds-hr')).toHaveText('Connected');
+  await page.locator('#bt').click();
+  await expect(page.locator('#ds-trainer')).not.toHaveText(/Reconnecting|Connecting|Pick/);
+  expect(await page.evaluate(() => (window as any).__bt.strapConnects)).toBe(1);
+  await expect(page.locator('#ds-hr')).toHaveText('Connected');
+});
+
+test.describe('auf dem Telefon', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('bricht die HUD-Kacheln um, der Puls bleibt im Bild', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => (window as any).ride.setDevices(true));
+    await page.locator('#bt').click();
+    await page.locator('#hrbt').click();
+    await page.evaluate(() => { (window as any).__bt.setPower(250); (window as any).__bt.setHr(142); (window as any).ride.setDevices(false); });
+    await expect(page.locator('#h-hr')).toHaveText('142');
+    const box = (await page.locator('#h-hrt').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  });
+});

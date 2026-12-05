@@ -61,6 +61,12 @@ export function createRoute<V extends Vec3>(P: readonly V[], len: number): Route
 }
 
 /** British National Grid easting/northing -> WGS84 latitude/longitude (Ordnance Survey's formulas; good to a few metres). */
+/** Latitude and longitude s metres along the loop, on the road's centre line, for a course whose origin (x = z = 0) is
+ *  at British National Grid easting/northing origin. */
+export function latLonAt(route: Route<Vec3>, origin: readonly [number, number], s: number): [number, number] {
+  const { p } = route.at(s, { p: { x: 0, y: 0, z: 0 }, t: { x: 0, y: 0, z: 0 }, r: { x: 0, y: 0, z: 0 } });
+  return bngToLatLon(origin[0] + p.x, origin[1] - p.z);
+}
 export function bngToLatLon(E: number, N: number): [number, number] {
   let a = 6377563.396, b = 6356256.909, e2 = 1 - b * b / (a * a);
   const F0 = 0.9996012717, p0 = 49 * Math.PI / 180, l0 = -2 * Math.PI / 180, N0 = -100000, E0 = 400000, n = (a - b) / (a + b);
