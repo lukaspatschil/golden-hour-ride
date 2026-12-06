@@ -22,9 +22,9 @@ export const hasGhost = (): boolean => !!best;
 const label = () => {
   const b = $<HTMLButtonElement>('ghost');
   b.disabled = !best && !ghost.on;
-  b.textContent = ghost.on ? 'Ghost: on' : best ? 'Ghost: ' + ghostKmh(best.d).toFixed(1) + ' km/h' : 'Ghost: none yet';
-  b.classList.toggle('on', ghost.on);
-  b.title = best
+  $('ghostv').textContent = best ? ghostKmh(best.d).toFixed(1) + ' km/h' : 'None yet';
+  b.setAttribute('aria-checked', String(ghost.on));
+  b.parentElement!.parentElement!.title = best
     ? `Your fastest ride here (${Math.round((best.d.length - 1) / 60)} min on ${new Date(best.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}), ridden again beside you. Beat it and your ride becomes the ghost.`
     : 'Ride here for five minutes or more, then stop, and your fastest ride comes back as a see-through rider to race.';
 };

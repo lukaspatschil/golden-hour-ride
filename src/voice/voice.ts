@@ -34,7 +34,7 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
   const shifted = () => bike.point ? 'Gear ' + gear() : power();
   const effort = (d: number) => { if (bike.point) setHills(hills() * 100 + d * 20); else setTarget(st.target + d * 20); };
   const NOW = () => document.querySelector('#wx .on')?.textContent || '';   // the weather actually showing, in case this season has no such weather
-  const hval = () => $('hval').textContent ?? '';
+  const hval = () => hills() ? 'Hills ' + Math.round(hills() * 100) + ' %' : 'Hills off';
   const WORDS: Word[] = [
     [GEAR_SAID, () => bike.point ? 'Gear ' + gear() : 'Gears need a smart trainer', gearSaid],
     [DOWN, shifted, () => shift(-1)],
@@ -67,7 +67,9 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
     const said = t.replace('Voice: ', ''), plain = ({ off: 'Off', listening: 'Listening', blocked: 'Blocked: allow the microphone', 'needs Chrome': 'Needs Chrome or Edge' } as Record<string, string>)[said];
     btn.textContent = on ? 'Turn off' : 'Turn on'; $('dd-voice').className = 'dd' + (on ? ' ok' : '');
     $('ds-voice').textContent = plain || 'Heard: ' + said; if (!plain) toast(said);
+    $('voicesw').setAttribute('aria-checked', String(on)); $('voicev').textContent = on ? 'Listening' : plain && plain !== 'Off' ? plain.replace(': allow the microphone', '') : '';
   };
+  $('voicesw').addEventListener('click', () => btn.click());
   if (!SR) { btn.title = 'Voice control needs Chrome or Edge'; btn.addEventListener('click', () => label('Voice: needs Chrome')); return; }
   btn.addEventListener('click', () => {
     if (on && rec) { on = false; rec.stop(); label('Voice: off'); return; }

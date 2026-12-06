@@ -34,11 +34,11 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #places { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 #places[hidden] { display: none; }
 #ctl { position: fixed; top: 18px; right: 18px; display: flex; align-items: center; gap: 8px; }
-#place, #ctl, #menu { font-size: 11px; letter-spacing: .08em; text-shadow: 0 1px 8px var(--shadow-60); }
-#place button, #ctl button, #menu button { font: inherit; color: var(--c-white); background: var(--panel-bg-45); border: 1px solid var(--white-35);
+#place, #ctl { font-size: 11px; letter-spacing: .08em; text-shadow: 0 1px 8px var(--shadow-60); }
+#place button, #ctl button { font: inherit; color: var(--c-white); background: var(--panel-bg-45); border: 1px solid var(--white-35);
   border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(var(--blur-6)); white-space: nowrap; }
-#place button:hover, #ctl button:hover, #menu button:hover { background: var(--panel-bg-70); }
-#place button.on, #ctl button.on, #menu button.on { background: var(--white-30); border-color: var(--c-white); }
+#place button:hover, #ctl button:hover { background: var(--panel-bg-70); }
+#place button.on, #ctl button.on { background: var(--white-30); border-color: var(--c-white); }
 /* Devices: how you are connected. One chip with a dot per device, opening a panel with a line and a button for each. */
 .dd { display: inline-block; box-sizing: border-box; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; border: 1px solid var(--white-60); vertical-align: 1px; }
 .dd.ok { background: var(--c-ok); border-color: var(--c-ok); } .dd.warn { background: var(--c-warn); border-color: var(--c-warn); }
@@ -53,18 +53,53 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #devices button:hover { background: var(--white-25); }
 #toast { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: var(--panel-bg-80); border: 1px solid var(--c-accent);
   color: var(--c-white); font-size: 13px; letter-spacing: .04em; pointer-events: none; opacity: 0; transition: opacity .25s; white-space: nowrap; }
-#menubtn { min-width: 38px; height: 30px; padding: 0; font-size: 13px; line-height: 13px; display: inline-flex; align-items: center; justify-content: center; }
-#menu { position: fixed; top: 62px; right: 18px; width: 268px; max-height: calc(100vh - 90px); overflow: auto; box-sizing: border-box; padding: 14px;
-  border-radius: 14px; background: var(--panel-bg-74); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8));
-  display: flex; flex-direction: column; gap: 10px; }
+/* Settings: one line per setting, its name left and its control right. What you change while riding stays open at the
+   top, and only the lines you can use are there; the rest fold away, each showing its value on the closed line. */
+#menu { position: fixed; top: 62px; right: 18px; width: 304px; max-width: calc(100vw - 36px); max-height: calc(100vh - 90px); box-sizing: border-box;
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; background: var(--panel-bg-80); border: 1px solid var(--white-30);
+  backdrop-filter: blur(var(--blur-8)); color: var(--c-white); font-size: 13px; }
 #menu[hidden], #menu [hidden] { display: none !important; }
-#menu .lab { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin-bottom: -4px; }
-#menu .step { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#menu .step button { min-width: 34px; padding-left: 0; padding-right: 0; }
-#menu .step input { flex: 1; min-width: 0; accent-color: var(--c-accent); }
-#menu .step output { min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
-#menu .acts { display: flex; flex-wrap: wrap; gap: 6px; }
-#menu #helpbtn { min-width: 32px; padding-left: 0; padding-right: 0; font-size: 13px; font-weight: 600; }
+#menu .scroll { overflow: auto; padding: 8px; }
+#menu button, #menu input { font: inherit; color: inherit; }
+#menu .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 8px; border-radius: 10px; box-sizing: border-box; }
+#menu .k { white-space: nowrap; }
+#menu .v { opacity: .6; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu .right { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+#menu .stack { padding: 8px 8px 10px; } #menu .stack > .k { display: block; margin-bottom: 8px; }
+#menu .sep { height: 1px; background: var(--white-12); margin: 8px; }
+#menu .stepper { display: inline-flex; align-items: center; gap: 2px; }
+#menu .stepper button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--white-30); background: var(--white-10); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 0 2px; }
+#menu .stepper button:hover { background: var(--white-16); }
+#menu .stepper output { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+#menu .slide { display: inline-flex; align-items: center; gap: 10px; flex: 1; justify-content: flex-end; min-width: 0; }
+#menu .slide input { width: 124px; min-width: 0; margin: 0; accent-color: var(--c-accent); }
+#menu .slide output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; opacity: .8; }
+#menu .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--white-10); }
+#menu .seg button { flex: 1; border: 0; background: none; border-radius: 7px; padding: 7px 0; cursor: pointer; font-size: 12px; opacity: .78; white-space: nowrap; }
+#menu .seg button:hover { opacity: 1; background: var(--white-10); }
+#menu .seg button.on { background: var(--white-25); opacity: 1; font-weight: 600; }
+#menu .seg small { display: block; margin-top: 1px; font-size: 10px; font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
+#menu .switch { position: relative; flex: none; width: 40px; height: 24px; padding: 0; border: 0; border-radius: 999px; background: var(--white-20); cursor: pointer; transition: background .15s; }
+#menu .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--c-white); transition: transform .15s; }
+#menu .switch[aria-checked=true] { background: var(--c-accent); } #menu .switch[aria-checked=true]::after { transform: translateX(16px); background: var(--c-on-accent); }
+#menu .switch:disabled { opacity: .4; cursor: default; }
+#menu button.row { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+#menu button.row:hover, #menu button.row.on { background: var(--white-10); }
+#menu .chev { flex: none; width: 7px; height: 7px; margin-left: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); opacity: .5; transition: transform .18s; }
+#menu .fold.open > button.row .chev { transform: rotate(45deg); } #menu .fold.open > button.row .v { visibility: hidden; }
+#menu .inner { display: none; margin: 2px 0 6px; padding: 4px 0 8px; border-radius: 10px; background: var(--white-10); }
+#menu .fold.open > .inner { display: block; }
+#menu .hint { padding: 4px 8px 0; font-size: 12px; line-height: 1.4; opacity: .6; font-variant-numeric: tabular-nums; }
+#menu .hint:empty { display: none; }
+#menu kbd { font: inherit; display: inline-block; min-width: 20px; box-sizing: border-box; text-align: center; padding: 1px 5px; border: 1px solid var(--white-35); border-radius: 5px; }
+#menu input[type=text] { flex: 1; min-width: 0; background: var(--white-10); border: 1px solid var(--white-30); border-radius: 999px; padding: 6px 12px; }
+#menu .pfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--white-12); }
+#menu #helpbtn { border: 0; background: none; cursor: pointer; opacity: .75; padding: 8px 4px; } #menu #helpbtn:hover { opacity: 1; }
+#menu #restart { border: 1px solid var(--white-30); border-radius: 999px; background: none; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+#menu #restart:hover, #menu #restart.sure { background: var(--white-16); border-color: var(--c-white); }
+#menu #stop { border: 0; border-radius: 999px; background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; padding: 9px 20px; cursor: pointer; } #menu #stop:hover { background: var(--c-accent-light); }
+@media (prefers-reduced-motion: reduce) { #menu .chev, #menu .switch, #menu .switch::after { transition: none; } }
+#menubtn { min-width: 38px; height: 30px; padding: 0; font-size: 13px; line-height: 13px; display: inline-flex; align-items: center; justify-content: center; }
 #help { position: fixed; top: 62px; right: 18px; width: 300px; max-height: calc(100vh - 90px); overflow: auto; box-sizing: border-box; padding: 16px 18px;
   border-radius: 14px; background: var(--panel-bg-80); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); font-size: 13px; line-height: 1.5; color: var(--c-white); }
 #help[hidden] { display: none; }
@@ -75,15 +110,7 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #help dt { opacity: .7; white-space: nowrap; } #help dd { margin: 0; }
 #help kbd { font: inherit; padding: 0 5px; border: 1px solid var(--white-35); border-radius: 5px; }
 #help button { margin-top: 14px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-#menu .foot .right { display: inline-flex; align-items: center; gap: 6px; }
-#menu #restart.sure { background: var(--white-30); border-color: var(--c-white); }
-#menu .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--white-16); }
-#menu #stop { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 600; text-shadow: none; padding: 8px 16px; }
-#menu #stop:hover { background: var(--c-accent-light); }
-#wx, #season, #pwait { display: flex; flex-wrap: wrap; gap: 4px; }
-#menu #pacer { flex: 1; }
 #h-pacer b { color: var(--c-accent); }
-#menu #ghost { flex: 1; } #menu #ghost:disabled { opacity: .55; cursor: default; }
 #h-ghost b { color: var(--c-ghost); }
 #done #d-ghost { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-ghost); font-size: 14px; }
 #done #d-pacer { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-accent); font-size: 14px; }
@@ -165,10 +192,6 @@ body.clean #title { display: none; }
 .strava-done:hover { text-decoration: underline; }
 
 /* laps (upstream plan 01): the target in the menu, a hairline along the top, a line of text at each quarter, the gap bottom right */
-#laptarget { display: flex; flex-wrap: wrap; gap: 4px; }
-#laptarget small { display: block; margin-top: 1px; font-size: 10px; font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
-#lapnote { font-size: 11px; opacity: .75; margin-top: -4px; font-variant-numeric: tabular-nums; }
-#lapnote:empty { display: none; }
 #lapbar { position: fixed; left: 0; right: 0; top: 0; height: 3px; background: var(--white-20); pointer-events: none; }
 #lapbar[hidden], #lapgap[hidden] { display: none; }
 #lapbar i { position: absolute; inset: 0; background: var(--white-75); transform-origin: 0 50%; transform: scaleX(0); }
@@ -194,5 +217,3 @@ body:has(#title:not([hidden])) :is(#lapbar, #lapgap, #lapsay) { display: none; }
 #streambar b { display: block; font-size: 20px; font-weight: 400; } #streambar span { display: block; font-size: 13px; opacity: .88; margin-top: 3px; letter-spacing: .02em; }
 body.stream :is(#hud, #lapgap, #minimap) { display: none; }
 body.stream #place, body.stream #ctl { transition: opacity .6s; } body.stream.nocursor #place, body.stream.nocursor #ctl { opacity: 0; }
-#menu #snrow[hidden] { display: none; }
-#sname { font: inherit; color: var(--c-white); background: var(--panel-bg-45); border: 1px solid var(--white-35); border-radius: 6px; padding: 4px 8px; }

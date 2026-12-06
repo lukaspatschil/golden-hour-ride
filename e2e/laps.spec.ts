@@ -11,12 +11,14 @@ test('Lap target: Knöpfe mit Watt, Wahl bleibt nach Reload', async ({ page }) =
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.locator('#menubtn').click();
+  await page.locator('#menu .fold > button', { hasText: 'Lap target' }).click();
   await expect(page.locator('#laptarget [data-l="steady"]')).toContainText('170 W');
   await expect(page.locator('#laptarget [data-l="easy"]')).toContainText('130 W');
   await expect(page.locator('#laptarget [data-l="strong"]')).toContainText('240 W');
   await page.locator('#laptarget [data-l="steady"]').click();
   await expect(page.locator('#laptarget [data-l="steady"]')).toHaveClass(/on/);
   await expect(page.locator('#lapnote')).toContainText('170 watts');
+  await expect(page.locator('#lapv')).toHaveText('Steady');
   expect(await page.evaluate(() => localStorage.getItem('golden-hour-ride-laptarget'))).toBe('steady');
   await page.reload();
   await waitForFirstFrame(page);
@@ -38,6 +40,7 @@ for (const course of ['valley', 'wienerwald']) test(`Runde auf ${course}: Zeit a
   const ln = await page.evaluate(() => Math.ceil((window as any).ride.lap.len / 25));
   expect(best.s).toHaveLength(ln + 1);
   await page.locator('#menubtn').click();
+  await page.locator('#menu .fold > button', { hasText: 'Lap target' }).click();
   await expect(page.locator('#laptarget [data-l="best"]')).toBeVisible();
   await page.locator('#stop').click();
   await expect(page.locator('#d-laps')).toContainText(/^Lap: \d+:\d\d\. Your best here/);

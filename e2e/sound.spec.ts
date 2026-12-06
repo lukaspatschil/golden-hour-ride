@@ -7,6 +7,8 @@ test('World slider is kept and turns the wind down; with no files listed nothing
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.keyboard.press('m');
+  await page.locator('#menu .fold > button', { hasText: 'Sound' }).click();
+  await expect(page.locator('#sndv')).toBeHidden();                  // open: the summary hides
   await expect(page.locator('#wvo')).toHaveText('60');
   await expect(page.locator('#mvrow')).toBeHidden();                  // nothing to play
   await page.locator('#wv').fill('30');

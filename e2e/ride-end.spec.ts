@@ -39,7 +39,7 @@ test('Stop zeigt Zusammenfassung und TCX, die Fahrt landet auf dem Server und is
 
   // the next ride races it: 7 m/s is 25.2 km/h
   await page.goto('/?course=valley');
-  await expect(page.locator('#ghost')).toHaveText('Ghost: 25.2 km/h');
+  await expect(page.locator('#ghostv')).toHaveText('25.2 km/h');
 });
 
 test('Restart setzt zurück und behält die Fahrt wie Stop', async ({ page, server }) => {

@@ -11,14 +11,14 @@ import { lap } from './laps';
 let sv = { on: false, name: '' }, keptOn = false;   // keptOn: what Settings chose; a ?stream in the address is for this visit only
 const apply = (save = true) => {
   document.body.classList.toggle('stream', sv.on); $('streambar').hidden = !sv.on; $('snrow').hidden = !sv.on;
-  for (const b of $('stream').children) b.classList.toggle('on', (b as HTMLElement).dataset['on'] === String(sv.on));
+  $('stream').setAttribute('aria-checked', String(sv.on));
   if (save) saveStream({ on: keptOn, name: sv.name });
 };
 
 export function initStream(params: URLSearchParams): void {
   const kept = loadStream(); keptOn = kept.on;
   sv = streamFromQuery(params.get('stream'), kept);
-  for (const b of [...$('stream').children] as HTMLElement[]) b.addEventListener('click', () => { keptOn = sv.on = b.dataset['on'] === 'true'; apply(); });
+  $('stream').addEventListener('click', () => { keptOn = sv.on = !sv.on; apply(); });
   const input = $('sname') as HTMLInputElement;
   input.value = sv.name;
   input.addEventListener('input', () => { sv.name = input.value.trim().slice(0, 24); apply(); });

@@ -14,12 +14,12 @@ test('nach dem Login: Log und Ghosts auf dem Server, lokal gelöscht, Einstellun
   // the log's rides, with the ghosts as their tracks
   expect(server.rides.map(r => [r.course_id, r.distance_m]).sort()).toEqual([['leckhampton', 8500], ['valley', 12000], ['valley', 20500]]);
   expect(server.tracks.size).toBe(3);
-  await expect(page.locator('#ghost')).toHaveText('Ghost: 28.8 km/h');
+  await expect(page.locator('#ghostv')).toHaveText('28.8 km/h');
   await expect(page.locator('#bt')).toHaveText('Reconnect');
-  await expect(page.locator('#hval')).toHaveText('Hills 70 %');
+  await expect(page.locator('#hval')).toHaveText('70 %');
   // a reload sends nothing twice
   await page.reload();
-  await expect(page.locator('#ghost')).toHaveText('Ghost: 28.8 km/h');
+  await expect(page.locator('#ghostv')).toHaveText('28.8 km/h');
   expect(server.rides).toHaveLength(3);
 });
 
@@ -35,14 +35,15 @@ test('liest alle alten Schlüssel', async ({ page }) => {
   // stop the ride at 0 m, or it reaches 100 m and joins the log as a fourth ride
   await page.evaluate(() => { const r = (window as any).ride; r.stopped = true; r.dist = 0; });
   await page.locator('#menubtn').click();
+  await page.locator('#menu .fold > button', { hasText: 'More' }).click();
   await page.locator('#logbtn').click();
   await expect(page.locator('#log')).toContainText('41.0');
   await expect(page.locator('#log .tot')).toContainText('3rides');
   await expect(page.locator('#log table tr')).toHaveCount(3);
   await expect(page.locator('#ghost')).toBeEnabled();
-  await expect(page.locator('#ghost')).toHaveText('Ghost: 28.8 km/h');
+  await expect(page.locator('#ghostv')).toHaveText('28.8 km/h');
   await expect(page.locator('#bt')).toHaveText('Reconnect');
-  await expect(page.locator('#hval')).toHaveText('Hills 70 %');
+  await expect(page.locator('#hval')).toHaveText('70 %');
 });
 
 // a ride of 500 m at 36 km/h, faster than the kept ghost's 28.8 km/h

@@ -22,6 +22,7 @@ export function initPlaces(courseId: string, xmas: boolean): void {
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }
+  $('seasonrow').hidden = $('season').children.length < 2;     // one season only: nothing to choose
 }
 
 /** Weather buttons and the number keys, which follow the buttons left to right. Each season has its own weathers: snow
@@ -37,8 +38,13 @@ export function initWeather(setWeather: (name: string, instant?: boolean) => voi
 let LEN = 1;
 /** Jump m metres along the road. */
 export const skip = (m: number): void => { st.s = wrap(st.s + m, LEN); };
-/** The power asked for, 0 to 900 W, shown on the slider. */
-export const setTarget = (w: number): void => { st.target = Math.min(900, Math.max(0, w)); $<HTMLInputElement>('pwr').value = String(st.target); };
+/** The power asked for, 0 to 900 W, shown on the slider and the stepper. */
+export const setTarget = (w: number): void => {
+  st.target = Math.min(900, Math.max(0, w)); $<HTMLInputElement>('pwr').value = String(st.target);
+  $('pwrval').textContent = $('pwrval2').textContent = Math.round(st.target) + ' W';
+};
+/** A phone or tablet: no arrow keys, so a power slider instead of − and +. Wrong on touch laptops; the keys still work there. */
+export const TOUCH = matchMedia('(pointer: coarse)').matches;
 
 /** Hide everything on screen, leaving only the ride: the button, the H key, or by voice. H, a click, or "show" brings it back. */
 export const setClean = (hide: boolean): void => { document.body.classList.toggle('clean', hide); };
@@ -55,7 +61,8 @@ export function initInput(roadLength: number): void {
     if (e.key === '.' || e.key === '>') setGear(gear() + 1);
     if (e.key === ',' || e.key === '<') setGear(gear() - 1);
   });
-  $<HTMLInputElement>('pwr').addEventListener('input', e => { st.target = +(e.target as HTMLInputElement).value; });
+  $<HTMLInputElement>('pwr').addEventListener('input', e => setTarget(+(e.target as HTMLInputElement).value));
+  $('pwless').addEventListener('click', () => setTarget(st.target - 10)); $('pwmore').addEventListener('click', () => setTarget(st.target + 10));
   $('clean').addEventListener('click', e => { e.stopPropagation(); setClean(true); });
   addEventListener('click', () => { if (isClean()) setClean(false); });
   addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey) setClean(!isClean()); });
@@ -94,6 +101,12 @@ function initIdlePointer(): void {
 
 export function initMenu(): void {
   initIdlePointer();
+  const folds = [...document.querySelectorAll<HTMLElement>('#menu .fold')];
+  for (const f of folds) f.firstElementChild!.addEventListener('click', () => {     // one folded row open at a time
+    const open = !f.classList.contains('open');
+    for (const o of folds) { o.classList.toggle('open', open && o === f); o.firstElementChild!.setAttribute('aria-expanded', String(open && o === f)); }
+  });
+  $('connrow').addEventListener('click', () => setDevices(true));
   $('menubtn').addEventListener('click', () => setMenu(!!$('menu').hidden));
   $('c').addEventListener('click', () => { setMenu(false); setDevices(false); $('help').hidden = true; $('places').hidden = true; if (!$('log').hidden) $('logbtn').click(); });
   addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu(!!$('menu').hidden); });

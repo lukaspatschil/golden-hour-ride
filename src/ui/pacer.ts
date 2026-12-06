@@ -11,7 +11,7 @@ import type * as THREE from 'three';
 export const pacer: Pacer & { set: boolean } = { on: false, watts: 180, pw: 180, v: 6, gap: 0, wait: true, secs: 0, set: false };
 let rider: Rider;
 
-const label = () => { $('h-pw2').textContent = 'pacer · ' + pacer.watts + ' W'; $('pacer').textContent = pacer.on ? 'Pacer: ' + pacer.watts + ' W' : 'Pacer: off'; $('pacer').classList.toggle('on', pacer.on); };
+const label = () => { $('h-pw2').textContent = 'pacer · ' + pacer.watts + ' W'; $('pwatts').textContent = pacer.watts + ' W'; $('pacer').setAttribute('aria-checked', String(pacer.on)); };
 export function setPacer(on: boolean): void {
   pacer.on = on;
   if (on) {                                                // they start beside you, at your speed; the first time, at about your own effort

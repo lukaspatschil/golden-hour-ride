@@ -59,7 +59,7 @@ test('Eine Fahrt kommt in Storage und in rides an', async ({ page }) => {
 
   // the next ride on this course races it (7 m/s is 25.2 km/h), read back through RLS and Storage
   await page.goto('/?course=valley');
-  await expect(page.locator('#ghost')).toHaveText('Ghost: 25.2 km/h');
+  await expect(page.locator('#ghostv')).toHaveText('25.2 km/h');
 });
 
 // What the app relies on, over HTTP as two riders: uploads repeat, rows are sent once, and nobody reads another's track.

@@ -22,7 +22,7 @@ const conn = new DeviceConnection<BluetoothDevice>({ use: async () => {}, memory
 
 export function initController(setWeather: (name: string) => void): void {
   const btn = $('obc'), pad = { haptic: null as Char | null, down: new Set<number>(), rx: null as Char | null, held: 0, seen: [] as string[], name: '' };
-  const label = (t: string) => { btn.textContent = t; btn.classList.toggle('on', !!conn.dev); };
+  const label = (t: string) => { $('obck').textContent = t; btn.classList.toggle('on', !!conn.dev); };
   btn.hidden = !new URLSearchParams(location.search).has('controller');   // off the top bar unless the address ends ?controller
   const weather = (step: number) => {
     const all = [...document.querySelectorAll<HTMLElement>('#wx button')], i = all.findIndex(b => b.classList.contains('on'));

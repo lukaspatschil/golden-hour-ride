@@ -26,6 +26,7 @@ const say = (s: Say) => { $('lapsay-a').textContent = s.a; $('lapsay-b').textCon
 
 const label = () => {
   const T = isLevel(lap.target) ? table() : null;
+  $('lapv').textContent = lap.target === 'off' ? 'Off' : lap.target === 'best' ? 'My best' : LEVELS[lap.target][0];
   $('lapnote').textContent = lapNote(lap.target, T ? T[ln]! : null, best?.t ?? null);
   for (const b of [...$('laptarget').children] as HTMLElement[]) {
     const k = b.dataset['l'] ?? '', sub = levelSub(k, best?.t ?? null);

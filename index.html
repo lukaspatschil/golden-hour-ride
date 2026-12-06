@@ -32,33 +32,52 @@
   <button id="menubtn" aria-label="Settings" aria-expanded="false" title="Settings: season, weather, gears, hills, pacer and more (M key)"><!-- cog icon from Feather, MIT licence --><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
 </div>
 <div id="menu" hidden>
-  <div class="lab">Season</div>
-  <span id="season" title="What the land looks like. Changing season reloads the ride."><button data-s="summer">Summer</button><button data-s="christmas">Christmas</button></span>
-  <div class="lab">Weather</div>
-  <span id="wx"><button data-w="snow">Snow</button><button data-w="golden" class="on">Golden</button><button data-w="overcast">Overcast</button><button data-w="rain">Rain</button><button data-w="mist">Mist</button></span>
-  <div class="step" id="gearrow" hidden title="Virtual gear for a smart trainer. Also the . and , keys, or say “gear up”, “gear down” or “gear four”."><button id="gless" aria-label="Gear down">−</button><span id="gval">Gear 6</span><button id="gmore" aria-label="Gear up">+</button></div>
-  <div class="step" id="hills" title="How much of each hill a smart trainer makes you feel. Turn it down if the climbs are too hard; 0 % is flat."><button id="hless" aria-label="Make hills easier">−</button><span id="hval">Hills 50 %</span><button id="hmore" aria-label="Make hills harder">+</button></div>
-  <div class="step" id="pwrrow" title="Your power when no trainer is connected. Also the ↑ and ↓ keys."><span>Power</span><input id="pwr" type="range" min="0" max="600" step="5" value="220" aria-label="Power in watts"></div>
-  <div class="lab">Pacer and ghost</div>
-  <div class="step" title="A computer rider who holds this many watts on your road, obeying the same hills you do. The number at the bottom is the gap: minus when they are ahead of you, plus when you are ahead."><button id="pless" aria-label="Pacer easier">−</button><button id="pacer">Pacer: off</button><button id="pmore" aria-label="Pacer harder">+</button></div>
-  <span id="pwait" title="Waits for you: the pacer eases off when you fall more than 20 seconds behind. Strict: they ride away."><button data-wait="1" class="on">Waits for you</button><button data-wait="0">Strict</button></span>
-  <div class="step"><button id="ghost" disabled>Ghost: none yet</button></div>
-  <div class="lab">Lap target</div>
-  <span id="laptarget" title="A lap time to ride against. Four times a lap, a line of text says how you are doing, then goes. Your best lap on each course is kept in this browser."><button data-l="off" class="on">Off</button><button data-l="easy">Easy</button><button data-l="steady">Steady</button><button data-l="strong">Strong</button><button data-l="best" hidden>My best</button></span>
-  <div id="lapnote"></div>
-  <div class="lab">Streaming view</div>
-  <span id="stream" title="For putting your ride on YouTube or Twitch with streaming software such as OBS. Gathers the numbers into one strip, leaves the bottom right clear for your camera, and hides the buttons while you ride."><button data-on="false" class="on">Off</button><button data-on="true">On</button></span>
-  <div class="step" id="snrow" hidden><span>Name</span><input id="sname" type="text" maxlength="24" placeholder="Shown to viewers" aria-label="Your name, shown to viewers"></div>
-  <div class="lab">Sound</div>
-  <div class="step" title="Wind, tyres and rain, and any recorded birds, stream, cowbells or church bell, each in its own place on the road. Slide to nothing to turn them off."><span>World</span><input id="wv" type="range" min="0" max="100" step="5" value="60" aria-label="World sounds volume"><output id="wvo">60</output></div>
-  <div class="step" id="mvrow" hidden title="A slow piece that plays on a loop. Slide to nothing to turn it off. Also by voice: “music on”, “music off”."><span>Music</span><input id="mv" type="range" min="0" max="100" step="5" value="0" aria-label="Music volume"><output id="mvo">Off</output></div>
-  <div class="acts">
-    <button id="skip" title="Jump 250 m up the road (→ key; ← goes back)">Skip 250 m ›</button>
-    <button id="logbtn" title="Distance you have ridden, kept in this browser">Ride log</button>
-    <button id="clean" title="Hide everything on screen (H key, or say “hide”). Press H, click, or say “show” to bring it back">Hide everything</button>
-    <button id="obc" title="Connect Zwift Ride handlebars directly, or another controller through the BikeControl app. Shift: gears on a trainer, power without. Left and right: skip. Select and back: change the weather.">Connect controller</button>
+  <div class="scroll">
+    <div class="row" id="gearrow" hidden title="Virtual gear for a smart trainer. Also the . and , keys, or say “gear up”, “gear down” or “gear four”."><span class="k">Gear</span><span class="stepper"><button id="gless" aria-label="Gear down">−</button><output id="gval">6</output><button id="gmore" aria-label="Gear up">+</button></span></div>
+    <div class="row" id="hills" hidden title="How much of each hill a smart trainer makes you feel. Turn it down if the climbs are too hard; 0 % is flat."><span class="k">Hills</span><span class="stepper"><button id="hless" aria-label="Make hills easier">−</button><output id="hval">50 %</output><button id="hmore" aria-label="Make hills harder">+</button></span></div>
+    <div class="row" id="pwrkeys" hidden title="How hard you are pedalling, while no trainer is connected. Also the ↑ and ↓ keys."><span class="k">Power</span><span class="stepper"><button id="pwless" aria-label="Less power">−</button><output id="pwrval2">220 W</output><button id="pwmore" aria-label="More power">+</button></span></div>
+    <div class="row" id="pwrrow" hidden title="Your power when no trainer is connected."><span class="k">Power</span><span class="slide"><input id="pwr" type="range" min="0" max="600" step="5" value="220" aria-label="Power in watts"><output id="pwrval">220 W</output></span></div>
+    <div class="stack"><span class="k">Weather</span><div class="seg" id="wx"><button data-w="snow">Snow</button><button data-w="golden" class="on">Golden</button><button data-w="overcast">Overcast</button><button data-w="rain">Rain</button><button data-w="mist">Mist</button></div></div>
+    <div class="stack" id="seasonrow" title="What the land looks like. Changing season reloads the ride."><span class="k">Season</span><div class="seg" id="season"><button data-s="summer">Summer</button><button data-s="christmas">Christmas</button></div></div>
+    <button class="row" id="connrow" hidden><span class="k">Connect your bike</span><span class="right"><span class="v">For gears and hills</span><span class="chev"></span></span></button>
+    <div class="row" id="voicerow" title="Say: rain, mist, overcast, sunny, skip, back, stop, carry on, restart, music, hide or show. For a smart trainer: gear up, gear down, a gear number such as “four”, easier, harder, flat, full."><span class="k">Voice control</span><span class="right"><span class="v" id="voicev"></span><button class="switch" id="voicesw" role="switch" aria-checked="false" aria-label="Voice control"></button></span></div>
+    <div class="sep"></div>
+    <div class="fold">
+      <button class="row" aria-expanded="false"><span class="k">Pacer and ghost</span><span class="right"><span class="v" id="pacerv">Off</span><span class="chev"></span></span></button>
+      <div class="inner">
+        <div class="row" title="A computer rider who holds a set power on your road, obeying the same hills you do. The number at the bottom is the gap: minus when they are ahead of you, plus when you are ahead."><span class="k">Ride with a pacer</span><button class="switch" id="pacer" role="switch" aria-checked="false" aria-label="Pacer"></button></div>
+        <div class="row"><span class="k">Their power</span><span class="stepper"><button id="pless" aria-label="Pacer easier">−</button><output id="pwatts">180 W</output><button id="pmore" aria-label="Pacer harder">+</button></span></div>
+        <div class="stack" title="They wait: the pacer eases off when you fall more than 20 seconds behind. They ride on: they leave you."><span class="k">If you drop behind</span><div class="seg" id="pwait"><button data-wait="1" class="on">They wait</button><button data-wait="0">They ride on</button></div></div>
+        <div class="row"><span class="k">Race your best ride</span><span class="right"><span class="v" id="ghostv">None yet</span><button class="switch" id="ghost" role="switch" aria-checked="false" aria-label="Ghost" disabled></button></span></div>
+      </div>
+    </div>
+    <div class="fold">
+      <button class="row" aria-expanded="false"><span class="k">Lap target</span><span class="right"><span class="v" id="lapv">Off</span><span class="chev"></span></span></button>
+      <div class="inner">
+        <div class="stack" title="A lap time to ride against. Four times a lap, a line of text says how you are doing, then goes. Your best lap on each course is kept in this browser."><div class="seg" id="laptarget"><button data-l="off" class="on">Off</button><button data-l="easy">Easy</button><button data-l="steady">Steady</button><button data-l="strong">Strong</button><button data-l="best" hidden>My best</button></div></div>
+        <div class="hint" id="lapnote"></div>
+      </div>
+    </div>
+    <div class="fold">
+      <button class="row" aria-expanded="false"><span class="k">Sound</span><span class="right"><span class="v" id="sndv"></span><span class="chev"></span></span></button>
+      <div class="inner">
+        <div class="row" title="Wind, tyres and rain, and any recorded birds, stream, cowbells or church bell, each in its own place on the road. Slide to nothing to turn them off."><span class="k">World</span><span class="slide"><input id="wv" type="range" min="0" max="100" step="5" value="60" aria-label="World sounds volume"><output id="wvo">60</output></span></div>
+        <div class="row" id="mvrow" hidden title="A slow piece that plays on a loop. Slide to nothing to turn it off. Also by voice: “music on”, “music off”."><span class="k">Music</span><span class="slide"><input id="mv" type="range" min="0" max="100" step="5" value="0" aria-label="Music volume"><output id="mvo">Off</output></span></div>
+      </div>
+    </div>
+    <div class="fold">
+      <button class="row" aria-expanded="false"><span class="k">More</span><span class="right"><span class="chev"></span></span></button>
+      <div class="inner">
+        <button class="row" id="skip" title="Jump 250 m up the road (→ key; ← goes back)"><span class="k">Skip 250 m</span><span class="v"><kbd>→</kbd></span></button>
+        <button class="row" id="logbtn" title="Distance you have ridden, kept in this browser"><span class="k">Ride log</span></button>
+        <button class="row" id="obc" title="Connect Zwift Ride handlebars directly, or another controller through the BikeControl app. Shift: gears on a trainer, power without. Left and right: skip. Select and back: change the weather."><span class="k" id="obck">Connect controller</span></button>
+        <button class="row" id="clean" title="Hide everything on screen (or say “hide”). Press H, click, or say “show” to bring it back"><span class="k">Hide everything</span><span class="v"><kbd>H</kbd></span></button>
+        <div class="row" title="For putting your ride on YouTube or Twitch with streaming software such as OBS. Gathers the numbers into one strip, leaves the bottom right clear for your camera, and hides the buttons while you ride."><span class="k">Streaming view</span><button class="switch" id="stream" role="switch" aria-checked="false" aria-label="Streaming view"></button></div>
+        <div class="row" id="snrow" hidden><span class="k">Name</span><input id="sname" type="text" maxlength="24" placeholder="Shown to viewers" aria-label="Your name, shown to viewers"></div>
+      </div>
+    </div>
   </div>
-  <div class="foot"><button id="helpbtn" aria-label="Help" title="How to ride, voice commands and keys">?</button><span class="right"><button id="restart" title="Back to the start with the numbers at zero. The ride so far is kept like a stopped ride, and your trainer stays connected. Also by voice: “restart”.">Restart</button><button id="stop" title="Stop and see your ride. You can carry on afterwards. Also by voice: “stop”.">Stop ride</button></span></div>
+  <div class="pfoot"><button id="helpbtn" title="How to ride, voice commands and keys">Help</button><span class="right"><button id="restart" title="Back to the start with the numbers at zero. The ride so far is kept like a stopped ride, and your trainer stays connected. Also by voice: “restart”.">Restart</button><button id="stop" title="Stop and see your ride. You can carry on afterwards. Also by voice: “stop”.">Stop ride</button></span></div>
 </div>
 <div id="log" hidden></div>
 <div id="devices" hidden role="dialog" aria-label="Connect bike">
@@ -72,7 +91,7 @@
 <div id="lapsay" aria-live="polite"><small id="lapsay-a"></small><b id="lapsay-b"></b></div>
 <div id="help" hidden role="dialog" aria-label="Help">
   <h3>Riding</h3>
-  <p>Click <b>Connect bike</b> at the top right, connect your trainer and pedal. It needs Chrome or Edge. With no trainer, set your power with the slider in the menu. Drag on the picture to look around.</p>
+  <p>Click <b>Connect bike</b> at the top right, connect your trainer and pedal. It needs Chrome or Edge. With no trainer, set your power under Power in Settings, or with the ↑ and ↓ keys. Drag on the picture to look around.</p>
   <h3>Say it</h3>
   <p>Turn on <b>Voice</b> from the same place, then say:</p>
   <dl>

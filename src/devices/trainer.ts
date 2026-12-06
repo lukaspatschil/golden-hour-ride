@@ -48,7 +48,7 @@ export const hills = (): number => HILLS;
 export function setHills(pct: number): void {
   HILLS = Math.max(0, Math.min(100, Math.round(pct / 10) * 10)) / 100;
   saveHills(Math.round(HILLS * 100));
-  $('hval').textContent = HILLS ? 'Hills ' + Math.round(HILLS * 100) + ' %' : 'Hills off';
+  $('hval').textContent = HILLS ? Math.round(HILLS * 100) + ' %' : 'Off';
   bike.at = 0; if (bike.point) void sendGrade();        // tell the trainer now, not on the next quarter-second tick
 }
 // Virtual gears, for a smart trainer that takes the gradient. There is no real chain to move, so a gear change
@@ -60,7 +60,7 @@ let GEAR = GEAR_MID;
 export const gear = (): number => GEAR;
 export function setGear(n: number): string {
   GEAR = Math.max(1, Math.min(GEARS, Math.round(n)));
-  $('h-ge').textContent = String(GEAR); $('gval').textContent = 'Gear ' + GEAR;
+  $('h-ge').textContent = String(GEAR); $('gval').textContent = String(GEAR);
   bike.at = 0; if (bike.point) void sendGrade();        // tell the trainer now, not on the next quarter-second tick
   return 'Gear ' + GEAR;
 }

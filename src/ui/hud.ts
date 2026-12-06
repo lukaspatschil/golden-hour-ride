@@ -7,6 +7,7 @@ import { strap, heartRate } from '../devices/heart-rate';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
 import { updateStream } from './stream';
+import { TOUCH } from './menu';
 import { nearestGaps, type Opponent } from '../core/opponents';
 
 let wait = 0, creditAt = 0, creditW = 0, avail = 150, key = '', at = 0;
@@ -25,7 +26,7 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   const hr = heartRate(), cad = cadence();       // "–" while the source is stale or reconnecting
   $('h-hrt').hidden = !strap.seen; $('h-hr').textContent = hr === null ? '–' : String(Math.round(hr));
   $('h-cadt').hidden = !bike.cadSeen; $('h-cad').textContent = cad === null ? '–' : String(Math.round(cad));
-  $('h-gear').hidden = $('gearrow').hidden = !bike.point; // gears only mean something while a trainer is taking the gradient
+  $('h-gear').hidden = $('gearrow').hidden = $('hills').hidden = !bike.point; // gears and hills only mean something while a trainer is taking the gradient
   $('h-pacer').hidden = !pacer.on; if (pacer.on) $('h-gap').textContent = gapText(pacer.secs);
   $('h-ghost').hidden = !ghost.on; if (ghost.on) $('h-ggap').textContent = ghost.done ? 'done' : gapText(ghost.secs);
   const riders = list.filter(o => o.kind === 'peer').length, { ahead, behind } = nearestGaps(st.s, list);
@@ -34,7 +35,10 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
     $('h-pn').textContent = String(riders);
     $('h-pg').textContent = ['riders', ahead !== null && `ahead ${Math.round(ahead)} m`, behind !== null && `behind ${Math.round(-behind)} m`].filter(Boolean).join('\n');   // one per line, so the tile stays narrow
   }
-  $('pwrrow').hidden = !!bike.dev;                        // and the power slider only while there is no trainer to read
+  $('pwrrow').hidden = !!bike.dev || !TOUCH;              // power only with no trainer to read: a slider on a touch screen,
+  $('pwrkeys').hidden = !!bike.dev || TOUCH;              // − and + with a mouse and keys;
+  $('connrow').hidden = !!bike.dev;                       // and until a bike is connected, the way to connect one
+  $('pacerv').textContent = [pacer.on && pacer.watts + ' W', ghost.on && 'Ghost'].filter(Boolean).join(' · ') || 'Off';
   // say when the watts are not the rider's: no trainer at all, or one that has sent no power yet
   const mute = bike.dev && !bike.heard && performance.now() - bike.since > 5000;
   const pl = !bike.dev ? 'no trainer' : mute ? 'no reading' : '';

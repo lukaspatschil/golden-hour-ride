@@ -17,9 +17,9 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   await page.locator('#rm-btn').click();                           // polling starts only once the phone is paired
   expect(await page.evaluate(() => (window as any).rideRemote.code)).toMatch(/^[a-z0-9]{8}$/);
 
-  await expect(page.locator('#gval')).toHaveText('Gear 6');
+  await expect(page.locator('#gval')).toHaveText('6');
   tap('gear+');
-  await expect(page.locator('#gval')).toHaveText('Gear 7');
+  await expect(page.locator('#gval')).toHaveText('7');
   tap('weather:rain');
   await expect(page.locator('#wx .on')).toHaveText('Rain');
   tap('restart');
@@ -55,7 +55,7 @@ test('Ohne Trainer ändern hoch und runter die Leistung', async ({ page }) => {
   expect(await say('gear up')).toBe('Power 240 W');
   expect(await say('down')).toBe('Power 220 W');
   expect(await say('gear four')).toBe('Gears need a smart trainer');
-  await expect(page.locator('#gval')).toHaveText('Gear 6');
+  await expect(page.locator('#gval')).toHaveText('6');
 });
 
 test('the phone keeps its pairing across a course change, and the code stays out of the address', async ({ page }) => {

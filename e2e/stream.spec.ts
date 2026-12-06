@@ -14,7 +14,8 @@ test('?stream gathers the numbers into one strip, is kept, and the menu turns it
   await waitForFirstFrame(page);
   await expect(page.locator('#streambar')).toBeHidden();
   await page.keyboard.press('m');
-  await page.locator('#stream button[data-on="true"]').click();     // the switch is kept
+  await page.locator('#menu .fold > button', { hasText: 'More' }).click();
+  await page.locator('#stream').click();     // the switch is kept
   await page.reload();
   await waitForFirstFrame(page);
   await expect(page.locator('#streambar')).toBeVisible();
@@ -24,10 +25,12 @@ test('?stream gathers the numbers into one strip, is kept, and the menu turns it
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.keyboard.press('m');
+  await page.locator('#menu .fold > button', { hasText: 'More' }).click();
   await page.locator('#sname').press('h');                           // typing the name presses no ride keys
   await expect(page.locator('body')).not.toHaveClass(/clean/);
   await expect(page.locator('#sname')).toHaveValue(/h/);
-  await page.locator('#stream button[data-on="false"]').click();
+  await expect(page.locator('#stream')).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#stream').click();
   await expect(page.locator('#streambar')).toBeHidden();
   await expect(page.locator('#hud')).toBeVisible();
 });
