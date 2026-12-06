@@ -17,6 +17,7 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
   if (began) {
     $('season').replaceChildren(...SEASON_KEYS.map(k => { const b = document.createElement('button'); b.dataset['s'] = k; b.textContent = k[0]!.toUpperCase() + k.slice(1); return b; }));
     $('wx').replaceChildren(); $('wx').parentElement!.hidden = true;
+    $('seasonrow').firstElementChild!.textContent = 'Begin in'; $('seasonrow').title = 'Where in the year the ride begins. Each lap moves on one season. Changing it reloads the ride.';
   }
   for (const b of [...list.children] as HTMLElement[]) {
     if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }

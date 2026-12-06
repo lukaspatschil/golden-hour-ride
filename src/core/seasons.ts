@@ -1,6 +1,8 @@
 /* The Four Seasons (upstream 4ca39d8, e4f9b3a and 18fd2c9, MIT): where in the year the lane is. y runs 0 to 4: spring from
    0, summer from 1, autumn from 2, winter from 3. Each lap ridden moves it on by one. Pure: the scene, sky and sound read it. */
 
+import { wrap } from './loop';
+
 export type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
 export const SEASON_KEYS: readonly SeasonKey[] = ['spring', 'summer', 'autumn', 'winter'];
 const START: Record<SeasonKey, number> = { spring: 0.5, summer: 1.5, autumn: 2.55, winter: 3.6 };
@@ -14,8 +16,19 @@ const isKey = (v: string): v is SeasonKey => (SEASON_KEYS as readonly string[]).
 export const startYear = (v: string | null): number => year(v === null ? START.autumn : isKey(v) ? START[v] : parseFloat(v) || 0) + 0.0001;
 /** The season a ride began in, for the buttons. */
 export const startKey = (y0: number): SeasonKey => SEASON_KEYS[Math.floor(year(y0))]!;
-/** One season per lap of distance ridden (st.dist, so a skip or a join does not move the year, and Restart begins it again). */
-export const yearAt = (y0: number, dist: number, len: number): number => year(y0 + dist / len);
+/** The year on a ride: laps counted at the lap line (course start), as the lap timer does, and where in the lap you are. */
+export interface YearRide { y0: number; laps: number; last: number | null; p0: number; dist: number }
+export const newYear = (y0: number): YearRide => ({ y0, laps: 0, last: null, p0: 0, dist: 0 });
+/** Each frame: s on a loop of len from start; dist is the ride's distance, which drops only on Restart or New ride, where
+ *  the year begins again. Over the line forward a lap more, back over it a lap less; a skip moves the year as far as it moves you. */
+export function stepYear(r: YearRide, s: number, start: number, len: number, dist: number): number {
+  const p = wrap(s - start, len);
+  if (r.last === null || dist < r.dist) { r.laps = 0; r.p0 = p; }
+  else if (p < r.last - len / 2) r.laps++;
+  else if (p > r.last + len / 2) r.laps--;
+  r.last = p; r.dist = dist;
+  return year(r.y0 + r.laps + (p - r.p0) / len);
+}
 
 /** The weather the year brings: a spring shower, autumn mist, the first snow (upstream L2726). */
 export type SeasonWeather = 'shower' | 'automist' | 'spring' | 'summer' | 'autumn' | 'firstsnow' | 'winter';

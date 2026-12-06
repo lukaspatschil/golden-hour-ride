@@ -15,8 +15,10 @@ test('The Four Seasons: begins in autumn, the buttons pick the season, each lap 
   expect(await ride(page, 'year')).toBeCloseTo(2.55, 2);
   await page.evaluate(() => (window as any).ride.weather('rain'));    // voice, keys and the phone cannot set a weather here
   const len = await page.evaluate(() => fetch('courses/seasons/course.json').then(r => r.json()).then(c => c.length));
-  await page.evaluate(d => { (window as any).ride.dist = d; }, len * 0.6);   // the first snow, a little over half a lap on
-  await expect.poll(() => ride(page, 'year')).toBeGreaterThan(3.1);
+  for (const f of [0.4, 0.75]) {                                   // on into winter, in jumps under half a lap so they count forward
+    await page.evaluate(s => { (window as any).ride.s = s; }, len * f);
+    await expect.poll(() => ride(page, 'year')).toBeGreaterThan(2.5 + f);
+  }
   await page.locator('#season [data-s="spring"]').click();
   await page.waitForURL(/\?course=seasons&season=spring$/);
   await waitForFirstFrame(page);

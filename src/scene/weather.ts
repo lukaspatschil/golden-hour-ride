@@ -139,7 +139,7 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
   const wx = clone(WEATHER.golden);
   let target = WEATHER.golden;
   // on the lane only the year's weathers, so voice, keys and the phone cannot fight the season; elsewhere only this season's buttons
-  const allowed = (n: string): n is WeatherName => seasons ? Object.hasOwn(YEAR, n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
+  const allowed = (n: string): n is WeatherName => seasons ? Object.keys(YEAR).includes(n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
 
   /** Change the weather, at once or over a moment. Only the weathers this season offers (its buttons) are taken. */
   function setWeather(name: string, instant?: boolean) {

@@ -23,7 +23,7 @@ import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/ch
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
 import * as seasons from './scene/seasons';
-import { startYear, startKey, yearAt, dials, weatherFor } from './core/seasons';
+import { startYear, startKey, newYear, stepYear, dials, weatherFor } from './core/seasons';
 import * as buildings from './scene/buildings';
 import * as clouds from './scene/clouds';
 import * as dust from './scene/dust';
@@ -178,13 +178,14 @@ st.santa = d => santa ? santa.go(U.time.value, d) : 'Christmas ride only';
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let sceneT = 0, sceneI = 0, first = true, frameFailed = false, year = '';
+const yearRide = newYear(Y0 ?? 0);
 
 function frame(dt: number) {
   U.time.value += dt;
   road.at(st.s, pose);
   physicsStep(st, dt, { slope: pose.t.y, scenery });
   if (lane) {                                    // the year: one season a lap, the weather with it
-    const y = st.year = yearAt(Y0!, st.dist, LEN), w = weatherFor(y);
+    const y = st.year = stepYear(yearRide, st.s, course.file.start, LEN, st.dist), w = weatherFor(y);
     lane.update(dials(y));
     if (w !== year) { setWeather(w, !year); year = w; }
   } else if (scenery) {

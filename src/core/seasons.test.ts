@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { startYear, startKey, yearAt, weatherFor, dials, seasonGains } from './seasons';
+import { startYear, startKey, newYear, stepYear, weatherFor, dials, seasonGains } from './seasons';
 
 describe('seasons', () => {
   it('starts in autumn unless asked, by name or number', () => {
@@ -12,10 +12,21 @@ describe('seasons', () => {
     expect(startKey(startYear(null))).toBe('autumn');
     expect(startKey(4.2)).toBe('spring');
   });
-  it('moves on one season a lap, round the year', () => {
-    expect(yearAt(2.5, 5000, 5000)).toBeCloseTo(3.5);
-    expect(yearAt(3.6, 8000, 5000)).toBeCloseTo(1.2);
-    expect(yearAt(1, 0, 5000)).toBe(1);
+  it('moves on one season a lap at the lap line, round the year', () => {
+    const r = newYear(2.5), L = 1000;
+    expect(stepYear(r, 100, 100, L, 0)).toBeCloseTo(2.5);                 // at the line
+    expect(stepYear(r, 600, 100, L, 500)).toBeCloseTo(3.0);
+    expect(stepYear(r, 1050, 100, L, 950)).toBeCloseTo(3.45);
+    expect(stepYear(r, 120, 100, L, 1020)).toBeCloseTo(3.52);             // over the line: a lap more
+    expect(stepYear(r, 900, 100, L, 1100)).toBeCloseTo(3.3);              // skipped back over it: a lap less
+    expect(stepYear(r, 100, 100, L, 0)).toBeCloseTo(2.5);                 // Restart: the year begins again
+    for (let s = 100; s <= 1700; s += 100) stepYear(r, s % L, 100, L, s);
+    expect(stepYear(r, 800, 100, L, 1800)).toBeCloseTo(0.2);              // round the year
+  });
+  it('a ride joined mid-lap begins in its own season', () => {
+    const r = newYear(1.5);
+    expect(stepYear(r, 700, 0, 1000, 0)).toBeCloseTo(1.5);
+    expect(stepYear(r, 100, 0, 1000, 400)).toBeCloseTo(1.9);
   });
   it('brings the weather of the year', () => {
     expect([0.58, 0.6, 0.72].map(weatherFor)).toEqual(['spring', 'shower', 'spring']);
