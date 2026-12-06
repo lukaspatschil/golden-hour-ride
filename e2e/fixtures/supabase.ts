@@ -34,3 +34,24 @@ export async function tokenFor(email: string, password: string): Promise<string>
   const res = await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
   return ((await res.json()) as { access_token: string }).access_token;
 }
+
+/** A bare Realtime socket as some signed-in rider (protocol 1.0.0, JSON both ways), for sending what the app never would. */
+export async function rawRealtime(token: string): Promise<{ join(topic: string, presenceKey?: string): Promise<string>; push(topic: string, event: string, payload: unknown): void; close(): void }> {
+  const ws = new WebSocket(`${API.replace('http', 'ws')}/realtime/v1/websocket?apikey=${ANON_KEY}&vsn=1.0.0`);
+  await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = fail; });
+  let ref = 0;
+  const replies = new Map<string, (status: string) => void>(), joined = new Map<string, string>();
+  ws.onmessage = e => { const m = JSON.parse(String(e.data)) as { ref: string; event: string; payload: { status?: string } }; if (m.event === 'phx_reply') replies.get(m.ref)?.(m.payload.status ?? ''); };
+  // a push carries the ref of its topic's join, or the server drops it
+  const send = (topic: string, event: string, payload: unknown) => {
+    const r = String(++ref);
+    if (event === 'phx_join') joined.set(topic, r);
+    ws.send(JSON.stringify({ topic: 'realtime:' + topic, event, payload, ref: r, join_ref: joined.get(topic) ?? r })); return r;
+  };
+  return {
+    join: (topic, key = '') => new Promise(done => replies.set(send(topic, 'phx_join',
+      { config: { broadcast: { self: false, ack: false }, presence: { key, enabled: !!key }, private: true }, access_token: token }), done)),
+    push: (topic, event, payload) => void send(topic, event, payload),
+    close: () => ws.close(),
+  };
+}
