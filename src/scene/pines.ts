@@ -4,12 +4,13 @@ import { LIGHT_COLOURS, type Lights, type Chalet } from './christmas';
 import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
+import { treesPer } from '../course/placement';
 
 const V3 = THREE.Vector3;
 
 /** Trees: pines (a trunk plus whorls of needle cards) round the valley, English broadleaves on a real course where the
  *  map says there is woodland. At Christmas, fairy lights wound round the trees beside the road. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null, forest = false) {
   const { meshH, X0, Z0, X1, Z1 } = terrain;
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
@@ -54,6 +55,14 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       card(a, y + (rnd() - 0.5) * 0.3, l, l * 0.5, droop, true);
     }
   }
+  const geo = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    g.setIndex(idx); return g;
+  };
+  const pineGeo = forest ? geo() : null;     // the Wienerwald: spruce and fir among the beech and oak
   let treeMap = boughMap;
   if (real || lane) {      // English broadleaf: a rounded crown made of leaf cards, in place of the pine boughs
     pos.length = uv.length = nrm.length = idx.length = 0;
@@ -85,11 +94,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (const a of [0, 1.047, 2.094]) { const cx = Math.cos(a) * 4.2, cz = Math.sin(a) * 4.2; quad([[-cx, 3.2, -cz], [cx, 3.2, cz], [cx, 10.8, cz], [-cx, 10.8, -cz]]); }
     for (const y of [5.6, 8.2]) quad([[-3.7, y, -3.7], [3.7, y, -3.7], [3.7, y, 3.7], [-3.7, y, 3.7]]);
   }
-  const folGeo = new THREE.BufferGeometry();
-  folGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  folGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  folGeo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-  folGeo.setIndex(idx);
+  const folGeo = geo();
   const folMat = new THREE.MeshStandardMaterial({ map: treeMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   folMat.onBeforeCompile = s => {
     s.uniforms['uTime'] = U.time;
@@ -106,10 +111,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const spots: [number, number, number][] = [];
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
-    for (const [bx, bz, w] of real.osm.buildings) for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz));
+    for (const [bx, bz, w0, d0] of real.osm.buildings) { const w = Math.max(w0, d0); for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
   }
-  const per = real ? Math.max(1, road.len / 12000) : 1;      // a longer real loop gets as many trees per km as Leckhampton
+  const per = forest ? treesPer(road.len) : 1;
   for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
     // on a real course most tries go within 300 m of the road, so mapped forest reads as forest where you ride
     const by = real && rnd() < 0.7 ? road.P[rnd() * road.n | 0]! : null;
@@ -126,13 +131,22 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     if (!real && y > 240) continue;
     spots.push([x, y, z]);
   }
-  const fol = new THREE.InstancedMesh(folGeo, folMat, spots.length);
-  const trunk = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 }), spots.length);
+  // kind: 0 broadleaf, 2 conifer; +1 beyond 150 m of the road, where a tree casts no shadow (the forest's shadow pass would cost millions of triangles)
+  const kind = spots.map(([x, , z]) => forest ? (rnd() < 0.25 ? 2 : 0) + ((road.nearRoad(x, z)?.d ?? 999) > 150 ? 1 : 0) : 0);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
+  const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
+  const pineTrunk = new THREE.CylinderGeometry(0.06, 0.32, 10.8, 6).translate(0, 5.4, 0);
+  const sets = [0, 1, 2, 3].map(k => {
+    const n = kind.filter(v => v === k).length, c = k < 2;
+    return { at: 0, fol: new THREE.InstancedMesh(c ? folGeo : pineGeo!, c ? folMat : pineMat, n), trunk: new THREE.InstancedMesh(c ? trunkGeo : pineTrunk, trunkMat, n), shadow: !(k & 1) };
+  });
+  const fol = sets[0]!.fol;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
     const s = 0.9 + rnd() * 0.9;
-    ps.set(x, y - 0.3, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));
-    m4.compose(ps, q, sc); fol.setMatrixAt(i, m4); trunk.setMatrixAt(i, m4);
+    const set = sets[kind[i]!]!, j = set.at++;
+    ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
+    m4.compose(ps, q, sc); set.fol.setMatrixAt(j, m4); set.trunk.setMatrixAt(j, m4);
     if (xmas && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = road.nearRoad(x, z);
       if (nr && nr.d < 70 && (nr.d < 45 || rnd() < 0.6)) {
@@ -144,8 +158,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         }
       }
     }
-    fol.setColorAt(i, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
+    set.fol.setColorAt(j, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
   });
-  for (const m of [fol, trunk]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  for (const { fol: f, trunk: t, shadow } of sets) for (const m of [f, t]) { if (!m.count && m !== fol) continue; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
   return fol;
 }

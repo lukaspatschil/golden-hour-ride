@@ -20,5 +20,6 @@ describe('realCourse on a grid that is neither square nor centred', () => {
     expect(real.wood(120, -40)).toBe(true);
     expect(real.wood(100, -50)).toBe(false);
     expect(real.wood(0, 0)).toBe(false);
+    expect(real.vine(120, -40)).toBe(false);          // no vineyards in this file
   });
 });

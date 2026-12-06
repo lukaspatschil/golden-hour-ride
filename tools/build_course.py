@@ -240,6 +240,17 @@ def overpass(cid, s, w, n, e):
     body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/overpass.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
     return {(el['type'], el['id']): el for el in json.loads(body)['elements']}
 
+def vineyards(cid, s, w, n, e):
+    """landuse=vineyard outlines (ways and relation outers), as lists of (lat, lon); a query of its own so the main cache stays."""
+    q = '[out:json][timeout:180];(way["landuse"="vineyard"]({b});relation["landuse"="vineyard"]({b}););out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % (s, w, n, e))
+    body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/vineyards.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
+    rings = []
+    for el in json.loads(body)['elements']:
+        if el['type'] == 'way' and 'geometry' in el: rings.append([(p['lat'], p['lon']) for p in el['geometry']])
+        for m in el.get('members', []):
+            if m.get('role') != 'inner' and 'geometry' in m: rings.append([(p['lat'], p['lon']) for p in m['geometry']])
+    return rings
+
 def join_rings(ways):
     """Member ways of a multipolygon joined end to end into rings."""
     ways = [list(w) for w in ways]; rings = []
@@ -344,6 +355,9 @@ def build(cid):
     buildings, trees, lines, woods, wholes = osmlib.layers(els, local, inside, road_dist_far)
     woods_b64, km2 = osmlib.wood_bits(woods, wholes, x0, z0, cell, nx, nz)
     print('buildings %d, trees %d, hedge/wall pieces %d, woodland %.1f km2' % (len(buildings), len(trees), len(lines), km2))
+    vines = [[local(a, b) for a, b in r] for r in vineyards(cid, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners)) if len(r) >= 4]
+    vines_b64, vkm2 = osmlib.wood_bits(vines, [], x0, z0, cell, nx, nz)
+    print('vineyards %.1f km2' % vkm2)
     spans = []
     for e in els.values():
         t = e.get('tags', {})
@@ -362,7 +376,7 @@ def build(cid):
                   'lat': [round(p[2], 6) for p in pts], 'lon': [round(p[3], 6) for p in pts]},
         'terrain': {'cell': cell, 'nx': nx, 'nz': nz, 'x0': x0, 'z0': z0, 'min': lo_h, 'max': hi_h, 'heights': 'heights.bin'},
         'features': {},
-        'osm': {'buildings': buildings, 'trees': trees, 'lines': lines, 'woods': woods_b64, 'credit': osmlib.CREDIT},
+        'osm': {'buildings': buildings, 'trees': trees, 'lines': lines, 'woods': woods_b64, 'vines': vines_b64, 'credit': osmlib.CREDIT},
     }
     text = json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode()
     check_course(course, len(heights))

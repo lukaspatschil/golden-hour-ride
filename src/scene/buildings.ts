@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
+import { houseSpan, onRoad, pitched, roofHSL, storeysHeight, wallHSL } from '../course/placement';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 
@@ -8,7 +9,7 @@ const V3 = THREE.Vector3;
 
 /** Buildings, hedges and dry-stone walls from the map (real courses). Leckhampton leaves its modern town out;
  *  a course with the 'town' scenery (Wienerwald) draws every mapped house, in plaster under red-brown tiles. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false, vines = false) {
   if (!real.osm.buildings.length) return;
   const { meshH } = terrain;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
@@ -27,7 +28,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
         float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz), sz = length(instanceMatrix[2].xyz);
-        vMapUv = uv * vec2(max(1., floor((abs(normal.x) > 0.5 ? sz : sx) / 3.4 + 0.5)), max(1., floor(sy / 2.8 + 0.5)));
+        vMapUv = uv * vec2(max(1., floor((abs(normal.x) > 0.5 ? sz : sx) / 4.8 + 0.5)), max(1., floor(sy / 3.0 + 0.5)));
       #endif`);
   };
   const hip = new THREE.BufferGeometry();          // a hipped roof: four slopes up to a short ridge
@@ -38,25 +39,25 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   hip.computeVertexNormals();
   const B = real.osm.buildings, box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
-  const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
+  const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   let np = 0, nf = 0, nw = 0;
-  B.forEach(([x, z, w, d, ang, h, roof]) => {
-    if (!town) return;                     // 19th-century Leckhampton: a village among fields, so the modern town is left out
-    const nr = road.nearRoad(x, z); if (nr && nr.d < Math.hypot(w, d) / 2 + 5) return;       // never on the road
-    const i = nw++;
-    const c = Math.cos(ang), sn = Math.sin(ang);
+  if (town) B.forEach(([x, z, w, d, ang, h0]) => {        // 19th-century Leckhampton leaves its modern town out
+    if (onRoad(road.nearRoad(x, z)?.d ?? null, w, d)) return;
+    const c = Math.cos(ang), sn = Math.sin(ang), h = storeysHeight(h0, rnd());
     let lo = 1e9, hi = -1e9;
     for (const [u, v] of [[0, 0], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]] as const) { const y = meshH(x + u * c - v * sn, z + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-    hi = Math.min(hi, lo + 3);        // on a steep slope the uphill side sinks into the hill instead of the house growing storeys
+    const span = houseSpan(lo, hi, h);
+    if (!span) return;
+    const i = nw++;
     q.setFromAxisAngle(up, -ang);
-    walls.setMatrixAt(i, m4.compose(ps.set(x, lo - 0.4, z), q, sc.set(w, h + hi - lo + 0.4, d)));
-    walls.setColorAt(i, col.setHSL(0.11, 0.25, 0.72 + rnd() * 0.12));               // light plaster
-    const slate = col.setHSL(0.015 + rnd() * 0.035, 0.5 + rnd() * 0.2, 0.16 + rnd() * 0.08);   // red-brown tiles
-    if (roof || (town && w * d < 500)) { pitched.setMatrixAt(np, m4.compose(ps.set(x, hi + h, z), q, sc.set(w + 0.8, Math.min(3.4, d * 0.34), d + 0.8))); pitched.setColorAt(np++, slate); }
-    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, hi + h, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, slate); }
+    walls.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
+    walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
+    const tile = col.setHSL(...roofHSL(rnd()));
+    if (pitched(w, d, h)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
+    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile); }
   });
-  walls.count = nw; pitched.count = np; flat.count = nf;
-  for (const m of [walls, pitched, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  walls.count = nw; pitched_.count = np; flat.count = nf;
+  for (const m of [walls, pitched_, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 
   // hedges and dry-stone walls, laid in short pieces that follow the ground
   const [hc, hg] = canvas2d(64, 64); hg.fillStyle = '#263a17'; hg.fillRect(0, 0, 64, 64);
@@ -73,4 +74,24 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     kinds[kind].setMatrixAt(j, m4.compose(ps.set(mx, meshH(mx, mz) - 0.5, mz), q, kind ? sc.set(len + 0.3, 1.6, 0.55) : sc.set(len + 0.5, 2.1 + rnd() * 0.3, 1.3 + rnd() * 0.3)));
   }
   kinds.forEach((m, k) => { m.count = n[k]!; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
+
+  if (vines) {      // vineyard rows, 2.5 m apart, running down the slope, in 10 m pieces that follow the ground; only within 400 m of the road
+    const { x0, z0, cell, nx, nz } = real, rows: THREE.Matrix4[] = [];
+    for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
+      const cx = x0 + ix * cell, cz = z0 + iz * cell;
+      if (!real.vine(cx, cz)) continue;
+      const d0 = road.nearRoad(cx, cz)?.d ?? 999;
+      if (d0 > 400) continue;
+      const a = Math.atan2(meshH(cx, cz + 5) - meshH(cx, cz - 5), meshH(cx + 5, cz) - meshH(cx - 5, cz)), ca = Math.cos(a), sa = Math.sin(a);
+      q.setFromAxisAngle(up, -a);
+      for (let r = -cell / 2 + 1.25; r < cell / 2; r += 2.5) for (const t of [-5, 5]) {
+        const x = cx + t * ca - r * sa, z = cz + t * sa + r * ca, nr = road.nearRoad(x, z);
+        if (nr && nr.d < 9) continue;
+        rows.push(new THREE.Matrix4().compose(new V3(x, meshH(x, z) - 0.2, z), q, new V3(10, 1.4, 0.5)));
+      }
+    }
+    const vm = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ map: tex(hc), color: 0xd8e8a0, roughness: 1 }), rows.length);
+    rows.forEach((m, i) => vm.setMatrixAt(i, m));
+    vm.receiveShadow = true; vm.frustumCulled = false; scene.add(vm);
+  }
 }

@@ -103,11 +103,11 @@ const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
 const snow = XMAS ? buildSnowman(scene, road, ground, chalets) : null;
 if (snow?.at) built['snowman'] = snow.at;
-const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
+const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open, ENTRY.scenery.includes('forest'));
 const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
-if (real) buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'));
+if (real) buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), ENTRY.scenery.includes('vines'));
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }

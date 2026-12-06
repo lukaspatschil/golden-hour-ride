@@ -9,6 +9,7 @@ export interface RealCourse {
   osm: Osm;
   /** surveyed ground heights, metres, nx · nz row by row */ h: Float32Array;
   /** is this spot mapped as woodland? */ wood(x: number, z: number): boolean;
+  /** is this spot mapped as vineyard? */ vine(x: number, z: number): boolean;
 }
 
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -19,14 +20,14 @@ export function realCourse({ file: f, heights }: Course): RealCourse | null {
   if (!t || !heights) return null;
   const { x0, z0, cell, nx, nz } = t;
   const osm = f.osm || { buildings: [], trees: [], lines: [], woods: '', credit: '' };
-  const wb = bytes(osm.woods);
+  const bit = (b: Uint8Array) => (x: number, z: number) => {
+    const ix = Math.round((x - x0) / cell), iz = Math.round((z - z0) / cell);
+    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return false;
+    const i = iz * nx + ix; return ((b[i >> 3]! >> (i & 7)) & 1) === 1;
+  };
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: (x: number, z: number) => {
-      const ix = Math.round((x - x0) / cell), iz = Math.round((z - z0) / cell);
-      if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return false;
-      const i = iz * nx + ix; return ((wb[i >> 3]! >> (i & 7)) & 1) === 1;
-    },
+    wood: bit(bytes(osm.woods)), vine: bit(bytes(osm.vines ?? '')),
   };
 }
 
