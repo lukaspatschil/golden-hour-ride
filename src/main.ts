@@ -113,6 +113,7 @@ st.goNear = (x, z) => {                // for checking: ride to the road nearest
 };
 st.weather = (n, i) => setWeather(n, i);
 st.lens = () => post.read();
+st.hoodX = side => bars.hoodX(side, camera);
 initInput(LEN);
 // The ride file: a real course also gets its true position, so the ride draws on the map; the invented valley has none to give.
 const tcxPlace = tcxCourse(ENTRY.name, course.file, road);
@@ -195,7 +196,7 @@ function frame(dt: number) {
   verge.update(camera.position);
   post.aim(S.sunDir, wx, st.v);
   updateAudio(dt, wx.rain);
-  updateHud(dt, bars.drawHeadUnit, list);
+  updateHud(dt, bars.drawHeadUnit, list, () => bars.hoodX(-1, camera), !!(gaze.yaw || gaze.pitch));
   updateMinimap(list);
   post.composer.render();
 }

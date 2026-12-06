@@ -77,3 +77,21 @@ test('first frame, Wienerwald, within budget', async ({ page }) => {
   console.log(`Wienerwald first frame ${ms} ms, budget ${base + 500} ms`);
   expect(ms).toBeLessThanOrEqual(base + 500);
 });
+
+test('Zahlen unten links: Schnitt und Zeit, „no trainer“ öffnet Devices, Reihe bleibt links vom Lenker und unter der Karte', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  await expect(page.locator('#h-pwl')).toHaveText('avg watts');
+  await expect(page.locator('#h-sp')).toHaveText(/^\d+:\d\d$/);
+  await expect(page.locator('#h-pwn')).toHaveText('no trainer');
+  await expect(page.locator('#h-power')).toHaveClass(/idle/);
+  await page.evaluate(() => (window as any).ride.setPacer(true));
+  await page.waitForTimeout(1300);                       // the fit runs on the HUD's tick
+  const hud = (await page.locator('#hud').boundingBox())!, map = (await page.locator('#minimap').boundingBox())!;
+  const hood = await page.evaluate(() => (window as any).ride.hoodX(-1));
+  expect(hud.x + hud.width).toBeLessThanOrEqual(hood);
+  expect(map.y + map.height).toBeLessThanOrEqual(hud.y);
+  await page.locator('#h-power').click();
+  await expect(page.locator('#devices')).toBeVisible();
+});

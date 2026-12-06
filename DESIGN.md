@@ -44,7 +44,7 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 **Name tag** above a rider: panel style (`--panel-bg-80`, 1px border in the jersey colour, pill radius), 11px, uppercase, letter-spacing `.08em`. Hidden in `body.clean`.
 
-**Minimap:** 140 × 140px bottom left, 30px in and 96px up (above the HUD), chip style (`--panel-bg-45`, `--blur-6`, border `--white-30`, radius 14px). Road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, each rider dot ringed in `--panel-bg-80` and drawn over yours. Hidden in `body.clean` and below 700 × 500.
+**Minimap:** 140 × 140px bottom left, 30px in and 14px above the HUD (its height is set from `ui/hud.ts`, 96px for one full row), chip style (`--panel-bg-45`, `--blur-6`, border `--white-30`, radius 14px). Road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, each rider dot ringed in `--panel-bg-80` and drawn over yours. Hidden in `body.clean` and below 700 × 500.
 
 ## Type
 
@@ -105,6 +105,6 @@ Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, borde
 
 ## Spacing and radii
 
-Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD; the lap gap mirrors it bottom right (30px, 26px), lifted by the credit's height and to 132px when the right hood is near. The lap bar is 3px high at the top edge. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Below 480px wide the HUD wraps its tiles into rows 10px apart, between 30px insets on both sides. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
+Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD; the lap gap mirrors it bottom right (30px, 26px), lifted by the credit's height and to 132px when the right hood is near. The lap bar is 3px high at the top edge. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). The HUD is a grid, gap `10px 22px`, tiles at least 58px: one row up to the left hood (on a phone below 480px, the width less 30px insets and the map credit, wrapping into full-size rows), scaled down to 0.6 when tight, and below that even rows at 0.6. Under the power tile a note (`#h-pwn`, 10px 500 `.16em` uppercase) says "no trainer" or "no reading" in `--c-accent-strong`. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
 
 Text over the scene gets a shadow: HUD `0 1px 12px var(--shadow-55)`, top bar `0 1px 8px var(--shadow-60)`, credit `0 1px 6px var(--shadow-70)`.

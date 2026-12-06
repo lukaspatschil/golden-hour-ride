@@ -20,14 +20,15 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 @keyframes loadfill { to { transform: scaleX(1); } }
 @keyframes loadpulse { 0%, 100% { opacity: .4; } 50% { opacity: .8; } }
 @media (prefers-reduced-motion: reduce) { #loading small, #loadbar b { animation: none; } }
-#hud { position: fixed; left: 30px; bottom: 26px; display: flex; gap: 26px;
+/* columns and scale set by ui/hud.ts: one row up to the left hood, smaller when tight, else even rows (a phone: the whole width) */
+#hud { position: fixed; left: 30px; bottom: 26px; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; align-items: start; gap: 10px 22px; transform-origin: left bottom;
   text-shadow: 0 1px 12px var(--shadow-55); font-variant-numeric: tabular-nums; pointer-events: none; }
-@media (max-width: 480px) { #hud { right: 30px; flex-wrap: wrap; row-gap: 10px; } }   /* a phone: tiles wrap upwards */
-#hud div { text-align: left; min-width: 70px; }
+#hud div { text-align: left; min-width: 58px; white-space: nowrap; }
+#hud #h-pwn { display: block; } #hud #h-pwn[hidden], #hud div[hidden] { display: none; }      /* 'no trainer', on its own line under the label so the row stays short */
 #hud b { display: block; font-size: 30px; font-weight: 300; letter-spacing: -.01em; }
 #hud span { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
 #h-power.idle { pointer-events: auto; cursor: pointer; }        /* no trainer power: a click opens Connect bike */
-#h-power.idle span { color: var(--c-accent-strong); opacity: 1; }
+#h-power.idle #h-pwn { color: var(--c-accent-strong); opacity: 1; }
 /* top left: where you are. top right: trainer, voice and the menu. everything else lives in the menu. */
 #place { position: fixed; top: 18px; left: 18px; }
 #places { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }

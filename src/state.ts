@@ -61,6 +61,7 @@ export interface RideState {
   sleigh?: () => string;
   church?: () => string;
   audio?: () => unknown;
+  /** a hood's outer edge on screen, CSS px (-1 left, 1 right) */ hoodX?: (side: -1 | 1) => number;
   /** the lap being ridden (ui/laps.ts), for the tests */ lap?: unknown;
   setLapTarget?: (k: import('./core/laps').LapTarget) => string;
   /** a fresh lap from here (Restart) */ lapStart?: () => void;

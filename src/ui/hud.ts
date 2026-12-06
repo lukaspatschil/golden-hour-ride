@@ -1,21 +1,24 @@
 import { $ } from './dom';
 import { st } from '../state';
-import { gapText } from '../core/gap-text';
+import { gapText, clockTime } from '../core/gap-text';
+import { hudFit } from '../core/hud-fit';
 import { bike, cadence } from '../devices/trainer';
 import { strap, heartRate } from '../devices/heart-rate';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
 import { nearestGaps, type Opponent } from '../core/opponents';
 
-let wait = 0;
-/** The numbers on screen and on the head unit, four times a second. */
-export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => void, list: readonly Opponent[]): void {
+let wait = 0, avail = 150, key = '', at = 0;
+/** The numbers on screen and on the head unit, four times a second. leftHood: the left hood's screen x; gazeTurned: the
+ *  head is turned, so the bars slide across the screen and the last fit stands. */
+export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => void, list: readonly Opponent[], leftHood: () => number, gazeTurned: boolean): void {
   wait -= dt;
   if (wait > 0) return;
   wait = 0.25;
   drawHeadUnit(st.v * 3.6, st.power);
-  $('h-pw').textContent = st.power.toFixed(0);
-  $('h-sp').textContent = (st.v * 3.6).toFixed(1);
+  // down here is the ride so far: average watts and time ridden. Right now (speed, watts) is on the bike computer.
+  $('h-pw').textContent = (st.time > 3 ? st.work / st.time : st.power).toFixed(0);
+  $('h-sp').textContent = clockTime(st.time);
   $('h-gr').textContent = (st.grade >= 0 ? '+' : '') + st.grade.toFixed(1);
   $('h-di').textContent = (st.dist / 1000).toFixed(2);
   const hr = heartRate(), cad = cadence();       // "–" while the source is stale or reconnecting
@@ -33,6 +36,24 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   $('pwrrow').hidden = !!bike.dev;                        // and the power slider only while there is no trainer to read
   // say when the watts are not the rider's: no trainer at all, or one that has sent no power yet
   const mute = bike.dev && !bike.heard && performance.now() - bike.since > 5000;
-  const pl = !bike.dev ? 'watts · no trainer' : mute ? 'watts · no reading' : 'watts';
-  if ($('h-pwl').textContent !== pl) { $('h-pwl').textContent = pl; $('h-power').classList.toggle('idle', pl !== 'watts'); }
+  const pl = !bike.dev ? 'no trainer' : mute ? 'no reading' : '';
+  if ($('h-pwn').textContent !== pl) { $('h-pwn').textContent = pl; $('h-pwn').hidden = !pl; $('h-power').classList.toggle('idle', !!pl); }
+  fitHud(leftHood, gazeTurned);
+}
+
+/** The numbers never sit over the handlebars: one row up to the left hood, drawn smaller when tight, split into even
+ *  rows (at six tenths) only when one row at six tenths will not fit (on a phone, below 480 px, across the whole width). The minimap stands
+ *  on top of whatever height that gives. */
+function fitHud(leftHood: () => number, gazeTurned: boolean): void {
+  const hud = $('hud'), kids = ([...hud.children] as HTMLElement[]).filter(d => !d.hidden), now = performance.now();
+  const credit = $('credit');                               // a phone: the whole width, less the map credit's column
+  if (!gazeTurned) avail = innerWidth <= 480 ? innerWidth - 60 - (credit.textContent ? credit.offsetWidth - 2 : 0) : Math.max(150, leftHood() - 30 - 14);
+  const k = kids.length + ':' + Math.round(avail / 8);
+  if ((k === key && now - at < 1000) || !hud.checkVisibility()) return;   // once a second, as the numbers grow longer; not while hidden (H)
+  key = k; at = now;
+  hud.style.transform = ''; hud.style.gridTemplateColumns = `repeat(${kids.length}, auto)`;
+  const fit = hudFit(avail, hud.offsetWidth, kids.map(d => d.offsetWidth), 22, 58, innerWidth <= 480 ? 1 : 0.6);
+  hud.style.gridTemplateColumns = `repeat(${fit.cols}, auto)`;
+  if (fit.scale < 1) hud.style.transform = `scale(${fit.scale.toFixed(3)})`;
+  $('minimap').style.bottom = Math.round(26 + hud.getBoundingClientRect().height + 14) + 'px';
 }
