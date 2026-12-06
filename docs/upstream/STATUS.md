@@ -1,0 +1,26 @@
+# Upstream plans: status
+
+Plans live on branch `upstream-watch` under `docs/upstream/2026-12-05/`. On 2026-12-06 the owner asked to adopt all 15. Order follows that README.
+
+Standing decisions for this run:
+- Phone parts (02, 06, 11) are in scope: the relay now runs as plain Node (`remote/server/`).
+- No upstream mp3s or other upstream binaries are committed. Missing audio stays silent, without 404s or console errors. See `docs/OPEN_ISSUES.md`.
+- Best laps (01) stay in localStorage, like ghosts.
+
+| # | Plan | Status | Commit |
+|---|---|---|---|
+| 04 | Hide idle pointer | todo | |
+| 05 | Cockpit mount and hoods | todo | |
+| 02 | Restart ride | todo | |
+| 03 | Voice gear changes | todo | |
+| 07 | Loading screen | todo | |
+| 06 | Look around | todo | |
+| 01 | Lap times and target | todo | |
+| 08 | Ride numbers bottom left | todo | |
+| 09 | Streaming view | todo | |
+| 11 | Devices survive course change | todo | |
+| 13 | Christmas extras | todo | |
+| 12 | World sounds and music | todo | |
+| 10 | Settings panel | todo | |
+| 14 | Four Seasons course | todo | |
+| 15 | Atlantic Coast course | todo | |
