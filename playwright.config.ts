@@ -8,7 +8,10 @@ const GL_ARGS = process.platform === 'darwin'
 // (README) from another checkout would otherwise be tested in place of this one.
 // The server builds first, so the tests always see the code as it is now.
 const PORT = 8792, OFFLINE_PORT = 8793;
-const baseURL = `http://localhost:${PORT}`;
+// TARGET=live runs the tests against a deployed site at LIVE_URL (deploy/deploy.sh) and starts no server.
+const LIVE = process.env['TARGET'] === 'live';
+if (LIVE && !process.env['LIVE_URL']) throw new Error('TARGET=live needs LIVE_URL');
+const baseURL = LIVE ? process.env['LIVE_URL']! : `http://localhost:${PORT}`;
 // `gate` builds against a fake Supabase address that e2e/fixtures/fake-supabase.ts answers (environment variables beat any
 // .env.local). `net` (npm run verify:net, NET=1) builds with .env.e2e, the CLI's local Supabase.
 const NET = !!process.env['NET'];
@@ -26,7 +29,7 @@ export default defineConfig({
     { name: 'net', testMatch: NET_ONLY, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
   ],
   // test builds go to their own folders: build/ is only ever `npm run build` with the real settings
-  webServer: [
+  webServer: LIVE ? [] : [
     { command: `npx vite build --logLevel error --outDir build-e2e${NET ? ' --mode e2e' : ''} && npx vite preview --outDir build-e2e --port ${PORT} --strictPort`,
       env: NET ? {} : FAKE, url: baseURL, timeout: 120_000, reuseExistingServer: false, stderr: 'ignore' },
     // CUJ 1: a build with no Supabase settings at all (offline.spec.ts)

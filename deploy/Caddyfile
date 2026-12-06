@@ -1,0 +1,25 @@
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	handle /api/remote/* {
+		reverse_proxy relay:8790
+	}
+
+	handle {
+		root * /www/build
+		# Vite's hashed files never change
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# course.json is fetched with ?v=<course version>
+		@courses path /courses/*
+		header @courses Cache-Control "public, max-age=86400"
+		# index.html, remote.html, remote-laptop.js, textures: always ask
+		@other not path /assets/* /courses/*
+		header @other Cache-Control "no-cache"
+		file_server
+	}
+}
+
+{$API_DOMAIN} {
+	reverse_proxy {$SUPABASE_UPSTREAM}
+}

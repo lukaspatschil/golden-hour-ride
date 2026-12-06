@@ -12,7 +12,7 @@ A proof-of-concept indoor cycling ride that runs in the browser (Three.js, Vite,
 - Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
 - Christmas sounds on the Christmas ride, all made in the browser: snow crunching under the tyres, a sleigh going by now and then (its bells shake faster the faster you ride), a church far down the valley ringing rounds, and a crackling fire and a music box playing Silent Night as you pass each chalet.
 - Race your ghost: ride a course for five minutes or more and stop, and your fastest ride there is kept in the browser. Turn on Ghost in Settings (or say "ghost") and a see-through rider rides it again beside you.
-- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`, which has no host at the moment: the shifter shows, but does nothing.
+- Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`: run `npm run remote` next to `npm run dev`; in production it runs beside the site (`deploy/`).
 
 ## Run it locally
 
@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:8791/. `npm run verify` runs every check: types, lint, unit tests, the build and the end-to-end tests.
+Then open http://localhost:8791/. `npm run verify` runs every check: types, lint, unit tests, the build and the end-to-end tests. To publish, see `deploy/README.md`.
 
 ## Layout
 
@@ -32,7 +32,8 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 - `public/` – served as is: textures, course data (`courses/legacy/`), the phone page and the shifter's laptop script.
 - `e2e/` – end-to-end tests (Playwright).
 - `tools/` – scripts that build the course data. `python3 tools/build_course.py wienerwald` builds a course from a GPX (`tools/courses/<id>.json`), standard-library Python only; GDAL is not needed. Downloads are cached in `tools/.cache/`. `python3 -m unittest discover tools` tests it.
-- `remote/` – the phone gear shifter's relay, written for Spacefast's Zero runtime and not hosted anywhere now. See `remote/README.md`.
+- `remote/` – the phone gear shifter's relay, a small Node server. See `remote/README.md`.
+- `deploy/` – hosting on one Hetzner VPS: Caddy, the relay and self-hosted Supabase. Step by step in `deploy/README.md`.
 - `DESIGN.md` – how the UI looks. Binding for every change.
 
 ## Credits

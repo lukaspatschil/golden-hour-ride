@@ -83,12 +83,16 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M9 segment TCX:** fixed; trackpoint distances count from the segment's first point, and the lap has `<Calories>0</Calories>`.
 - **M9 review fixes:** a Strava 401 or a refused refresh deletes the `strava_tokens` row (409, "Connect Strava" again); refresh at 10 min left, saved only over the refresh token it replaced, a loser waits up to 3 s for the winner's row; scope `activity:write,activity:read`; database errors are logged, not sent; state compared in constant time; 5 MB enforced while reading the body.
 - **M9 title screen:** each ride has ".tcx" and, once connected, "Upload to Strava" or the tick (a link to the activity); the ride log has a ✓ column. M7's deferred per-ride download and tick are done.
+- **Deploy layout:** Caddy and the relay in `deploy/docker-compose.yml`; Supabase from the official `supabase/docker` checkout in `/opt/supabase`, reached over its Docker network `supabase_default` (not vendored, not a compose include, so its upgrades stay its own).
+- **Relay in memory:** the Node relay keeps taps and states in memory, not a database; a restart (each deploy) drops pairs, and the phone must re-pair. Limits: 2 kB bodies, 100 taps per code, 10,000 codes; a pair is forgotten after an hour idle (the Zero relay kept states forever). Invalid input still answers `{ ok: false }` with 200; the Zero `debug` query is dropped.
+- **Relay runtime:** `node:24-alpine` runs `index.ts` directly (type stripping), so no build step and no Dockerfile.
+- **Cache headers:** `assets/` immutable for a year, `courses/` a day (fetched with `?v=<version>`), everything else (HTML, `remote-laptop.js`, textures) `no-cache`.
+- **Rollback:** one step, `www/build.prev` on the server; the live build carries its commit in `/.commit`. `deploy.sh` refuses uncommitted changes so that commit means something.
+- **Live smoke:** `deploy.sh` runs `e2e/smoke.spec.ts` against `LIVE_URL` (default `https://$SITE_DOMAIN`); it passed locally against a build with an unreachable Supabase, not yet against the real one.
 
 ## Problems
 
 - **Credit over the HUD:** at about 720 × 520 the wrapped map credit (bottom right, 46vw) runs into the KM tile. Needs a layout decision (move or shorten the credit), not a one-line fix.
-
-- **Phone shifter relay unhosted:** `remote/server/index.ts` is written for Spacefast's Zero runtime and runs nowhere now. The shifter shows but does nothing.
 
 - **BEV attribution wording unconfirmed:** the catalogue only states CC BY 4.0; the exact text BEV wants was not found online. Check before publishing.
 - **Wienerwald horizon:** the pale band on the skyline is the sky and haze showing past the grid edge 600 m beyond the road, where real hills should be. Needs a coarse outer ring of terrain (e.g. 100 m cells a few km out), not a one-line fix.
