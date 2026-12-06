@@ -2,6 +2,7 @@
    a church far down the valley ringing rounds, and a fire and a music box from each chalet as you pass. */
 import { st } from '../state';
 import type { Audio } from './wind';
+import { snd } from './world';
 
 interface Bus { g: GainNode; p: StereoPannerNode }
 interface Christmas {
@@ -102,13 +103,13 @@ export function stepChristmas(dt: number): void {
   x.grain += Math.min(32, st.v * 3.2) * dt * (st.v > 0.5 ? 1 : 0);
   for (; x.grain >= 1; x.grain--) grain(a, t + Math.random() * 0.03, 0.02 + Math.random() * 0.04, 'bandpass', 650 + Math.random() * 900, 1.2, 0.08 + Math.random() * 0.1, x.crunch.g);
   x.crunch.g.gain.setTargetAtTime(Math.min(1, st.v / 9) * 1.1, t, 0.2);
-  if (t > x.nextSleigh) { sleighBy(); x.nextSleigh = t + 60 + Math.random() * 70; }
-  if (t > x.nextChurch) { churchBells(); x.nextChurch = t + 200 + Math.random() * 150; }
+  if (t > x.nextSleigh) { if (snd.world) sleighBy(); x.nextSleigh = t + 60 + Math.random() * 70; }
+  if (t > x.nextChurch) { if (snd.world) churchBells(); x.nextChurch = t + 200 + Math.random() * 150; }
   // the nearest chalet: how near, and which side
   let best = 1e9, cx = 0, cz = 0;
   for (const c of chalets) { const d = (c[0] - camera.position.x) ** 2 + (c[1] - camera.position.z) ** 2; if (d < best) { best = d; cx = c[0]; cz = c[1]; } }
   const dist = Math.sqrt(best), near = Math.max(0, 1 - dist / 110) ** 2;
-  x.house.g.gain.setTargetAtTime(near * 0.9, t, 0.3);
+  x.house.g.gain.setTargetAtTime(snd.world ? near * 0.9 * Math.min(1.5, snd.wv / 0.6) : 0, t, 0.3);
   if (near > 0) {
     const e = camera.matrixWorld.elements, dx = cx - camera.position.x, dz = cz - camera.position.z;
     x.house.p.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, (e[0]! * dx + e[2]! * dz) / (dist || 1))), t, 0.2);

@@ -9,6 +9,7 @@ import { stopRide, resumeRide, restartRide } from '../ui/done';
 import { setGhost, hasGhost } from '../ui/ghost';
 import { GEARS, gear, setGear, hills, setHills, bike } from '../devices/trainer';
 import { GEAR_SAID, UP, DOWN, gearNumber, waitForMore } from './words';
+import { setSound } from '../audio/world';
 
 interface Recognition {
   continuous: boolean; interimResults: boolean; lang: string;
@@ -47,6 +48,8 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
     [/\b(mist|misty|fog|foggy)\b/, NOW, () => setWeather('mist')],
     [/\b(overcast|cloud|clouds|cloudy|grey|gray)\b/, NOW, () => setWeather('overcast')],
     [/\b(golden|sun|sunny|sunshine|sunset|clear|evening)\b/, NOW, () => setWeather('golden')],
+    [/\bmusic off\b/, () => setSound('music', false), () => {}],
+    [/\bmusic\b/, () => setSound('music', true), () => {}],
     [/\bghost off\b/, () => setGhost(false), () => {}],
     [/\bghost\b/, () => hasGhost() ? setGhost(true) : 'No ghost yet', () => {}],
     [/\b(restart|start again|start over|new ride|from the start)\b/, 'Back to the start', () => restartRide()],

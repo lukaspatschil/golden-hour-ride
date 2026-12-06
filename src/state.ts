@@ -7,7 +7,7 @@ import type { Pacer } from './core/pacer';
  * `window.ride` is an interface others rely on, so its names do not change:
  * - The phone shifter (public/remote-laptop.js) uses `toast`, `say`, `stopped`, `bike.point`, `pacer.on`, `pacer.wait`,
  *   `pacer.watts`, `setPacer`, `setDevices`, `restart`, `glance` and `lookTo`.
- * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap`, `setLapTarget`, `stream` and `setStream`, and set
+ * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap`, `setLapTarget`, `stream`, `setStream`, `snd`, `setSound` and `setVol`, and set
  *   `time`, `dist`, `track` and `stopped` directly between frames. Code reads these fields afresh each time and never
  *   replaces `trace`, `bike` or `pacer`.
  * The hooks are filled in by the modules that own them while the page starts.
@@ -63,6 +63,9 @@ export interface RideState {
   /** Father Christmas crosses the sky now (Christmas ride), and his bells */ santa?: (dir?: 1 | -1) => string;
   santaBells?: (dir: number) => string | null;
   audio?: () => unknown;
+  /** world sounds and music (audio/world.ts): state, and setters that also move the sliders */ snd?: { world: boolean; music: boolean; wv: number; mv: number };
+  setSound?: (k: 'world' | 'music', on: boolean) => string;
+  setVol?: (k: 'world' | 'music', v: number) => void;
   /** a hood's outer edge on screen, CSS px (-1 left, 1 right) */ hoodX?: (side: -1 | 1) => number;
   /** the lap being ridden (ui/laps.ts), for the tests */ lap?: unknown;
   setLapTarget?: (k: import('./core/laps').LapTarget) => string;

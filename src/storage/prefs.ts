@@ -35,6 +35,15 @@ export function loadStream(): { on: boolean; name: string } {
 }
 export const saveStream = (v: { on: boolean; name: string }): boolean => write(KEYS.stream, JSON.stringify(v));
 
+/** World sounds and music: on or off, and each one's volume 0–1. A field of the wrong type keeps its default. */
+export interface SoundPrefs { world: boolean; music: boolean; wv: number; mv: number }
+export function loadSound(): SoundPrefs {
+  const v: SoundPrefs = { world: true, music: false, wv: 0.6, mv: 0.5 }, k = readJson(KEYS.sound) as Record<string, unknown> | null;
+  if (k) for (const f of ['world', 'music', 'wv', 'mv'] as const) if (typeof k[f] === typeof v[f]) (v as unknown as Record<string, unknown>)[f] = k[f];
+  return v;
+}
+export const saveSound = (v: SoundPrefs): boolean => write(KEYS.sound, JSON.stringify(v));
+
 /** True once per browser, the first time someone opens the ride. */
 export function firstVisit(): boolean {
   return !read(KEYS.welcomed) && write(KEYS.welcomed, '1');

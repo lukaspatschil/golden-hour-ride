@@ -9,6 +9,7 @@ export const KEYS = {
   quote: 'golden-hour-ride-quote',        // the loading screen's last quote, 1–10, so the next visit shows another
   lapTarget: 'golden-hour-ride-laptarget', // off, easy, steady, strong or best
   stream: 'golden-hour-ride-stream',      // the streaming view: { on, name }
+  sound: 'golden-hour-ride-sound',        // world sounds and music: { world, music, wv, mv } (upstream's key)
 } as const;
 
 /** Kept in sessionStorage, so for the life of the tab: a device to rejoin after the page changes (trainer, strap: the

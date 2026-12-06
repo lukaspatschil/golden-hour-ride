@@ -20,7 +20,7 @@ Standing decisions for this run:
 | 09 | Streaming view | done | ed0d932 |
 | 11 | Devices survive course change | done | 3c27cba |
 | 13 | Christmas extras | done | d4e55cd |
-| 12 | World sounds and music | todo | |
+| 12 | World sounds and music | done (no recordings, see OPEN_ISSUES) | |
 | 10 | Settings panel | todo | |
 | 14 | Four Seasons course | todo | |
 | 15 | Atlantic Coast course | todo | |

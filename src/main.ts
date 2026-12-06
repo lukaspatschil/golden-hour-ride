@@ -58,6 +58,8 @@ import { initController } from './devices/controller';
 import { initVoice } from './voice/voice';
 import { initAudio, update as updateAudio } from './audio/wind';
 import { placeChristmasSound } from './audio/christmas';
+import { placeWorldSound } from './audio/world';
+import { initSound } from './ui/sound';
 
 installGlobalHandlers(window);
 
@@ -136,6 +138,8 @@ initRideLog(ENTRY);
 initVoice(setWeather, XMAS);
 initAudio(XMAS);
 placeChristmasSound(chalets, camera);
+placeWorldSound(camera, road, LEN, COURSE, XMAS, built);
+initSound();
 const pacerRider = buildRider(scene, false), ghostRider = buildRider(scene, true), liveRigs = liveRiderRigs(scene);
 initPacer(pacerRider);
 initGhost(ghostRider, COURSE);

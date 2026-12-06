@@ -49,6 +49,9 @@
   <div class="lab">Streaming view</div>
   <span id="stream" title="For putting your ride on YouTube or Twitch with streaming software such as OBS. Gathers the numbers into one strip, leaves the bottom right clear for your camera, and hides the buttons while you ride."><button data-on="false" class="on">Off</button><button data-on="true">On</button></span>
   <div class="step" id="snrow" hidden><span>Name</span><input id="sname" type="text" maxlength="24" placeholder="Shown to viewers" aria-label="Your name, shown to viewers"></div>
+  <div class="lab">Sound</div>
+  <div class="step" title="Wind, tyres and rain, and any recorded birds, stream, cowbells or church bell, each in its own place on the road. Slide to nothing to turn them off."><span>World</span><input id="wv" type="range" min="0" max="100" step="5" value="60" aria-label="World sounds volume"><output id="wvo">60</output></div>
+  <div class="step" id="mvrow" hidden title="A slow piece that plays on a loop. Slide to nothing to turn it off. Also by voice: “music on”, “music off”."><span>Music</span><input id="mv" type="range" min="0" max="100" step="5" value="0" aria-label="Music volume"><output id="mvo">Off</output></div>
   <div class="acts">
     <button id="skip" title="Jump 250 m up the road (→ key; ← goes back)">Skip 250 m ›</button>
     <button id="logbtn" title="Distance you have ridden, kept in this browser">Ride log</button>
@@ -78,6 +81,7 @@
     <dt>Hills</dt><dd>“easier”, “harder”</dd>
     <dt>Move</dt><dd>“skip”, “back”</dd>
     <dt>Ghost</dt><dd>“ghost”, “ghost off”</dd>
+    <dt>Music</dt><dd>“music on”, “music off”, when the ride has music</dd>
     <dt>Finish</dt><dd>“stop”, “carry on”, “restart”</dd>
     <dt>Screen</dt><dd>“hide”, “show”</dd>
   </dl>
@@ -98,6 +102,8 @@
   <p>Choose <b>Easy</b>, <b>Steady</b> or <b>Strong</b> under Lap target in Settings, or <b>My best</b> once you have finished a lap. A lap runs from the start once round the course. At each quarter of the lap a line of text says how you are doing against that lap time, then fades. A lap you skip part of does not count.</p>
   <h3>Streaming</h3>
   <p>End the address with <b>?stream</b> (or <b>?stream=Your name</b>), or turn on <b>Streaming view</b> in Settings: the numbers gather into one strip at the top left for OBS. It stays on in this browser until you turn it off there.</p>
+  <h3>Sound</h3>
+  <p>Under Sound in Settings, <b>World</b> sets the wind, tyres and rain, and any recorded sounds placed along the road. <b>Music</b>, when the ride has a piece, plays it on a loop. Slide either to nothing to turn it off.</p>
   <h3>Finishing</h3>
   <p><b>Stop ride</b> shows what you did. From there you can download the ride and upload it to Strava.</p>
   <button id="helpclose">Close</button> <button id="diagcopy" title="Copies a short report of recent errors and connections, to send with a problem">Copy diagnostics</button>

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { legacyStorage } from '../../e2e/fixtures/storage';
 import { KEYS, ghostKey } from './keys';
-import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr, saveHr, firstVisit } from './prefs';
+import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr, saveHr, firstVisit, loadSound, saveSound } from './prefs';
 import { loadLog, saveLogRide, clearLog, LOG_MAX } from './log';
 import { loadGhost, saveGhost } from './ghost';
 import { loadBestLap, saveBestLap, loadLapTarget, saveLapTarget } from './laps';
@@ -24,6 +24,16 @@ describe('laps', () => {
     expect(loadLapTarget()).toBe('off');
     saveLapTarget('steady'); expect(loadLapTarget()).toBe('steady');
     localStorage.setItem(KEYS.lapTarget, 'fast'); expect(loadLapTarget()).toBe('off');
+  });
+});
+
+describe('sound', () => {
+  it('defaults, keeps fields of the right type, round-trips', () => {
+    expect(KEYS.sound).toBe('golden-hour-ride-sound');
+    expect(loadSound()).toEqual({ world: true, music: false, wv: 0.6, mv: 0.5 });
+    localStorage.setItem(KEYS.sound, '{"world":false,"music":"yes","wv":0.3}');
+    expect(loadSound()).toEqual({ world: false, music: false, wv: 0.3, mv: 0.5 });
+    saveSound({ world: true, music: true, wv: 0.2, mv: 0.9 }); expect(loadSound()).toEqual({ world: true, music: true, wv: 0.2, mv: 0.9 });
   });
 });
 
