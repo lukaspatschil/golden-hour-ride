@@ -215,6 +215,6 @@ export function initTrainer(): void {
   });
   btLabel();
   setHills(HILLS * 100);
-  void rejoinAcrossPages(SESSION_KEYS.rejoin, conn, () => { bike.busyJoin = true; $('ds-trainer').textContent = 'Reconnecting…'; $('devlabel').textContent = 'Reconnecting bike…'; })
+  void rejoinAcrossPages(SESSION_KEYS.rejoin, conn, () => { bike.busyJoin = true; $('ds-trainer').textContent = 'Reconnecting…'; $('devlabel').textContent = 'Reconnecting bike…'; $('bt').textContent = 'Reconnecting…'; })
     .then(back => { if (back === null) return; bike.busyJoin = false; btLabel(); if (!back) $('ds-trainer').textContent = 'Press Reconnect to carry on'; });
 }

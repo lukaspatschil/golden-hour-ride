@@ -72,6 +72,7 @@ test('the phone keeps its pairing across a course change, and the code stays out
 
   await page.locator('#course').click();
   await page.locator('#places [data-p="leckhampton"]').click();
+  queue.push({ at: Date.now(), action: 'restart' });               // sent while the next page loads: dropped, not replayed there
   await page.waitForURL(/leckhampton/);
   await waitForFirstFrame(page);
   expect(page.url()).not.toContain(code);
@@ -80,4 +81,13 @@ test('the phone keeps its pairing across a course change, and the code stays out
   await expect(page.locator('#rm-panel')).toBeHidden();
   polled.length = 0;
   await expect.poll(() => polled.some(u => u.includes('code=' + code))).toBe(true);
+  await expect.poll(() => queue.length).toBe(0);
+  await expect(page.locator('#toast')).not.toHaveText('Back to the start');
+
+  // a duplicated tab copies sessionStorage, but its source is still open: the copy makes its own code
+  const copy = await page.context().newPage();
+  await copy.addInitScript(c => sessionStorage.setItem('golden-hour-ride-remote', JSON.stringify({ code: c, seen: Date.now(), after: 0, left: 0 })), code);
+  await copy.goto('/?course=valley');
+  await waitForFirstFrame(copy);
+  expect(await copy.evaluate(() => (window as any).rideRemote.code)).not.toBe(code);
 });

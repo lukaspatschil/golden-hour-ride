@@ -68,6 +68,6 @@ export function initHeartRate(): void {
     } finally { strap.busy = false; }
   });
   label();
-  void rejoinAcrossPages(SESSION_KEYS.rejoinHr, conn, () => { strap.busy = true; conn.connecting(); })
-    .then(back => { if (back === null) return; strap.busy = false; if (!back) { conn.lost(); $('ds-hr').textContent = 'Press Reconnect to carry on'; } });
+  void rejoinAcrossPages(SESSION_KEYS.rejoinHr, conn, () => { strap.busy = true; conn.connecting(); $('hrbt').textContent = 'Reconnecting…'; })
+    .then(back => { if (back === null) return; strap.busy = false; label(); if (!back) { conn.lost(); $('ds-hr').textContent = 'Press Reconnect to carry on'; } });
 }

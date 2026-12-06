@@ -9,7 +9,10 @@
   // carry on. sessionStorage only, never the address, so a shared link never carries it.
   const KEEP = 'golden-hour-ride-remote';
   let kept = null; try { kept = JSON.parse(sessionStorage.getItem(KEEP)); } catch (e) {}
-  if (!kept || !/^[a-z0-9]{8}$/.test(kept.code)) kept = null;
+  // only a page that replaced this one (pagehide just now) carries on: a duplicated tab copies sessionStorage too, but its
+  // source tab is still open and polling, so the copy must make its own code
+  if (!kept || !/^[a-z0-9]{8}$/.test(kept.code) || !(Date.now() - kept.left < 15000)) kept = null;
+  try { if (kept) sessionStorage.setItem(KEEP, JSON.stringify({ ...kept, left: 0 })); } catch (e) {}
   const code = kept ? kept.code : Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   const url = location.origin + '/remote#' + code;
   const box = document.createElement('div');
@@ -48,7 +51,9 @@
   const report = () => { const st = JSON.stringify(state()); if (st === sentState) return; sentState = st;
     fetch('/api/remote/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, state: JSON.parse(st) }) }).catch(() => { sentState = ''; }); };
   let started = false, after = kept && kept.after > Date.now() - 600000 ? kept.after : Date.now() - 1000, skew = 0, taps = 0, sum = 0;
-  const keep = () => { try { sessionStorage.setItem(KEEP, JSON.stringify({ code, seen, after })); } catch (e) {} };
+  const keep = left => { try { sessionStorage.setItem(KEEP, JSON.stringify({ code, seen, after, left: left || 0 })); } catch (e) {} };
+  addEventListener('pagehide', () => { if (started) keep(Date.now()); });
+  let fresh = !!kept;                                       // the first ask after a page change: taps sent while it loaded are dropped, not replayed here
   const status = t => { $('rm-status').textContent = t; };
   const ride = () => window.ride;
   const act = {
@@ -73,6 +78,7 @@
     try {
       const r = await fetch('/api/remote/poll?code=' + code + '&after=' + after, { cache: 'no-store' }), j = await r.json();
       skew = j.now - Date.now();                                  // the relay's clock against ours, to time each tap's journey
+      if (fresh) { fresh = false; for (const t of j.taps) after = Math.max(after, t.at); keep(); j.taps = []; }
       for (const t of j.taps) {
         if (t.at <= after) continue;                        // already acted on by the overlapping ask
         after = t.at;

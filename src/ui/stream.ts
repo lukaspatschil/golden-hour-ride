@@ -8,23 +8,24 @@ import { pacer } from './pacer';
 import { ghost } from './ghost';
 import { lap } from './laps';
 
-let sv = { on: false, name: '' };
-const apply = () => {
+let sv = { on: false, name: '' }, keptOn = false;   // keptOn: what Settings chose; a ?stream in the address is for this visit only
+const apply = (save = true) => {
   document.body.classList.toggle('stream', sv.on); $('streambar').hidden = !sv.on; $('snrow').hidden = !sv.on;
   for (const b of $('stream').children) b.classList.toggle('on', (b as HTMLElement).dataset['on'] === String(sv.on));
-  saveStream(sv);
+  if (save) saveStream({ on: keptOn, name: sv.name });
 };
 
 export function initStream(params: URLSearchParams): void {
-  sv = streamFromQuery(params.get('stream'), loadStream());
-  for (const b of [...$('stream').children] as HTMLElement[]) b.addEventListener('click', () => { sv.on = b.dataset['on'] === 'true'; apply(); });
+  const kept = loadStream(); keptOn = kept.on;
+  sv = streamFromQuery(params.get('stream'), kept);
+  for (const b of [...$('stream').children] as HTMLElement[]) b.addEventListener('click', () => { keptOn = sv.on = b.dataset['on'] === 'true'; apply(); });
   const input = $('sname') as HTMLInputElement;
   input.value = sv.name;
   input.addEventListener('input', () => { sv.name = input.value.trim().slice(0, 24); apply(); });
   input.addEventListener('keydown', e => e.stopPropagation());      // typing a name must not press the ride's keys (H hides everything)
   st.stream = sv;
-  st.setStream = (on, name) => { sv.on = on; if (name !== undefined) input.value = sv.name = name.slice(0, 24); apply(); };   // for testing
-  apply();
+  st.setStream = (on, name) => { keptOn = sv.on = on; if (name !== undefined) input.value = sv.name = name.slice(0, 24); apply(); };   // for testing
+  apply(false);
 }
 
 /** With the HUD, four times a second. */

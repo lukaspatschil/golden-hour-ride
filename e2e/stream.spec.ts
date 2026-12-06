@@ -10,9 +10,19 @@ test('?stream gathers the numbers into one strip, is kept, and the menu turns it
   await expect(page.locator('#hud')).toBeHidden();
   await expect(page.locator('#minimap')).toBeHidden();
 
-  await page.goto('/?course=valley');                              // kept in this browser
+  await page.goto('/?course=valley');                              // the address is for one visit: not kept
+  await waitForFirstFrame(page);
+  await expect(page.locator('#streambar')).toBeHidden();
+  await page.keyboard.press('m');
+  await page.locator('#stream button[data-on="true"]').click();     // the switch is kept
+  await page.reload();
   await waitForFirstFrame(page);
   await expect(page.locator('#streambar')).toBeVisible();
+  await page.goto('/?course=valley&stream=off');
+  await waitForFirstFrame(page);
+  await expect(page.locator('#streambar')).toBeHidden();
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
   await page.keyboard.press('m');
   await page.locator('#sname').press('h');                           // typing the name presses no ride keys
   await expect(page.locator('body')).not.toHaveClass(/clean/);

@@ -20,8 +20,9 @@ export function streamLines(i: StreamIn): [string, string] {
   return [a, b];
 }
 
-/** ?stream turns it on, ?stream=Name also sets the name (24 characters at most). */
+/** ?stream turns it on, ?stream=Name also sets the name (24 characters at most); ?stream=off, false or 0 turns it off. */
 export function streamFromQuery(q: string | null, kept: { on: boolean; name: string }): { on: boolean; name: string } {
   if (q === null) return kept;
+  if (/^(off|false|0)$/i.test(q)) return { on: false, name: kept.name };
   return { on: true, name: q ? q.slice(0, 24) : kept.name };
 }

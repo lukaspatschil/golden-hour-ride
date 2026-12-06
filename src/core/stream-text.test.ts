@@ -32,4 +32,7 @@ describe('streamFromQuery', () => {
     expect(streamFromQuery('', kept)).toEqual({ on: true, name: 'Old' });
     expect(streamFromQuery('x'.repeat(30), kept).name).toHaveLength(24);
   });
+  it('turns off with off, false or 0', () => {
+    for (const q of ['off', 'FALSE', '0']) expect(streamFromQuery(q, { on: true, name: 'A' })).toEqual({ on: false, name: 'A' });
+  });
 });
