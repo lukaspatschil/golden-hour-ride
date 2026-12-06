@@ -75,4 +75,8 @@ test('Strava nicht erreichbar: die Fahrt ist trotzdem gespeichert', async ({ pag
   await expect(page.locator('#d-save')).toHaveText('Saved');
   expect(server.rides).toHaveLength(1);
   await expect(page.locator('#strava')).toHaveCount(0);
+  // back from Strava while the functions do not answer: the title is not held up
+  await page.goto('/?strava=callback&state=x&code=y&scope=activity:write');
+  await expect(page.locator('#t-again')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
 });

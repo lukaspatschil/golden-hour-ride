@@ -98,7 +98,8 @@ async function accessToken(env: Env, uid: string): Promise<string | null> {
 
 const configured = (env: Env) => !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET && env.STRAVA_REDIRECT_URI);
 async function guard(req: Request, fn: () => Promise<Response>): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  // the preflight gets back the headers it asks for, whatever supabase-js sends
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-headers': req.headers.get('access-control-request-headers') ?? CORS['access-control-allow-headers'] } });
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
   try { return await fn(); } catch (err) {
     if (err instanceof Fail) return json({ error: err.message }, err.status);

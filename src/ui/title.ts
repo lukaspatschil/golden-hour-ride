@@ -57,8 +57,8 @@ async function render(): Promise<void> {
   }
   setStatus(true, waiting);
   const parts: HTMLElement[] = [el('h3', 'Golden Hour Ride')];
-  const back = await finishConnect();                       // back from Strava's consent page
-  if (back) toast(back);
+  // back from Strava's consent page: never awaited, the URL is cleaned at once, so the redraw does not repeat it
+  void finishConnect().then(back => { if (back) { toast(back); void render(); } });
   const strava = stravaStatus();                            // not awaited: Strava never holds up the title
 
   const lines = formatRides(rows);

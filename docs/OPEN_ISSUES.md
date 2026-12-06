@@ -77,6 +77,10 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M9 summary:** "Upload to Strava" shows only once the ride reads "Saved" (a buffered ride is not on the server yet); its TCX is the saved segment, not the whole page's track.
 - **M9 sport type:** set with `PUT /activities/{id} { sport_type: 'VirtualRide' }` after processing; if that call fails the ride stays a "Ride". A duplicate is taken as done without changing its type.
 - **M9 deno tests:** run against the real local database and a fake Strava (not a mocked `fetch`), called as handlers; the edge runtime stays off locally. Function calls get a 45 s client timeout (others 10 s).
+- **M9 rate limits:** the spec names none beyond polling every 2 s for 30 s; a 429 is passed on, nothing retries.
+- **M9 unchecked against real Strava:** the fake's shapes (upload answer, "duplicate of activity N", `PUT sport_type`) follow Strava's docs from memory; the functions never ran in the edge runtime behind Kong. Check on the first real upload.
+- **M9 state replay:** a `state` is not single-use; within 15 min only the same signed-in rider can use it again, with a fresh code.
+- **M9 segment TCX:** a segment saved after "Keep riding" has the lap's distance of the segment but trackpoint `DistanceMeters` counted from the page's start.
 - **M9 title screen:** each ride has ".tcx" and, once connected, "Upload to Strava" or the tick (a link to the activity); the ride log has a ✓ column. M7's deferred per-ride download and tick are done.
 
 ## Problems
