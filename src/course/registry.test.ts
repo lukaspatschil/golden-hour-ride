@@ -12,5 +12,8 @@ describe('registry', () => {
   it('puts the lane on the course side', () => {
     expect(laneOf(COURSES[0]!)).toBe(-1.75);
     expect(laneOf({ ...COURSES[0]!, side: 'right' })).toBe(1.75);
+    expect(laneOf(courseById('coast'))).toBe(0);
+    expect(courseById('coast').scenery).toContain('coast');
+    expect(COURSES[1]!.id).toBe('coast');          // just under the Alps, as in the course menu
   });
 });

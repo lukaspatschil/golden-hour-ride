@@ -23,6 +23,7 @@ import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/ch
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
 import * as seasons from './scene/seasons';
+import * as coastScene from './scene/coast';
 import { startYear, startKey, newYear, stepYear, resetYear, movedYear, dials, weatherFor } from './core/seasons';
 import * as buildings from './scene/buildings';
 import * as clouds from './scene/clouds';
@@ -58,7 +59,7 @@ import { initTrainer, cadence } from './devices/trainer';
 import { initHeartRate, heartRate } from './devices/heart-rate';
 import { initController } from './devices/controller';
 import { initVoice } from './voice/voice';
-import { initAudio, update as updateAudio } from './audio/wind';
+import { initAudio, update as updateAudio, thunder } from './audio/wind';
 import { placeChristmasSound } from './audio/christmas';
 import { placeWorldSound } from './audio/world';
 import { initSound } from './ui/sound';
@@ -75,6 +76,8 @@ const XMAS = params.get('theme') === 'christmas' && ENTRY.scenery.includes('chal
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 // the Four Seasons: ?season=spring|summer|autumn|winter or 0–4 is where in the year the ride begins (autumn if none)
 const Y0 = ENTRY.scenery.includes('seasons') ? startYear(params.get('season')) : null;
+// the Atlantic Coast: the headland in a storm at dusk; ?calm keeps the lightning away unless asked (for tests)
+const COAST = ENTRY.scenery.includes('coast');
 
 /* ---------- the scene, built in this order: every part draws from one seeded random sequence ---------- */
 initLoading(params);
@@ -88,7 +91,7 @@ if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
 initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0));
 const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
-const ground = terrain.build(scene, road, real, S, img, XMAS, open);
+const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST);
 const tarmac = roads.build(scene, road, img, XMAS);
 const verge = grass.build(scene, road, ground, XMAS);
 const built: Record<string, unknown> = {};       // build counts, for checking
@@ -100,19 +103,20 @@ const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
 const snow = XMAS ? buildSnowman(scene, road, ground, chalets) : null;
 if (snow?.at) built['snowman'] = snow.at;
-const trees = pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
-const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees);
+const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
+const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
 if (real) buildings.build(scene, road, ground, real);
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
-const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane });
+const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane, coast: COAST });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
+if (COAST) setWeather('storm', true);
 const bars = cockpit.build(scene);
-const post = lens.build(gl, scene, camera, S.hazeLum);
+const post = lens.build(gl, scene, camera, S.hazeLum, COAST);
 const santa = XMAS ? buildSanta(scene, camera, wx, d => st.santaBells?.(d)) : null;     // last: it draws from the seeded sequence
 
 /* ---------- the ride state, input and UI ---------- */
@@ -143,7 +147,7 @@ initHeartRate();
 initController(setWeather);
 initRideLog(ENTRY);
 initVoice(setWeather, XMAS);
-initAudio(XMAS);
+initAudio(XMAS, COAST);
 placeChristmasSound(chalets, camera);
 placeWorldSound(camera, road, LEN, COURSE, XMAS, built, lane ? () => st.year ?? 0 : null);
 initSound();
@@ -166,13 +170,17 @@ const marker: lapPost.Marker = XMAS ? 'lantern' : COURSE === 'leckhampton' ? 'mi
 const lapPose = { p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3() };
 const gaze = initLook();
 if (!scenery) initLaps({ course: COURSE, len: LEN, start: course.file.start, slope: s => road.at(s, lapPose).t.y,
-  post: lapPost.build(scene, road, ground.meshH, course.file.start, st.lane < 0 ? 1 : -1, marker), hoodX: () => bars.hoodX(1, camera) });
+  post: lapPost.build(scene, road, ground.meshH, course.file.start, st.lane <= 0 ? 1 : -1, marker), hoodX: () => bars.hoodX(1, camera) });
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }
 
 /* ---------- the frame loop ---------- */
 const clock = new THREE.Clock(), view = cockpit.createView(camera, road, bars.body, gaze), pose = view.pose;
+// last of the scene: it draws from the seeded sequence
+const shore = COAST ? coastScene.build({ renderer: gl, scene, camera, road, ground, roadMat: tarmac.mat, sky: S, dome: sky2.dome, storm: sky2.storm, lensU: post.lensU,
+  pose, calm: params.has('calm'), thunder }) : null;
+if (shore) { built['coast'] = shore.built; st.flash = shore.flash; }
 // the star: over the road ahead where the ride begins (after the title screen, or at a joined rider), then fixed in the sky
 const star = XMAS ? buildStar(scene, camera, wx, pose.t, () => $('title').hidden === true) : null;
 st.santa = d => santa ? santa.go(U.time.value, d) : 'Christmas ride only';
@@ -225,6 +233,7 @@ function frame(dt: number) {
   updateAudio(dt, wx.rain);
   updateHud(dt, bars.drawHeadUnit, list, () => bars.hoodX(-1, camera), !!(gaze.yaw || gaze.pitch));
   updateMinimap(list);
+  shore?.step();
   post.composer.render();
 }
 

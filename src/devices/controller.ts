@@ -26,7 +26,7 @@ export function initController(setWeather: (name: string) => void): void {
   btn.hidden = !new URLSearchParams(location.search).has('controller');   // off the top bar unless the address ends ?controller
   const weather = (step: number) => {
     const all = [...document.querySelectorAll<HTMLElement>('#wx button')], i = all.findIndex(b => b.classList.contains('on'));
-    if (!all.length) return 'The weather follows the year';                 // the Four Seasons has no weather buttons
+    if (!all.length) return 'The course sets the weather';                 // the Four Seasons and the coast have no weather buttons
     const next = all[(Math.max(0, i) + step + all.length) % all.length]!; setWeather(next.dataset['w'] ?? ''); return next.textContent ?? '';
   };
   const shift = (up: boolean) => {                                   // on a smart trainer a shift changes gear; without one, the power

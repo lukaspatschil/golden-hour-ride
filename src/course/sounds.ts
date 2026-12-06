@@ -3,8 +3,8 @@
 
 /** A loop by the road: how far round (0–1), which side (+1 right, -1 left), metres off the road, how far it carries, how loud. */
 export interface SoundSpot { name: string; f: number; side: 1 | -1; off: number; range: number; gain: number }
-/** bed: a sound under everything, and its gain. flocks: sheep at the three biggest flocks (a real course with sheep). */
-export interface CourseSounds { bed: [string, number] | null; at: SoundSpot[]; flocks: boolean }
+/** bed: a sound under everything, and its gain. flocks: sheep at the three biggest flocks (a real course with sheep). dry: the bed is not quieted by rain. */
+export interface CourseSounds { bed: [string, number] | null; at: SoundSpot[]; flocks: boolean; dry?: boolean }
 
 export const SOUNDS: Record<string, CourseSounds> = {
   valley: { bed: ['birds', 0.5], flocks: false, at: [
@@ -12,6 +12,7 @@ export const SOUNDS: Record<string, CourseSounds> = {
     { name: 'cowbells', f: 0.45, side: -1, off: 70, range: 300, gain: 0.75 },
     { name: 'pines', f: 0.62, side: 1, off: 14, range: 150, gain: 0.35 },
     { name: 'church', f: 0.85, side: -1, off: 320, range: 620, gain: 1 }] },
+  coast: { bed: ['sea', 1], flocks: false, at: [], dry: true },        // surf on rocks heard from the clifftop, through the storm
   leckhampton: { bed: ['skylark', 0.15], flocks: true, at: [{ name: 'church', f: 0.04, side: -1, off: 320, range: 620, gain: 1 }] },
 };
 export const SHEEP = { name: 'sheep', range: 190, gain: 0.5 };

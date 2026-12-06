@@ -16,6 +16,7 @@ type Road = { at: (s: number, out: { p: { x: number; y: number; z: number }; t: 
 
 const FILES = parseFiles(files), MUSIC_X = 6;
 export const snd: SoundPrefs = loadSound();
+let dryBed = false;
 let ac: AudioContext | null = null, cam: Cam | null = null, spots: Placed[] = [], bed: [string, number] | null = null, music = '';
 let emit: { bus: GainNode; list: Emit[]; bed: Emit | null; year: Emit[] } | null = null;
 let year: (() => number) | null = null, yearSpots: Placed[] = [];    // the Four Seasons: where in the year, and its listed loops (gain = season index)
@@ -35,7 +36,7 @@ export function placeWorldSound(camera: Cam, road: Road, len: number, courseId: 
   spots = placeSounds(c, len, s => road.at(s, pose) as typeof pose);
   if (c?.flocks) for (const [x, z] of biggestFlocks((built['spots'] ?? []) as [number, number, number][], Number(built['fields'] ?? 0))) spots.push({ ...SHEEP, x, z });
   spots = spots.filter(s => FILES.has(s.name));
-  bed = c?.bed && FILES.has(c.bed[0]) ? c.bed : null;
+  bed = c?.bed && FILES.has(c.bed[0]) ? c.bed : null; dryBed = !!c?.dry;
 }
 
 function startWorld() {
@@ -67,7 +68,7 @@ export function stepSound(a: AudioContext, rain: number): void {
       s.g.gain.setTargetAtTime(near * s.gain, t, 0.3);
       if (near > 0) s.pan.pan.setTargetAtTime(panFor(dx, dz, m[0]!, m[2]!), t, 0.3);
     }
-    emit.bed?.g.gain.setTargetAtTime(emit.bed.gain * (1 - 0.85 * rain), t, 0.8);      // the birds go quiet in the rain
+    emit.bed?.g.gain.setTargetAtTime(emit.bed.gain * (dryBed ? 1 : 1 - 0.85 * rain), t, 0.8);      // the birds go quiet in the rain
     if (year && emit.year.length) { const g = seasonGains(year(), rain); for (const e of emit.year) e.g.gain.setTargetAtTime(g[e.gain]!, t, 1.5); }   // each season crosses into the next
   }
   if (snd.music && !mus.bus && hasMusic()) startMusic();

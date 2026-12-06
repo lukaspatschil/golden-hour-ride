@@ -59,7 +59,7 @@
   const act = {
     'gear+': () => ride().say('gear up'), 'gear-': () => ride().say('gear down'), stop: () => (ride().say(ride().stopped ? 'carry on' : 'stop'), ride().stopped ? 'Stopped' : 'Riding'),
     pacer: () => { ride().setPacer(!ride().pacer.on); return ride().pacer.on ? 'Pacer on · ' + ride().pacer.watts + ' W' : 'Pacer off'; },
-    weather: () => { const all = [...document.querySelectorAll('#wx button')], i = all.findIndex(b => b.classList.contains('on')); const n = all[(i + 1) % all.length]; if (!n) return 'The weather follows the year'; n.click(); return 'Weather: ' + n.textContent; },
+    weather: () => { const all = [...document.querySelectorAll('#wx button')], i = all.findIndex(b => b.classList.contains('on')); const n = all[(i + 1) % all.length]; if (!n) return 'The course sets the weather'; n.click(); return 'Weather: ' + n.textContent; },
     'pacer+': () => { $('pmore').click(); return 'Pacer ' + ride().pacer.watts + ' W'; }, 'pacer-': () => { $('pless').click(); return 'Pacer ' + ride().pacer.watts + ' W'; },
     'pacer:on': () => { if (!ride().pacer.on) ride().setPacer(true); return 'Pacer on · ' + ride().pacer.watts + ' W'; }, 'pacer:off': () => { ride().setPacer(false); return 'Pacer off'; },
     'pacer:wait': () => { document.querySelector('#pwait [data-wait="1"]').click(); return 'Pacer waits for you'; }, 'pacer:strict': () => { document.querySelector('#pwait [data-wait="0"]').click(); return 'Pacer is strict'; },

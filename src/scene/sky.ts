@@ -54,6 +54,6 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, xmas: b
   const hemi = new THREE.HemisphereLight(xmas ? 0xa6b4ea : 0xa9b8ee, xmas ? 0x9aa2b6 : 0x6b563a, 2.2);
   scene.add(hemi);
   const hazeLum = (hazeCol.r + hazeCol.g + hazeCol.b) / 3;
-  return { sky, envScene, pmrem, env, sunDir, sunFlat, hazeCol, hazeLum, fog, sun, hemi };
+  return { sky, envScene, pmrem, env, sunDir, sunFlat, sunAz: SUN_AZ, hazeCol, hazeLum, fog, sun, hemi };
 }
 export type SkyParts = ReturnType<typeof build>;

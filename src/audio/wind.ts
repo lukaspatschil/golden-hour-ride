@@ -5,7 +5,7 @@ import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells, s
 
 export interface Voice { f: BiquadFilterNode; g: GainNode }
 export interface Audio { ac: AudioContext; buf: AudioBuffer; amb: GainNode; wind: Voice; tyre: Voice; rain: Voice }
-let audio: Audio | null = null, xmas = false;
+let audio: Audio | null = null, xmas = false, coast = false;
 
 function startAudio() {
   if (audio) return;
@@ -23,8 +23,8 @@ function startAudio() {
   if (xmas) startChristmas(audio);
 }
 
-export function initAudio(christmas: boolean): void {
-  xmas = christmas;
+export function initAudio(christmas: boolean, atlantic = false): void {
+  xmas = christmas; coast = atlantic;
   const playing = () => !!audio && !!christmasState();
   st.sleigh = () => playing() ? sleighBy() : 'No sound yet'; st.church = () => playing() ? churchBells() : 'No sound yet';
   st.santaBells = d => playing() && snd.world ? santaBells(d) : null;
@@ -39,10 +39,19 @@ export function update(dt: number, rain: number): void {
   audio.amb.gain.setTargetAtTime(snd.world ? Math.min(1.67, snd.wv / 0.6) : 0, t, 0.15);   // the slider's usual place (60) leaves these as they were
   audio.wind.g.gain.setTargetAtTime(Math.min(0.5, st.v * st.v / 400 * 0.35), t, 0.2);
   audio.wind.f.frequency.setTargetAtTime(300 + st.v * 40, t, 0.2);
-  audio.tyre.g.gain.setTargetAtTime(Math.min(0.175, st.v / 15 * 0.125) * (xmas ? 0.8 : 1), t, 0.2);   // on snow the hiss is mostly crunch
-  audio.rain.g.gain.setTargetAtTime(rain * 0.1, t, 0.4);
+  audio.tyre.g.gain.setTargetAtTime(Math.min(0.175, st.v / 15 * 0.125) * (xmas ? 0.8 : coast ? 0.4 : 1), t, 0.2);   // on snow the hiss is mostly crunch; on the coast the sea comes through
+  audio.rain.g.gain.setTargetAtTime(rain * (coast ? 0.012 : 0.1), t, 0.4);      // the coast's fine rain is nearly silent
   if (christmasState()) stepChristmas(Math.min(dt, 0.1));
   stepSound(audio.ac, rain);
+}
+
+/** Thunder after lightning on the coast (upstream 4ca39d8 L3358–3360): low noise that rolls away over eight seconds. */
+export function thunder(delay: number, loud: number): void {
+  if (!audio || audio.ac.state !== 'running') return;
+  const ac = audio.ac, t = ac.currentTime + delay, s = ac.createBufferSource(); s.buffer = audio.buf; s.loop = true;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(240, t); f.frequency.exponentialRampToValueAtTime(50, t + 6);
+  const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + 0.1); g.gain.exponentialRampToValueAtTime(loud * 0.35, t + 1.5); g.gain.exponentialRampToValueAtTime(0.001, t + 8);
+  s.connect(f).connect(g).connect(audio.amb); s.start(t, Math.random()); s.stop(t + 8.5);
 }
 
 /** A soft bell as you cross the lap line (silent until a click or key has started the sound). */

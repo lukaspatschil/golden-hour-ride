@@ -3,13 +3,15 @@ import { fbm, ridged, smooth, imgTex, U, type Images } from './util';
 import { demH, type RealCourse } from './real-course';
 import type { Road } from './road';
 import type { OpenCountry } from './seasons';
+import { headlandH } from './coast';
 
 /** The ground: survey heights on a real course, noise hills and mountains around the valley, eased into the road. */
-export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean, open: OpenCountry | null = null) {
+export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean, open: OpenCountry | null = null, coast = false) {
   const { sunDir, sunFlat } = sun;
   function baseH(x: number, z: number) {
     if (real) return demH(real, x, z);
     if (open) return open.base(x, z);
+    if (coast) return headlandH(x, z);
     const r = Math.hypot(x, z) || 1;
     let h = 40 + (fbm(x / 300 + 5, z / 300 + 9) - 0.5) * 110 + (fbm(x / 60, z / 60, 4) - 0.5) * 14;
     const gap = smooth(0.55, 0.95, (x * sunFlat.x + z * sunFlat.z) / r);   // valley opens toward the sun
@@ -21,12 +23,13 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   function terrainH(x: number, z: number) {
     const b = baseH(x, z), n = road.nearRoad(x, z);
     if (!n) return open ? open.shape(x, z, b, 99) : b;
-    const k = real ? smooth(6, 34, n.d) : smooth(9, 62, n.d);     // a real hillside keeps its shape closer to the road
+    const k = real ? smooth(6, 34, n.d) : coast ? smooth(6.5, 30, n.d) : smooth(9, 62, n.d);     // a real hillside keeps its shape closer to the road
     const h = (n.y - 0.6) * (1 - k) + b * k;
     return open ? open.shape(x, z, h, n.d) : h;
   }
   // the grid: north-west corner, spacing and points across (x) and down (z); the valley's is 3.2 km square round 0
-  const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : 8, NX = real ? real.nx : 401, NZ = real ? real.nz : 401;
+  // the headland's is finer (560 cells, upstream), so the cliffs keep their edge
+  const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : coast ? 3200 / 560 : 8, NX = real ? real.nx : coast ? 561 : 401, NZ = real ? real.nz : coast ? 561 : 401;
   const X1 = X0 + (NX - 1) * TC, Z1 = Z0 + (NZ - 1) * TC, NV = NX * NZ;
   const H = new Float32Array(NV);
   const tPos = new Float32Array(NV * 3), tUv = new Float32Array(NV * 2), tCol = new Float32Array(NV * 3);
@@ -56,10 +59,13 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
+    const gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
-      const rk = smooth(0.86, 0.66, ny), sn = xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
-      col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))).lerp(white, rk);   // tint the grass, leave rock alone
+      const rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny), sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
+      col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)));
+      if (coast) col.lerp(gorse, smooth(0.6, 0.72, fbm(x / 16 + 3, z / 16 + 8, 3)) * 0.75).lerp(heath, smooth(0.58, 0.7, fbm(x / 38 + 21, z / 38 + 4, 3)) * 0.6);   // gorse in yellow drifts, heather in dusty purple
+      col.lerp(white, rk);   // tint the grass, leave rock alone
       if (xmas) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
       tCol.set([col.r, col.g, col.b], k * 3); tMix.set([rk, sn], k * 2);
     }
@@ -72,7 +78,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       const around = h(iz * NX + Math.max(ix - 1, 0)) + h(iz * NX + Math.min(ix + 1, NX - 1)) + h(Math.max(iz - 1, 0) * NX + ix) + h(Math.min(iz + 1, NZ - 1) * NX + ix);
       const cav = Math.min(1.2, Math.max(0.6, 1 - (around - 4 * hk) * 0.06));
       tCol[k * 3]! *= cav; tCol[k * 3 + 1]! *= cav; tCol[k * 3 + 2]! *= cav;
-      let lit = 1, far = smooth(450, 650, Math.hypot(x, z));
+      let lit = 1, far = coast ? 0 : smooth(450, 650, Math.hypot(x, z));      // the coast's storm has no sun to cast them
       if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach
       if (far > 0) for (let t = 20; t < 1400; t += 22 + t * 0.06) {   // walk toward the sun, longer strides further out; does a ridge get in the way?
         const px = x + sunDir.x * t, pz = z + sunDir.z * t;
@@ -88,20 +94,40 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: imgTex(img.grass, true), normalMap: imgTex(img.grassN), roughness: 1 });
   mat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
     s.uniforms['uRock'] = { value: rockMap }; s.uniforms['uSunAmt'] = U.sunAmt;
-    s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade;');
-    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    const tp = coast ? ' varying vec3 vTP, vTN;' : '';        // the coast's cliffs are sampled from three sides
+    s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade;' + tp + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade;' + (coast ? ' vTP = position; vTN = normal;' : ''));
+    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade;' + tp + '\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
     gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.05, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
     float l2 = dot(r2, vec3(0.333)), l3 = dot(r3, vec3(0.333));
     vec3 rc = mix(r1, r2, 0.4) * (0.35 + l2 * 1.2 + l3 * 1.6);                          // light and dark bands across whole rock faces
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9);                     // ragged edges where grass gives way to rock
-    float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);
+    float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);${coast ? CLIFF : ''}
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);`);
   };
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, mat };
+  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, mat, mesh };
 }
 export type Terrain = ReturnType<typeof build>;
+
+// The coast's cliffs (upstream 4ca39d8 L939–956, MIT): rock sampled from three sides so it never stretches, in beds, with
+// dark joints, warm grey-brown slate, lichen higher up, dark and wet where the sea reaches, and pale sand in the coves.
+const CLIFF = `
+    {
+      vec3 tn = normalize(vTN), bw = pow(abs(tn), vec3(5.)); bw /= bw.x + bw.y + bw.z;
+      #define TRI(sc) (texture2D(uRock, vTP.zy * sc).rgb * bw.x + texture2D(uRock, vTP.xz * sc).rgb * bw.y + texture2D(uRock, vTP.xy * sc).rgb * bw.z)
+      vec3 t1 = TRI(0.085), t2 = TRI(0.0125), t3 = TRI(0.0027);
+      float m2 = dot(t2, vec3(0.333)), m3 = dot(t3, vec3(0.333));
+      rc = mix(t1, t2, 0.4) * (0.4 + m2 * 1.1 + m3 * 1.5);
+      rc *= 0.88 + 0.2 * smoothstep(-0.5, 0.5, sin(vTP.y * 0.11 + m3 * 7. + m2 * 3.));
+      rc *= mix(0.5, 1.08, smoothstep(0.16, 0.36, dot(t1, vec3(0.333)) * 0.5 + m2 * 0.5));
+      rc = mix(rc, vec3(dot(rc, vec3(0.333))) * vec3(0.95, 0.95, 1.0), 0.65);
+      snowAmt = 0.; rockAmt = max(smoothstep(0.3, 0.7, vMix.x + (m2 - 0.3) * 0.9), smoothstep(0.7, 0.52, tn.y + (m2 - 0.33) * 0.4));
+      rc = mix(rc * vec3(1.12, 1.0, 0.86), rc, 0.35) * 0.82;
+      rc = mix(rc, rc * vec3(0.5, 0.52, 0.4), smoothstep(0.55, 0.75, m3 + m2 * 0.5) * smoothstep(9., 30., vTP.y));
+      rc *= mix(0.42, 1., smoothstep(0.5, 7., vTP.y + m2 * 4.));
+      rc = mix(rc, vec3(0.78, 0.69, 0.5) * (0.85 + 0.3 * m2), smoothstep(5.2, 2.2, vTP.y) * smoothstep(0.55, 0.85, tn.y));
+    }`;

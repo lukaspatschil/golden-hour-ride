@@ -11,25 +11,30 @@ export interface Weather {
   cloud: number; cLit: number[]; cDark: number[]; mote: number; rays: number; rain: number; rough: number; tint: number;
   ground: number; paint: number; expo: number; snow: number;
 }
-export type WeatherName = 'golden' | 'overcast' | 'rain' | 'mist' | 'snow' | SeasonWeather;
+export type WeatherName = 'golden' | 'overcast' | 'rain' | 'mist' | 'snow' | 'storm' | SeasonWeather;
 const clone = (w: Weather): Weather => JSON.parse(JSON.stringify(w)) as Weather;
 
 interface Parts {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; sky: SkyParts;
   terrainMat: THREE.MeshStandardMaterial; roadMat: THREE.MeshStandardMaterial; scenery: boolean;
   /** the Four Seasons: only the year's weathers, which have no buttons */ seasons: boolean;
+  /** the Atlantic Coast: only its storm at dusk, with no buttons */ coast: boolean;
 }
 
 /** The overcast lid, rain and snow, the five weathers, and the slow change from one to the next. */
-export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery, seasons }: Parts) {
+export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery, seasons, coast }: Parts) {
   const { hazeCol, hazeLum } = S;
   // An overcast lid: a dome that greys out the clear sky by a chosen amount.
   const domeU = { uH: { value: new V3() }, uZ: { value: new V3() }, uA: { value: 0 }, uPaint: { value: 0 }, uGain: { value: hazeLum * 1.5 }, uTime: U.time };
+  // the coast's storm sky (upstream 4ca39d8 L2511, L2699–2701): the last light where the sun went into the sea, a moon on the dark side, Orion in the east
+  const storm = { uSunD: { value: new V3(S.sunFlat.x, 0.015, S.sunFlat.z).normalize() }, uG: { value: new V3(4.2, 1.5, 0.45).multiplyScalar(hazeLum) }, uFlash: { value: 0 }, uStars: { value: 1 },
+    uMoonD: { value: new V3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 15), THREE.MathUtils.degToRad(S.sunAz + 128)) },
+    uOri: { value: new V3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 11.5), THREE.MathUtils.degToRad(S.sunAz + 172)) } };
   const dome = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false,
-    uniforms: domeU,
+    uniforms: coast ? { ...domeU, ...storm } : domeU,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `uniform vec3 uH, uZ; uniform float uA, uPaint, uGain, uTime; varying vec3 vDir;
+    fragmentShader: `uniform vec3 uH, uZ; uniform float uA, uPaint, uGain, uTime; varying vec3 vDir;${coast ? '\n    uniform vec3 uSunD, uG, uMoonD, uOri; uniform float uFlash, uStars;' : ''}
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -55,7 +60,7 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
       return col;
     }
     void main(){
-      vec3 col = mix(uH, uZ, smoothstep(0.2, 0.9, vDir.y));
+      vec3 col = mix(uH, uZ, smoothstep(0.2, 0.9, vDir.y));${coast ? STORM_SKY : ''}
       if (uPaint > 0.01) col = mix(col, starry(normalize(vDir)) * uGain, uPaint);
       gl_FragColor = vec4(col, uA);
     }`,
@@ -73,11 +78,11 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
       transparent: true, depthWrite: false, uniforms: rainU,
       vertexShader: `uniform float uTime; uniform vec3 uVel; attribute float aEnd; varying float vA;
       void main(){
-        vec3 fall = vec3(1.5, -13., 0.8);
+        vec3 fall = ${coast ? 'vec3(4.5, -15., 2.2)' : 'vec3(1.5, -13., 0.8)'};${coast ? '            // a storm drives it in at a slant' : ''}
         vec3 p = mod(position + fall * uTime - cameraPosition, 30.) - 15. + cameraPosition;
-        p += (fall - uVel) * 0.03 * aEnd;
+        p += (fall - uVel) * ${coast ? '0.013' : '0.03'} * aEnd;
         vec4 mv = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
-        vA = smoothstep(15., 9., -mv.z) * (1. - aEnd * 0.6);
+        vA = smoothstep(15., 9., -mv.z) * (1. - aEnd * 0.6)${coast ? ' * 0.19 * smoothstep(3., 9., -mv.z)' : ''};${coast ? '      // fine rain: short faint streaks, none right in front of the lens' : ''}
       }`,
       fragmentShader: 'uniform vec3 uCol; uniform float uRain; varying float vA; void main(){ gl_FragColor = vec4(uCol, vA * 0.3 * uRain); }',
     }));
@@ -135,11 +140,14 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
       domeZ: grey(0.5, 0.55, 0.68), cloud: 0.9, mote: 0, rays: 0.5, rough: 0.6, tint: 0.75, expo: 0.36, snow: 1 },
     winter: { ...G, sun: 8, sunCol: [1, 0.78, 0.6], hemi: 3.0, fog: 0.0009, mote: 0.5 },
   };
-  const ALL: Record<WeatherName, Weather> = { ...WEATHER, ...YEAR };
+  // the coast at dusk with a storm coming in (upstream 4ca39d8 L2649): no sun, a lid of dark cloud, one band of last light along the sea
+  const STORM: Weather = { ...WEATHER.rain, sun: 0, hemi: 0.62, fog: 0.00075, fogCol: grey(0.1, 0.115, 0.17), dome: 1, domeH: grey(0.15, 0.155, 0.21), domeZ: grey(0.035, 0.04, 0.065),
+    cloud: 1, cLit: grey(0.5, 0.36, 0.34), cDark: grey(0.07, 0.08, 0.12), mote: 0, rays: 0, rain: 1, rough: 0.16, tint: 0.5, ground: 0.6, paint: 0, expo: 0.56 };
+  const ALL: Record<WeatherName, Weather> = { ...WEATHER, ...YEAR, storm: STORM };
   const wx = clone(WEATHER.golden);
   let target = WEATHER.golden, now = 'golden';
   // on the lane only the year's weathers, so voice, keys and the phone cannot fight the season; elsewhere only this season's buttons
-  const allowed = (n: string): n is WeatherName => seasons ? Object.keys(YEAR).includes(n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
+  const allowed = (n: string): n is WeatherName => coast ? n === 'storm' : seasons ? Object.keys(YEAR).includes(n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
 
   /** Change the weather, at once or over a moment. Only the weathers this season offers (its buttons) are taken. */
   function setWeather(name: string, instant?: boolean) {
@@ -179,6 +187,43 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
     roadMat.roughness = wx.rough; roadMat.color.setScalar(wx.tint);     // wet tarmac: darker and glossier
     renderer.toneMappingExposure = wx.expo;
   }
-  return { wx, setWeather, stepWeather, rainVel: rainU.uVel.value, now: () => now };
+  return { wx, setWeather, stepWeather, rainVel: rainU.uVel.value, now: () => now, dome, storm };
 }
 export type WeatherParts = ReturnType<typeof build>;
+
+// The storm branch of the dome (upstream 4ca39d8 L2541–2573, MIT): three decks of cloud each on its own wind, the last light
+// under the cloud, rain shafts out at sea, the moon, stars and Orion in the gaps, and the lightning's glow in the cloud.
+const STORM_SKY = `
+      vec3 dn = normalize(vDir); float sg = max(dot(dn, uSunD), 0.);
+      {
+        float up = max(dn.y, 0.); vec2 q0 = dn.xz / (up + 0.2) * 1.5, q = q0 + uTime * vec2(0.009, 0.005), q2 = q0 * 2.3 + 9. + uTime * vec2(0.05, -0.014);
+        float cl = fbm(q), tear = smoothstep(0.52, 0.8, fbm(q2));
+        col = mix(uH, uZ, smoothstep(0.0, 0.42, up)) * (0.5 + 1.0 * cl) + uH * tear * 0.5 * smoothstep(0.05, 0.5, up);
+        float scud = smoothstep(0.52, 0.74, fbm(q0 * 1.25 + 31. + uTime * vec2(-0.085, 0.05))) * smoothstep(0.02, 0.2, up);
+        col *= 1. - 0.4 * scud;
+        col += uG * exp(-up * 15.) * (0.07 + 1.5 * pow(sg, 7.)) * (0.55 + 0.8 * cl) + uG * 0.12 * pow(sg, 3.) * tear * exp(-up * 3.5);
+        { vec2 ts = normalize(uSunD.xz); float under = clamp((cl - fbm(q + ts * 0.22)) * 4.2, 0., 1.), under2 = clamp((fbm(q2) - fbm(q2 + ts * 0.3)) * 3., 0., 1.);
+          col += uG * (under * 0.3 + under2 * 0.13) * exp(-up * 3.4) * (0.05 + 1.2 * pow(sg, 4.)) * smoothstep(0.0, 0.07, up); }
+        { vec2 cz = normalize(dn.xz), lean = cz + vec2(-cz.y, cz.x) * (up * 1.1 + (n(cz * 9. + up * 14.) - 0.5) * 0.035);
+          float cells = n(lean * 4.3 + 3.7), shaft = smoothstep(0.56, 0.74, cells) + 0.7 * smoothstep(0.6, 0.76, n(lean * 9.5 + 11.));
+          float strands = 0.3 + 0.7 * smoothstep(0.25, 0.75, fbm(lean * 34. + uTime * 0.005));
+          float body = smoothstep(0.2, 0.05, up + (cl - 0.5) * 0.08) * smoothstep(-0.012, 0.012, dn.y);
+          float veil = clamp(shaft, 0., 1.) * body;
+          vec3 rainCol = uZ * 1.9 + uH * 0.25 + uG * 0.05 * pow(sg, 3.) * strands;
+          col = mix(col, rainCol, veil * (0.38 + 0.42 * strands)); }
+        { float md = distance(dn, uMoonD), veil = smoothstep(0.3, 0.72, cl + tear * -0.25);
+          vec2 mq = (dn.xz - uMoonD.xz) * 46.; float face = 0.78 + 0.3 * fbm(mq * 1.3 + 2.) - 0.22 * smoothstep(0.55, 0.75, fbm(mq * 0.7 + 7.));
+          col += vec3(0.96, 0.94, 0.86) * uGain * 7.5 * face * smoothstep(0.0215, 0.0195, md) * (1. - 0.82 * veil);
+          col += vec3(0.55, 0.62, 0.8) * uGain * (exp(-md * 26.) * 0.9 * (1. - 0.5 * veil) + exp(-md * 6.) * 0.2 * (0.4 + 0.9 * cl)); }
+        { float cover = max(max(smoothstep(0.6, 0.76, cl), smoothstep(0.45, 1., tear)), smoothstep(0.25, 1., scud));
+          float clear = (1. - cover) * smoothstep(0.03, 0.14, up) * (1. - uFlash) * uStars;
+          vec3 sg3 = floor(dn * 230.), sf = fract(dn * 230.) - 0.5; float sh = h(sg3.xy + sg3.z * 17.3);
+          col += vec3(0.85, 0.9, 1.) * uGain * step(0.9935, sh) * smoothstep(0.3, 0., length(sf)) * (0.35 + 1.6 * h(sg3.xy * 1.7 + sg3.z)) * (0.95 + 0.05 * sin(uTime * (0.6 + sh * 1.2) + sh * 90.)) * clear;
+          vec3 orr = normalize(cross(uOri, vec3(0., 1., 0.))), oru = cross(orr, uOri);
+          const vec4 OR[9] = vec4[9](vec4(-4.7, 8.6, 1.5, 1.), vec4(2.8, 7.5, 0.8, 0.), vec4(-1.15, -0.74, 0.85, 0.), vec4(0., 0., 0.9, 0.), vec4(1.05, 0.9, 0.75, 0.), vec4(-2.9, -8.5, 0.7, 0.), vec4(5.4, -7.0, 1.7, 2.), vec4(0.2, -4.2, 0.4, 0.), vec4(0.2, 11.1, 0.35, 0.));
+          for (int i = 0; i < 9; i++) { vec2 o = OR[i].xy * 0.0135; o = vec2(o.x * 0.74 + o.y * 0.67, o.y * 0.74 - o.x * 0.67);
+            float d = distance(dn, normalize(uOri + orr * o.x + oru * o.y));
+            vec3 tint = OR[i].w > 1.5 ? vec3(0.8, 0.88, 1.) : OR[i].w > 0.5 ? vec3(1., 0.72, 0.5) : vec3(0.92, 0.95, 1.);
+            col += tint * uGain * OR[i].z * (smoothstep(0.0024, 0.0006, d) * 4.6 + exp(-d * 420.) * 0.3) * clear * (0.97 + 0.03 * sin(uTime * 0.9 + float(i) * 2.3)); } }
+        col += vec3(0.6, 0.66, 0.95) * uGain * uFlash * (0.15 + 1.6 * cl * cl) * smoothstep(-0.05, 0.3, dn.y);
+      }`;

@@ -14,6 +14,7 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
   const go = (place: string | undefined, season: string | undefined) => {      // never bare /, which is the title screen
     location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
   };
+  if (courseById(PLACE).scenery.includes('coast')) { $('wx').replaceChildren(); $('wx').parentElement!.hidden = true; }   // the coast has only its storm
   if (began) {
     $('season').replaceChildren(...SEASON_KEYS.map(k => { const b = document.createElement('button'); b.dataset['s'] = k; b.textContent = k[0]!.toUpperCase() + k.slice(1); return b; }));
     $('wx').replaceChildren(); $('wx').parentElement!.hidden = true;

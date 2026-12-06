@@ -4,7 +4,7 @@ import { lumaStdDev } from './fixtures/pixels';
 import type { Page } from '@playwright/test';
 
 // Every course and look.
-const URLS = ['/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?course=seasons', '/?theme=christmas', '/?scenery'];
+const URLS = ['/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?course=seasons', '/?course=coast&calm', '/?theme=christmas', '/?scenery'];
 
 async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await page.goto(url);
@@ -66,7 +66,7 @@ test('first frame', async ({ page }) => {
 });
 
 // The heaviest courses must start within the budget too: M1's first frame (on /) plus 500 ms.
-for (const course of ['wienerwald', 'seasons']) test(`first frame, ${course}, within budget`, async ({ page }) => {
+for (const course of ['wienerwald', 'seasons', 'coast']) test(`first frame, ${course}, within budget`, async ({ page }) => {
   const runs: number[] = [];
   for (let i = 0; i < 3; i++) {
     await page.goto(`/?course=${course}&run=` + i);

@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { bngToLatLon } from '../src/course/route';
 import type { CourseFile } from '../src/course/format';
+import { coastControl } from '../src/course/coast';
 
 type Osm = NonNullable<CourseFile['osm']>;
 /** A course as public/courses/legacy/<id>.js handed it over (window.RIDE_COURSES). */
@@ -71,10 +72,12 @@ export function readLegacy(...files: string[]): Record<string, LegacyCourse> {
   return win.RIDE_COURSES!;
 }
 
-// npx vite-node tools/export-legacy-courses.ts seasons: only the Four Seasons lane, which needs no legacy file
-if (process.argv[1]?.endsWith('vite-node') && process.argv[2] === 'seasons') {
-  mkdirSync('public/courses/seasons', { recursive: true });
-  writeFileSync('public/courses/seasons/course.json', JSON.stringify(exportCourse('seasons', 0, null, seasonsControl()).json));
+// npx vite-node tools/export-legacy-courses.ts seasons|coast: only that invented course, which needs no legacy file
+const INVENTED: Record<string, () => [number, number, number][]> = { seasons: seasonsControl, coast: coastControl };
+const only = process.argv[2];
+if (process.argv[1]?.endsWith('vite-node') && only && INVENTED[only]) {
+  mkdirSync(`public/courses/${only}`, { recursive: true });
+  writeFileSync(`public/courses/${only}/course.json`, JSON.stringify(exportCourse(only, 0, null, INVENTED[only]()).json));
 } else if (process.argv[1]?.endsWith('vite-node')) {          // run directly, not imported by the test
   const legacy = readLegacy('public/courses/legacy/leckhampton.js', 'public/courses/legacy/leckhampton_osm.js');
   for (const [id, start, raw] of [['valley', 0, null], ['leckhampton', 850, legacy['leckhampton']!]] as const) {

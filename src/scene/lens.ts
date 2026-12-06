@@ -7,7 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { smooth, U, pxPerMetre } from './util';
 
 /** Bloom, light shafts from the sun, and the lens: speed streaks, raindrops, vignette, grain, and the painted look. */
-export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hazeLum: number) {
+export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hazeLum: number, coast = false) {
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.6, 3.5);
@@ -36,12 +36,12 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   composer.addPass(rays);
   const raysU = rays.uniforms as typeof raysInit;        // ShaderPass works on its own copy of the uniforms
   composer.addPass(new OutputPass());
-  const lensInit = { tDiffuse: { value: null }, uTime: { value: 0 }, uSpeed: { value: 0 }, uRain: { value: 0 }, uPaint: { value: 0 }, uAspect: { value: innerWidth / innerHeight } };
+  const lensInit = { tDiffuse: { value: null }, uTime: { value: 0 }, uSpeed: { value: 0 }, uRain: { value: 0 }, uPaint: { value: 0 }, uAspect: { value: innerWidth / innerHeight }, uBleach: { value: 0 } };
   const lens = new ShaderPass({
     uniforms: lensInit,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uTime, uSpeed, uRain, uPaint, uAspect; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime, uSpeed, uRain, uPaint, uAspect${coast ? ', uBleach' : ''}; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     vec3 drops(vec2 uv, float t){            // water on the lens: each drop lands, sits, slides a little and dries
       vec2 off = vec2(0.); float m = 0.;
@@ -57,6 +57,7 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
       }
       return vec3(off, m);
     }
+${coast ? HITS : ''}
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     vec3 painted(vec2 uv){                   // rebuild the picture from overlapping dabs of paint
@@ -76,13 +77,13 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
     void main(){
       vec2 c = vUv - 0.5; float r2 = dot(c, c);
       vec2 dir = c * r2 * (0.02 + 0.2 * uSpeed);            // edges streak with speed
-      vec3 dr = uRain > 0.01 ? drops(vUv, uTime) * uRain : vec3(0.);
+      vec3 dr = uRain > 0.01 ? drops(vUv, uTime) * uRain : vec3(0.);${coast ? '\n      dr += hits(vUv, uTime) * vec3(1., 1., 1.6);' : ''}
       vec2 uv0 = vUv + dr.xy;
       vec3 col = vec3(0.);
       for (int i = 0; i < 8; i++) col += texture2D(tDiffuse, uv0 - dir * (float(i) / 7.)).rgb;
       col = col / 8. + dr.z * 0.012;
       if (uPaint > 0.01) col = mix(col, painted(uv0), uPaint);
-      col *= 1. - smoothstep(0.12, 0.62, r2) * 0.55;        // vignette
+${coast ? '      if (uBleach > 0.001) col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.9, 0.95, 1.1), min(0.85, uBleach));      // lightning takes the colour out of everything\n' : ''}      col *= 1. - smoothstep(0.12, 0.62, r2) * 0.55;        // vignette
       col += (h(vUv * 917. + fract(uTime) * 31.) - 0.5) * 0.035;   // grain
       gl_FragColor = vec4(col, 1.);
     }`,
@@ -107,5 +108,26 @@ export function build(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera:
   }
   /** What the lens was last set to, for checking that frames move it. */
   const read = () => ({ time: lensU.uTime.value, speed: lensU.uSpeed.value, sunUv: raysU.uSunUv.value.toArray() });
-  return { composer, aim, read };
+  return { composer, aim, read, lensU };
 }
+
+// Rain striking the lens on the coast (upstream 4ca39d8 L2875–2892, MIT): a drop lands with a small burst, beads, hangs, then runs down the glass.
+const HITS = `
+    vec3 hits(vec2 uv, float t){
+      vec2 off = vec2(0.); float m = 0.;
+      for (int L = 0; L < 2; L++) {
+        vec2 g = vec2(5. * uAspect, 3.) * (1. + float(L) * 0.7), sq = vec2(1., g.x / (g.y * uAspect));
+        vec2 p = uv * g + float(L) * 11.7, i = floor(p), f = fract(p) - 0.5;
+        float h1 = h(i + 5.1), h2 = h(i + 71.3), on = step(0.38, h1);
+        float life = fract(t * (0.1 + h2 * 0.12) + h1 * 13.), run = smoothstep(0.3, 1., life); run = run * run * 0.8;
+        vec2 c = vec2((h2 - 0.5) * 0.6 + sin(life * 16. + h2 * 6.) * 0.035 * run, 0.38 - run), d = (f - c) * sq;
+        float R = 0.04 + h2 * 0.05, r = length(d * vec2(1., 0.82));
+        float bead = smoothstep(R, R * 0.35, r);
+        float tail = smoothstep(R * 0.5, 0., abs(d.x)) * step(0., d.y) * smoothstep(run * sq.y + 0.02, 0., d.y) * 0.45;
+        float ring = smoothstep(0.07, 0., life) * smoothstep(0.012, 0., abs(r - R * (1. + life * 26.)));
+        float fade = smoothstep(0., 0.012, life) * (1. - smoothstep(0.86, 1., life)) * on;
+        off -= d / sq * bead * fade * 1.5 / g; off.y -= tail * fade * 0.003;
+        m += (bead * (0.5 + 0.9 * smoothstep(R * 0.2, R * 0.9, r)) + tail * 0.5 + ring * 1.5) * fade;
+      }
+      return vec3(off, m);
+    }`;

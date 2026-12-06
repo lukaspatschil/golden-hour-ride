@@ -55,7 +55,7 @@ Die Arbeit ist in Meilensteine geteilt. Jeder lässt sich einzeln ausliefern, te
 ## Ziele
 
 *   **Z1, nichts geht kaputt.** Jede Auslieferung besteht automatisch die Prüfung „Programm geht noch“, bevor sie live geht. Ohne Bluetooth und mit einem Fake-Supabase gilt:
-    *   Alle Kurse und Varianten (`/`, `?course=valley`, `?course=leckhampton`, `?course=wienerwald` ab M6d, `?course=seasons`, `?theme=christmas`, `?scenery`) laden ohne unbehandelten Fehler.
+    *   Alle Kurse und Varianten (`/`, `?course=valley`, `?course=leckhampton`, `?course=wienerwald` ab M6d, `?course=seasons`, `?course=coast`, `?theme=christmas`, `?scenery`) laden ohne unbehandelten Fehler.
     *   Die Distanz steigt bei 200 W.
     *   „Stop“ zeigt die Zusammenfassung.
     *   Die TCX-Datei lässt sich einlesen.

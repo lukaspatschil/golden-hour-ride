@@ -47,6 +47,7 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 - Roads, woodland and field boundaries: © OpenStreetMap contributors, ODbL.
 - 3D engine: Three.js (MIT).
 - The Four Seasons lane (route, ground, lake, weathers): ported from Jamie Marsland's golden-hour-ride (upstream 4ca39d8), MIT.
+- The Atlantic Coast (headland, sea, wet road, storm sky, lighthouses, lightning): ported from the same, MIT.
 
 ## Licence
 

@@ -3,12 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { exportCourse, sampleRoad, valleyControl, seasonsControl, type LegacyCourse } from './export-legacy-courses';
 import { parseCourse, type CourseFile } from '../src/course/format';
 import { courseById } from '../src/course/registry';
+import { coastControl } from '../src/course/coast';
 
 const committed = (id: string) => JSON.parse(readFileSync(`public/courses/${id}/course.json`, 'utf8')) as CourseFile;
 // the legacy Leckhampton road's control points, kept from public/courses/legacy/leckhampton.js before it was deleted
 const leckRoad = JSON.parse(readFileSync('tools/fixtures/leckhampton-road.json', 'utf8')) as [number, number, number][];
 
-describe.each([['valley', valleyControl()], ['leckhampton', leckRoad], ['seasons', seasonsControl()]] as const)('the committed %s course', (id, ctrl) => {
+describe.each([['valley', valleyControl()], ['leckhampton', leckRoad], ['seasons', seasonsControl()], ['coast', coastControl()]] as const)('the committed %s course', (id, ctrl) => {
   const { len, points } = sampleRoad([...ctrl]), f = committed(id);
   it('has the M4 curve length to 0.1 m', () => expect(Math.abs(f.length - len)).toBeLessThan(0.1));
   it('has the M4 road points', () => {
@@ -24,6 +25,13 @@ it('the Four Seasons lane is a 5.2 km loop, nearly flat, that the app can load',
   expect(() => parseCourse(courseById('seasons'), f, null)).not.toThrow();
   expect(f.length).toBeGreaterThan(5000); expect(f.length).toBeLessThan(5400);
   expect(Math.min(...f.route.y)).toBeGreaterThan(30); expect(Math.max(...f.route.y)).toBeLessThan(50);
+});
+
+it('the Atlantic Coast is a 4–5 km loop round the headland that the app can load, as a fresh export writes it', () => {
+  const f = committed('coast');
+  expect(parseCourse(courseById('coast'), f, null).heights).toBeNull();
+  expect(f.length).toBeGreaterThan(3500); expect(f.length).toBeLessThan(4800);
+  expect(exportCourse('coast', 0, null, coastControl()).json).toEqual(f);
 });
 
 describe('exportCourse', () => {

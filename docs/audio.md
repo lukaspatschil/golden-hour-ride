@@ -15,5 +15,6 @@ To add recordings:
 | `church`, `sheep` | Leckhampton: at 4 %, and at the three biggest flocks |
 | `music-golden`, `music-christmas` | music for the summer and Christmas rides |
 | `season-spring`, `season-summer`, `season-autumn`, `season-winter` | The Four Seasons: each under its own season, crossing into the next at the turn; quieter in rain |
+| `sea` | Atlantic Coast: surf on rocks heard from the clifftop, under everything at full gain; not quieted by the storm's rain |
 
 Places, ranges and loudness are in `src/course/sounds.ts` (upstream 4ca39d8 values). Upstream's takes were made in ElevenLabs with `tools/make-sounds.mjs` on upstream; remake them with our own account rather than copying theirs.
