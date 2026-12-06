@@ -17,11 +17,13 @@ export function build(camera: THREE.Camera) {
   const tape = new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.82 });
   const gloss = new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.35, metalness: 0.3 });
   rig.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 0.0135, 12), tape));
-  for (const sx of [-1, 1]) {
-    const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.075, 6, 14), gloss);
-    hood.position.set(sx * 0.207, 0.022, -0.115); hood.rotation.x = -1.0; rig.add(hood);
+  for (const sx of [-1, 1]) {                              // brake hoods: short and low, a rounded end to each side of the bar, not a post
+    const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.0165, 0.03, 6, 14), gloss);
+    hood.position.set(sx * 0.208, -0.002, -0.108); hood.rotation.x = -1.35; rig.add(hood);
   }
   const stem = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.03, 0.12), gloss); stem.position.set(0, -0.004, 0.06); rig.add(stem);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.009, 0.085), gloss); arm.position.set(0, 0.012, -0.036); arm.rotation.x = 0.33; rig.add(arm);   // the out-front mount, from the bar to the computer
+  const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.0175, 0.0175, 0.03, 16).rotateZ(Math.PI / 2), gloss); rig.add(clamp);
   const unit = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.012, 0.092), gloss); unit.position.set(0, 0.03, -0.075); unit.rotation.x = 0.4; rig.add(unit);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.047, 0.083).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: huTex }));
   screen.position.y = 0.0065; unit.add(screen);
