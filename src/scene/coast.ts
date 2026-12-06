@@ -80,10 +80,14 @@ function buildSea(scene: THREE.Scene, ground: Terrain, sunFlat: THREE.Vector3) {
   const dep = new Uint8Array(NX * NZ * 4);
   for (let k = 0; k < NX * NZ; k++) { const v = Math.max(0, Math.min(255, Math.round((2 - H[k]!) / 40 * 255))); dep[k * 4] = dep[k * 4 + 1] = dep[k * 4 + 2] = v; dep[k * 4 + 3] = 255; }
   const dt = new THREE.DataTexture(dep, NX, NZ, THREE.RGBAFormat, THREE.UnsignedByteType); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true;
-  const [wc, wg] = canvas2d(256, 256), im = wg.createImageData(256, 256);
+  const [wc, wg] = canvas2d(256, 256);
+  wg.fillStyle = 'rgb(128,128,255)'; wg.fillRect(0, 0, 256, 256);          // flat until the waves are drawn, after the first frame
   const WH = (x: number, y: number) => { let s = 0; for (const [fx, fy, a] of [[2, 5, 1], [5, 9, 0.5], [11, 17, 0.25], [23, 31, 0.12]] as const) s += a * Math.sin((x * fx + y * fy * 0.4) / 256 * 6.2832 + fx) * Math.cos((y * fy - x * fx * 0.3) / 256 * 6.2832 + fy); return s; };
-  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; im.data[i] = 128 + (WH(x + 1, y) - WH(x - 1, y)) * 150; im.data[i + 1] = 128 + (WH(x, y + 1) - WH(x, y - 1)) * 150; im.data[i + 2] = 235; im.data[i + 3] = 255; }
-  wg.putImageData(im, 0, 0);
+  const waves = () => {
+    const im = wg.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; im.data[i] = 128 + (WH(x + 1, y) - WH(x - 1, y)) * 150; im.data[i + 1] = 128 + (WH(x, y + 1) - WH(x, y - 1)) * 150; im.data[i + 2] = 235; im.data[i + 3] = 255; }
+    wg.putImageData(im, 0, 0); wn.needsUpdate = true;
+  };
   const wn = new THREE.CanvasTexture(wc); wn.wrapS = wn.wrapT = THREE.RepeatWrapping; wn.repeat.set(230, 230); wn.anisotropy = GL.maxAniso;
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.27, metalness: 0, normalMap: wn, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.3 });
   const wet = mirror();
@@ -140,7 +144,7 @@ function buildSea(scene: THREE.Scene, ground: Terrain, sunFlat: THREE.Vector3) {
   };
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(26000, 26000).rotateX(-Math.PI / 2), mat);
   scene.add(sea);
-  return { sea, normals: wn, wet };
+  return { sea, normals: wn, wet, waves };
 }
 
 interface Parts {
@@ -157,7 +161,7 @@ export function build({ renderer, scene, camera, road, ground, roadMat, sky: S, 
   const { hazeLum } = S, meshH = ground.meshH;
   S.sun.castShadow = false;                             // no sun in the storm: no shadow pass, which pays for much of the mirrors
   const roadWet = wetRoad(roadMat);
-  const { sea, normals, wet: seaWet } = buildSea(scene, ground, S.sunFlat);
+  const { sea, normals, wet: seaWet, waves } = buildSea(scene, ground, S.sunFlat);
   const glow = (() => { const [c, g] = canvas2d(128, 128), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.08, 'rgba(255,255,255,.5)'); r.addColorStop(0.3, 'rgba(255,255,255,.12)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const K = hazeLum * 14, dark = new THREE.MeshStandardMaterial({ color: 0x14171b, roughness: 0.5 });
   const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, uniforms: { uK: { value: hazeLum } },
@@ -188,15 +192,15 @@ export function build({ renderer, scene, camera, road, ground, roadMat, sky: S, 
   });
   // spray: where the swell meets a cliff it goes up white, hangs, and falls back
   const sprayTex = (() => { const [c, g] = canvas2d(128, 128); for (let i = 0; i < 46; i++) { const x = 64 + (rnd() - 0.5) * 70, y = 70 + (rnd() - 0.5) * 80, r = 10 + rnd() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(255,255,255,${0.1 + rnd() * 0.16})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } return new THREE.CanvasTexture(c); })();
-  const sprays: { sp: THREE.Sprite; ph: number; per: number; big: number }[] = [];
-  for (let k = 0; k < 150; k++) {
+  const sprays: { sp: THREE.Sprite; ph: number; per: number; big: number }[] = [], built = { lighthouses: houses.length, ships: ships.length, sprays: 0 };
+  const sprayUp = () => { for (let k = 0; k < 150; k++) {
     const a = k / 150 * Math.PI * 2 + rnd() * 0.03; let r0 = 0;
     for (let r = coastR(a); r < coastR(a) + 260; r += 3) if (meshH(Math.cos(a) * r, Math.sin(a) * r) < 0.4) { r0 = r; break; }
     if (!r0 || meshH(Math.cos(a) * (r0 - 14), Math.sin(a) * (r0 - 14)) < 9) continue;                    // only where rock stands up out of the water
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sprayTex, color: new THREE.Color(hazeLum * 0.62, hazeLum * 0.6, hazeLum * 0.66), transparent: true, depthWrite: false, opacity: 0 }));
     sp.center.set(0.5, 0.12); sp.position.set(Math.cos(a) * (r0 + 1), 0.5, Math.sin(a) * (r0 + 1)); scene.add(sp);
     sprays.push({ sp, ph: rnd() * 40, per: 6.5 + rnd() * 5, big: 0.6 + rnd() * 0.8 });
-  }
+  } built.sprays = sprays.length; };      // after the first frame: the search down every cliff is the slowest part
   // white posts with a black band along the seaward edge: they pick up the bike's light and count off the drop
   {
     const idx: number[] = []; for (let i = 0; i < road.n; i += 7) idx.push(i);
@@ -229,6 +233,7 @@ export function build({ renderer, scene, camera, road, ground, roadMat, sky: S, 
 
   function step(): void {
     const now = U.time.value, t = performance.now(), level = govern(gov, (t - last) / 1000); last = t; frameNo++;
+    if (frameNo === 2) { sprayUp(); waves(); }
     if (level !== size) { size = level; sizeMirrors(LEVELS[level]!.scale); }
     lensU.uSpeed.value *= 0.3;                       // easy on the speed streaks: they drag the road's reflections into lines
     head.position.copy(camera.position).addScaledVector(pose.t, 1.0); head.position.y -= 0.45;      // the lamp on the bars lights the lane you ride
@@ -265,5 +270,5 @@ export function build({ renderer, scene, camera, road, ground, roadMat, sky: S, 
     }
     if (fl > 0.002) { S.hemi.intensity += fl * 3.5; const k = fl * hazeLum; S.fog.color.setRGB(S.fog.color.r + k * 0.5, S.fog.color.g + k * 0.55, S.fog.color.b + k * 0.75); }
   }
-  return { step, flash: () => { asked = true; }, built: { lighthouses: houses.length, ships: ships.length, sprays: sprays.length }, mirrorLevel: () => gov.level };
+  return { step, flash: () => { asked = true; }, built, mirrorLevel: () => gov.level };
 }

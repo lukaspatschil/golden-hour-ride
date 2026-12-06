@@ -28,8 +28,8 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     return open ? open.shape(x, z, h, n.d) : h;
   }
   // the grid: north-west corner, spacing and points across (x) and down (z); the valley's is 3.2 km square round 0
-  // the headland's is finer (560 cells, upstream), so the cliffs keep their edge
-  const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : coast ? 3200 / 560 : 8, NX = real ? real.nx : coast ? 561 : 401, NZ = real ? real.nz : coast ? 561 : 401;
+  // the headland's is finer (480 cells; upstream 560, too slow to start), so the cliffs keep their edge
+  const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : coast ? 3200 / 480 : 8, NX = real ? real.nx : coast ? 481 : 401, NZ = real ? real.nz : coast ? 481 : 401;
   const X1 = X0 + (NX - 1) * TC, Z1 = Z0 + (NZ - 1) * TC, NV = NX * NZ;
   const H = new Float32Array(NV);
   const tPos = new Float32Array(NV * 3), tUv = new Float32Array(NV * 2), tCol = new Float32Array(NV * 3);

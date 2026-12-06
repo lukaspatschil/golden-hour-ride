@@ -26,8 +26,10 @@ test('every line stays on the 7 m road, mirrored on the right', () => {
     expect(laneAt(-mine, l)).toBeCloseTo(-laneAt(mine, l));
   }
   expect(laneAt(-1.75, 0.9)).toBeCloseTo(-0.85);
-  expect(laneAt(0, 0.9)).toBeCloseTo(0.9);          // on the crown the pacer rides beside you, not through you
-  for (const l of JERSEY_LANE) expect(Math.abs(laneAt(0, l))).toBeLessThanOrEqual(3.2);
+  expect(laneAt(0, 0.9)).toBeCloseTo(0.63);          // on the crown the pacer rides beside you, not through you
+  const crown = JERSEY_LANE.map(l => laneAt(0, l));
+  for (const x of crown) expect(Math.abs(x)).toBeLessThanOrEqual(3.2);
+  expect(new Set(crown.map(x => x.toFixed(2))).size).toBe(JERSEY_LANE.length);     // every jersey on its own line
 });
 
 test('nearest live rider ahead and behind', () => {

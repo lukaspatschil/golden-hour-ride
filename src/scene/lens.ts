@@ -107,7 +107,7 @@ ${coast ? '      if (uBleach > 0.001) col = mix(col, vec3(dot(col, vec3(0.3, 0.5
     lensU.uTime.value = U.time.value; lensU.uRain.value = w.rain; lensU.uPaint.value = w.paint;
   }
   /** What the lens was last set to, for checking that frames move it. */
-  const read = () => ({ time: lensU.uTime.value, speed: lensU.uSpeed.value, sunUv: raysU.uSunUv.value.toArray() });
+  const read = () => ({ time: lensU.uTime.value, speed: lensU.uSpeed.value, sunUv: raysU.uSunUv.value.toArray(), bleach: lensU.uBleach.value });
   return { composer, aim, read, lensU };
 }
 

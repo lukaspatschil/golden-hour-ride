@@ -34,8 +34,8 @@ export function opponents(s: number, pacer: Gapped, ghost: Gapped & { done: bool
 }
 
 /** Across the road, m from the middle: your line moved by lane toward the middle, mirrored where you ride on the right.
- *  Riding the crown (lane 0), the others take the right of you, and the widest lines are kept on the tarmac. */
-export const laneAt = (mine: number, lane: number): number => Math.max(-3.2, Math.min(3.2, mine - (Math.sign(mine) || -1) * lane));
+ *  Riding the crown (lane 0), the others take the right of you, their lines closed up to 0.7 so all stay on the tarmac. */
+export const laneAt = (mine: number, lane: number): number => mine === 0 ? lane * 0.7 : mine - Math.sign(mine) * lane;
 
 /** The nearest live rider ahead and behind, as gaps in m (plus is ahead), for the HUD. */
 export function nearestGaps(s: number, list: readonly Opponent[]): { ahead: number | null; behind: number | null } {
