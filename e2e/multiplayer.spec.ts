@@ -2,7 +2,7 @@
 // CUJ 2: B starts with A, ends up within 20 m, both see each other, B overtakes and the gap changes sign.
 // CUJ 3: A's network goes; B sees A stale after 5 s and gone after 30 s, and B's ride goes on.
 import { test, expect, waitForFirstFrame } from './fixtures/test';
-import { createUser, login, tokenFor, rawRealtime } from './fixtures/supabase';
+import { API, ANON_KEY, createUser, login, tokenFor, rawRealtime } from './fixtures/supabase';
 import type { Browser, Page } from '@playwright/test';
 
 test.use({ session: false });
@@ -47,11 +47,15 @@ test('CUJ 2 und 3: bei A einsteigen, überholen, A verliert das Netz', async ({ 
   await expect.poll(async () => (await find(a.page, b.user.id))!.gap).toBeGreaterThan(2);
 
   // CUJ 3
+  const errors: Error[] = [];
+  a.page.on('pageerror', e => errors.push(e));
   await a.context.setOffline(true);
-  const t0 = await b.page.evaluate(() => (window as any).ride.time as number);
+  const t0 = await b.page.evaluate(() => (window as any).ride.time as number), ta = await a.page.evaluate(() => (window as any).ride.time as number);
   await expect.poll(async () => (await find(b.page, a.user.id))?.status, { timeout: 10_000 }).toBe('stale');
   await expect.poll(async () => await find(b.page, a.user.id), { timeout: 35_000 }).toBeUndefined();
   expect(await b.page.evaluate(() => (window as any).ride.time as number)).toBeGreaterThan(t0 + 25);
+  expect(await a.page.evaluate(() => (window as any).ride.time as number)).toBeGreaterThan(ta + 25);   // CUJ 1: A rides on offline
+  expect(errors).toEqual([]);
   await a.context.close(); await b.context.close();
 });
 
@@ -60,19 +64,25 @@ test('Positionen nur auf dem eigenen Kanal: niemand sendet als ein anderer', asy
   const b = await rider(browser, baseURL!, '/?course=valley');
   await waitForFirstFrame(b.page);
   await expect(a.page.locator('#online')).toBeVisible();
-  const m = await createUser(PASSWORD), sock = await rawRealtime(await tokenFor(m.email, PASSWORD));
+  const m = await createUser(PASSWORD), token = await tokenFor(m.email, PASSWORD), sock = await rawRealtime(token), open = await rawRealtime(token);
   const pos = (uid: string, seq: number) => ({ type: 'broadcast', event: 'pos', payload: { v: 1, uid, c: 'valley', cv: 1, s: 100, spd: 5, w: 200, src: 'slider', seq } });
   expect(await sock.join('riders', m.id)).toBe('ok');
   sock.push('riders', 'presence', { type: 'presence', event: 'track', payload: { uid: m.id, name: 'Mallory', jersey: 4, course: 'valley', cv: 1, build: 'x' } });
   expect(await sock.join('riders:' + a.user.id)).toBe('ok');       // anyone may listen there
   expect(await sock.join('riders:' + m.id)).toBe('ok');
   expect(await sock.join('elsewhere')).toBe('error');              // but nowhere else
+  await open.join('riders:' + a.user.id, '', false);                // a public channel of the same name
+  const http = (priv: boolean, seq: number) => fetch(`${API}/realtime/v1/api/broadcast`, { method: 'POST',
+    headers: { apikey: ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [{ topic: 'riders:' + a.user.id, event: 'pos', payload: pos(a.user.id, seq).payload, private: priv }] }) });
   for (let i = 1; i <= 8; i++) {
     sock.push('riders:' + a.user.id, 'broadcast', pos(a.user.id, i));   // as A, on A's topic: dropped by the server
+    open.push('riders:' + a.user.id, 'broadcast', pos(a.user.id, 100 + i));   // as A on the public twin: never reaches the private topic
+    await http(true, 200 + i); await http(false, 300 + i);                     // and the same over HTTP
     sock.push('riders:' + m.id, 'broadcast', pos(m.id, i));             // as herself: arrives
     await b.page.waitForTimeout(500);
   }
   await expect(a.page.locator('#online')).toContainText('Start with Mallory');
   expect((await peers(b.page)).map(p => p.uid)).toEqual([m.id]);
-  sock.close(); await a.context.close(); await b.context.close();
+  sock.close(); open.close(); await a.context.close(); await b.context.close();
 });

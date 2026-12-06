@@ -84,6 +84,7 @@ export function sendPos(src: Source): void {
 /** Riders on this road now, for the opponent list. Those quiet for 30 s are dropped here. */
 export function liveRiders(now = Date.now()): LiveRider[] {
   const out: LiveRider[] = [];
+  if (!course) return out;                      // on the title screen nobody rides this road, whatever they ride
   for (const [uid, p] of peers) {
     const s = status(p, now);
     if (s === 'gone') { peers.delete(uid); if (!online.has(uid)) { subs.get(uid)?.unsubscribe(); subs.delete(uid); metas.delete(uid); } continue; }

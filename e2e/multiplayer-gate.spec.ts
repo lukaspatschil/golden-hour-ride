@@ -75,6 +75,7 @@ test('Titelbildschirm: wer online ist, „Start with“ und gesperrt mit Grund',
   await expect(page.locator('#online')).toContainText('other version');
   fakePos(server, BEN, { v: 1, uid: BEN, c: 'valley', cv: 1, s: 500, spd: 6, w: 200, src: 'trainer', seq: 2 });
   await expect(page.locator('#t-join-' + BEN)).toBeEnabled();
+  expect(await peers(page)).toEqual([]);                          // listed online, but not drawn into the standing scene
   await page.locator('#t-join-' + BEN).click();
   await page.waitForURL(/join=/);
   const url = new URL(page.url());
