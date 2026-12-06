@@ -56,6 +56,8 @@ canvas#c { display: block; width: 100vw; height: 100vh; }
 #help dt { opacity: .7; white-space: nowrap; } #help dd { margin: 0; }
 #help kbd { font: inherit; padding: 0 5px; border: 1px solid var(--white-35); border-radius: 5px; }
 #help button { margin-top: 14px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+#menu .foot .right { display: inline-flex; align-items: center; gap: 6px; }
+#menu #restart.sure { background: var(--white-30); border-color: var(--c-white); }
 #menu .foot { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--white-16); }
 #menu #stop { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 600; text-shadow: none; padding: 8px 16px; }
 #menu #stop:hover { background: var(--c-accent-light); }

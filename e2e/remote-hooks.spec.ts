@@ -18,6 +18,8 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   await expect(page.locator('#gval')).toHaveText('Gear 7');
   tap('weather:rain');
   await expect(page.locator('#wx .on')).toHaveText('Rain');
+  tap('restart');
+  await expect(page.locator('#toast')).toHaveText('Back to the start');
 
   for (const id of ['c', 'devices', 'devbtn', 'dd-voice', 'gval', 'pless', 'pmore']) await expect(page.locator('#' + id)).toHaveCount(1);
   const hooks = await page.evaluate(() => {

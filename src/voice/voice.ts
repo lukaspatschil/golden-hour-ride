@@ -5,7 +5,7 @@ import { st } from '../state';
 import { toast } from '../ui/toast';
 import { report } from '../diag/ring';
 import { skip, setClean } from '../ui/menu';
-import { stopRide, resumeRide } from '../ui/done';
+import { stopRide, resumeRide, restartRide } from '../ui/done';
 import { setGhost, hasGhost } from '../ui/ghost';
 import { GEARS, gear, setGear, hills, setHills } from '../devices/trainer';
 
@@ -49,6 +49,7 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
     [/\b(golden|sun|sunny|sunshine|sunset|clear|evening)\b/, NOW, () => setWeather('golden')],
     [/\bghost off\b/, () => setGhost(false), () => {}],
     [/\bghost\b/, () => hasGhost() ? setGhost(true) : 'No ghost yet', () => {}],
+    [/\b(restart|start again|start over|new ride|from the start)\b/, 'Back to the start', () => void restartRide()],
     [/\b(stop|pause|finish)\b/, 'Stopped', () => stopRide()],
     [/\b(keep riding|carry on|resume|continue|start)\b/, 'Riding', () => resumeRide()],
     [/\b(skip|forward|ahead)\b/, 'Skip ahead', () => skip(250)],

@@ -25,7 +25,7 @@
   #sheet .done { background: none; opacity: .8; }
   #status { font-size: 13px; letter-spacing: .06em; opacity: .75; text-align: center; min-height: 18px; }
   .gears { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .small { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .small { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
   button { font: inherit; color: #fff; background: #2a241c; border: 1px solid rgba(255,255,255,.3); border-radius: 22px; padding: 18px 8px; }
   button:active, button.hit { background: #ffcf8f; color: #2a1b0a; border-color: #ffcf8f; }
   .gears button { font-size: 64px; font-weight: 300; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
@@ -44,6 +44,7 @@
   <div class="small">
     <button data-a="weather">Weather<small id="s-weather"></small></button>
     <button data-a="pacer" id="b-pacer">Pacer<small id="s-pacer">off</small></button>
+    <button data-a="restart" id="restart">Restart</button>
     <button data-a="stop" id="stop"><span id="s-stop">Stop</span></button>
   </div>
 </main>
@@ -105,6 +106,7 @@
     for (const b of document.querySelectorAll('main button')) b.addEventListener('pointerdown', e => {
       e.preventDefault();
       if (b.dataset.a === 'weather' || b.dataset.a === 'pacer') { if (navigator.vibrate) navigator.vibrate(10); sheet(b.dataset.a); }
+      else if (b.id === 'restart' && !b.classList.contains('live')) { b.classList.add('live'); b.textContent = 'Sure?'; setTimeout(() => { b.classList.remove('live'); b.textContent = 'Restart'; }, 3500); }   // asks once
       else fire(b);
     });
     soon(); setInterval(() => { if (!document.hidden) refresh(); }, 4000);

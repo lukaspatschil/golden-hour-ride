@@ -3,6 +3,7 @@ import { st } from '../state';
 import { setMenu, setClean, isClean } from './menu';
 import { lastSaved } from './ride-log';
 import { stravaStatus, stravaButton } from '../strava/strava';
+import { toast } from './toast';
 
 /** h:mm:ss, or m:ss under an hour. */
 const clockTime = (t: number) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s; };
@@ -43,17 +44,41 @@ export function downloadTcx(xml: string, t0: number): void {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-/** The summary's buttons. rideFile: the ride as TCX, for "Download .tcx". */
+/** Numbers at zero and a new log entry; the ride so far stays kept. */
+function resetNumbers(): void {
+  if (st.newRide) st.newRide();
+  st.dist = st.time = st.work = st.climb = 0; st.track = []; st.sampled = -1;
+  if (st.pacerReset) st.pacerReset();
+  if (st.ghostReset) st.ghostReset();
+}
+
+let start0 = 0, restarting = false;
+/** Restart: back to the start with the numbers at zero, without loading the page, so the trainer stays connected. The
+ *  ride so far is kept as Stop keeps it (ride log, or the server buffer when signed in) and may become the ghost; only
+ *  the summary is skipped, so Strava is uploaded later from the ride log on the title screen. */
+export async function restartRide(): Promise<void> {
+  if (restarting) return;
+  restarting = true; setMenu(false);
+  const wasStopped = st.stopped;
+  st.stopped = true;                                         // saved as finished, not held back as a ride still going
+  if (!wasStopped) { if (st.keepGhost) st.keepGhost(); await st.saveRide?.(); }   // a stopped ride was kept by Stop already
+  resetNumbers();
+  st.s = start0; st.v = 6;
+  resumeRide(); toast('Back to the start');
+  restarting = false;
+}
+
+/** The summary's buttons, and Restart in the menu. rideFile: the ride as TCX, for "Download .tcx". */
 export function initDone(rideFile: NonNullable<typeof st.rideFile>): void {
   st.rideFile = rideFile;                                    // for testing
+  start0 = st.s;                                             // where the page put us, before riding
   $('tcx').addEventListener('click', () => { if (st.track.length >= 2) downloadTcx(rideFile(), st.track[0]![0]); });
   $('stop').addEventListener('click', stopRide);
   $('resume').addEventListener('click', resumeRide);
-  $('again').addEventListener('click', () => {
-    if (st.newRide) st.newRide();
-    st.dist = st.time = st.work = st.climb = 0; st.track = []; st.sampled = -1;
-    if (st.pacerReset) st.pacerReset();
-    if (st.ghostReset) st.ghostReset();
-    resumeRide();
-  });
+  $('again').addEventListener('click', () => { resetNumbers(); resumeRide(); });
+  // the button asks once, so a stray tap mid-ride costs nothing
+  const b = $('restart'); let t: ReturnType<typeof setTimeout> | undefined;
+  const calm = () => { clearTimeout(t); b.textContent = 'Restart'; b.classList.remove('sure'); };
+  b.addEventListener('click', () => { if (b.classList.contains('sure')) { calm(); void restartRide(); } else { b.textContent = 'Restart now?'; b.classList.add('sure'); t = setTimeout(calm, 3500); } });
+  st.restart = () => void restartRide();                     // for the phone and the tests
 }

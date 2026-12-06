@@ -41,3 +41,28 @@ test('Stop zeigt Zusammenfassung und TCX, die Fahrt landet auf dem Server und is
   await page.goto('/?course=valley');
   await expect(page.locator('#ghost')).toHaveText('Ghost: 25.2 km/h');
 });
+
+test('Restart setzt zurück und behält die Fahrt wie Stop', async ({ page, server }) => {
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  const s0 = await page.evaluate(() => (window as any).ride.s);
+  await page.evaluate(() => {
+    const r = (window as any).ride;
+    r.time = 400; r.dist = 2800; r.s += 2800;
+    r.track = Array.from({ length: 400 }, (_, i) => [Date.now() - (400 - i) * 1000, 0, 100, 0, i * 7, 7, 200]);
+  });
+  await page.locator('#menubtn').click();
+  await page.locator('#restart').click();
+  await expect(page.locator('#restart')).toHaveText('Restart now?');
+  await page.locator('#restart').click();
+  await expect(page.locator('#toast')).toHaveText('Back to the start');
+  await expect(page.locator('#menu')).toBeHidden();
+  const r = await page.evaluate(() => { const r = (window as any).ride; return { dist: r.dist, time: r.time, stopped: r.stopped, s: r.s }; });
+  expect(r.dist).toBeLessThan(5); expect(r.time).toBeLessThan(2); expect(r.stopped).toBe(false);
+  expect(r.s - s0).toBeLessThan(10);
+  expect(server.rides).toHaveLength(1);
+  expect(server.rides[0]!.distance_m).toBeGreaterThanOrEqual(2800);
+
+  expect(await page.evaluate(() => (window as any).ride.say('start again'))).toBe('Back to the start');
+  expect(await page.evaluate(() => (window as any).ride.say('start'))).toBe('Riding');
+});

@@ -49,13 +49,13 @@
     <button id="clean" title="Hide everything on screen (H key, or say “hide”). Press H, click, or say “show” to bring it back">Hide everything</button>
     <button id="obc" title="Connect Zwift Ride handlebars directly, or another controller through the BikeControl app. Shift: gears on a trainer, power without. Left and right: skip. Select and back: change the weather.">Connect controller</button>
   </div>
-  <div class="foot"><button id="helpbtn" aria-label="Help" title="How to ride, voice commands and keys">?</button><button id="stop" title="Stop and see your ride. You can carry on afterwards. Also by voice: “stop”.">Stop ride</button></div>
+  <div class="foot"><button id="helpbtn" aria-label="Help" title="How to ride, voice commands and keys">?</button><span class="right"><button id="restart" title="Back to the start with the numbers at zero. The ride so far is kept like a stopped ride, and your trainer stays connected. Also by voice: “restart”.">Restart</button><button id="stop" title="Stop and see your ride. You can carry on afterwards. Also by voice: “stop”.">Stop ride</button></span></div>
 </div>
 <div id="log" hidden></div>
 <div id="devices" hidden role="dialog" aria-label="Connect bike">
   <div class="dev"><div class="t"><b><span class="dd" id="dr-trainer"></span>Trainer</b><span id="ds-trainer">Not connected</span></div><button id="bt">Connect</button></div>
   <div class="dev"><div class="t"><b><span class="dd" id="dd-hr"></span>Heart rate</b><span id="ds-hr">Not connected</span></div><button id="hrbt">Connect</button></div>
-  <div class="dev"><div class="t"><b>Voice</b><span id="ds-voice">Off</span></div><button id="voice" title="Say: rain, mist, overcast, sunny, skip, back, stop, carry on, hide or show. For a smart trainer: gear up, gear down, a gear number such as “four” or “gear four”, easier, harder, flat, full">Turn on</button></div>
+  <div class="dev"><div class="t"><b>Voice</b><span id="ds-voice">Off</span></div><button id="voice" title="Say: rain, mist, overcast, sunny, skip, back, stop, carry on, restart, hide or show. For a smart trainer: gear up, gear down, a gear number such as “four” or “gear four”, easier, harder, flat, full">Turn on</button></div>
 </div>
 <div id="toast"></div>
 <div id="help" hidden role="dialog" aria-label="Help">
@@ -69,7 +69,7 @@
     <dt>Hills</dt><dd>“easier”, “harder”</dd>
     <dt>Move</dt><dd>“skip”, “back”</dd>
     <dt>Ghost</dt><dd>“ghost”, “ghost off”</dd>
-    <dt>Finish</dt><dd>“stop”, “carry on”</dd>
+    <dt>Finish</dt><dd>“stop”, “carry on”, “restart”</dd>
     <dt>Screen</dt><dd>“hide”, “show”</dd>
   </dl>
   <h3>Keys</h3>

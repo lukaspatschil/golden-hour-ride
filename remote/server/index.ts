@@ -5,7 +5,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-const CODE = /^[a-z0-9]{6,12}$/, ACTION = /^(gear[+-]|weather(:[a-z]{3,12})?|pacer([+-]|:(on|off|wait|strict))?|stop|hello)$/;
+const CODE = /^[a-z0-9]{6,12}$/, ACTION = /^(gear[+-]|weather(:[a-z]{3,12})?|pacer([+-]|:(on|off|wait|strict))?|stop|restart|hello)$/;
 const KEEP_MS = 60_000, STATE_KEEP_MS = 3_600_000;
 const MAX_BODY = 2048, MAX_TAPS = 100, MAX_CODES = 10_000;
 
