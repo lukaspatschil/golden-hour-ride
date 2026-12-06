@@ -67,5 +67,5 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, xmas: bo
       else if (c.mesh && d2 > 330 * 330) { scene.remove(c.mesh); c.mesh.dispose(); c.mesh = null; }
     }
   };
-  return { tuftGeo, map: mat.map, update };
+  return { tuftGeo, map: mat.map, update, mat };
 }

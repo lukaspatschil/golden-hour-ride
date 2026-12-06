@@ -5,6 +5,7 @@ describe('registry', () => {
   it('finds a course by id and falls back to the valley', () => {
     expect(courseById('leckhampton').id).toBe('leckhampton');
     expect(laneOf(courseById('wienerwald'))).toBe(1.75);
+    expect(courseById('seasons').scenery).toContain('seasons');
     expect(courseById('nowhere').id).toBe('valley');
     expect(courseById(null).id).toBe('valley');
   });

@@ -1,17 +1,23 @@
 import { $ } from './dom';
 import { courseById } from '../course/registry';
+import { SEASON_KEYS, type SeasonKey } from '../core/seasons';
 import { st } from '../state';
 import { wrap } from '../core/loop';
 import { setDevices } from './devices-panel';
 import { setGear, gear } from '../devices/trainer';
 
 /** Place is where you ride, season is what the land looks like. Both are built when the page loads, so choosing either
- *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. */
-export function initPlaces(courseId: string, xmas: boolean): void {
-  const PLACE = courseId, SEASON = xmas ? 'christmas' : 'summer', list = $('places');
-  const go = (place: string | undefined, season: string | undefined) => {
-    location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place;   // never bare /, which is the title screen
+ *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. On the Four Seasons
+ *  (began: the season the ride began in) the season buttons pick where in the year to begin, and the year brings the weather. */
+export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null): void {
+  const PLACE = courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
+  const go = (place: string | undefined, season: string | undefined) => {      // never bare /, which is the title screen
+    location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
   };
+  if (began) {
+    $('season').replaceChildren(...SEASON_KEYS.map(k => { const b = document.createElement('button'); b.dataset['s'] = k; b.textContent = k[0]!.toUpperCase() + k.slice(1); return b; }));
+    $('wx').replaceChildren(); $('wx').parentElement!.hidden = true;
+  }
   for (const b of [...list.children] as HTMLElement[]) {
     if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }
     b.addEventListener('click', () => { if (b.dataset['p'] === PLACE) list.hidden = true; else go(b.dataset['p'], SEASON); });

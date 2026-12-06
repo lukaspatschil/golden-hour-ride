@@ -9,7 +9,7 @@ const V3 = THREE.Vector3;
 
 /** Trees: pines (a trunk plus whorls of needle cards) round the valley, English broadleaves on a real course where the
  *  map says there is woodland. At Christmas, fairy lights wound round the trees beside the road. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null) {
   const { meshH, X0, Z0, X1, Z1 } = terrain;
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
@@ -55,13 +55,23 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     }
   }
   let treeMap = boughMap;
-  if (real) {      // English broadleaf: a rounded crown made of leaf cards, in place of the pine boughs
+  if (real || lane) {      // English broadleaf: a rounded crown made of leaf cards, in place of the pine boughs
     pos.length = uv.length = nrm.length = idx.length = 0;
     const [lc, lg] = canvas2d(256, 256);
     for (let i = 0; i < 760; i++) {
       const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 116, l = 20 + rnd() * 42 | 0;
       lg.fillStyle = `rgb(${l * 0.8 | 0},${l + 30},${l * 0.42 | 0})`;
       lg.beginPath(); lg.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r * 0.88, 5 + rnd() * 7, 3 + rnd() * 4, rnd() * 3.14, 0, 6.283); lg.fill();
+    }
+    if (lane) {          // the Four Seasons: bare twigs over the leaves, reddish so the shader tells them apart and keeps them all year
+      lg.lineCap = 'round'; lg.strokeStyle = 'rgb(74,50,36)';
+      const twig = (x: number, y: number, a: number, len: number, w: number): void => {
+        if (len < 9) return;
+        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+        lg.lineWidth = w; lg.beginPath(); lg.moveTo(x, y); lg.lineTo(x2, y2); lg.stroke();
+        twig(x2, y2, a + 0.3 + rnd() * 0.5, len * 0.68, w * 0.7); twig(x2, y2, a - 0.3 - rnd() * 0.5, len * 0.68, w * 0.7);
+      };
+      for (let k = 0; k < 5; k++) twig(128, 250, -1.571 + (k - 2) * 0.35, 60, 7);
     }
     treeMap = new THREE.CanvasTexture(lc); treeMap.colorSpace = THREE.SRGBColorSpace; treeMap.anisotropy = 4;
     const C = new V3(0, 7, 0), quad = (corners: [number, number, number][]) => {
@@ -92,7 +102,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0'));
   };
-  const trunkGeo = real ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
+  const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
   const spots: [number, number, number][] = [];
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
@@ -110,7 +120,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
     if (real) {            // trees where the map says there is woodland, and never on a building
       if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;
-    } else if (!(forest > 0.53 || (d < 55 && rnd() < (xmas ? 0.42 : 0.1)))) continue;
+    } else if (lane?.clear(x, z) || !(forest > 0.53 || (d < 55 && rnd() < (xmas ? 0.42 : lane ? 0.3 : 0.1)))) continue;
     const y = meshH(x, z);
     if (!real && y > 240) continue;
     spots.push([x, y, z]);
@@ -136,4 +146,5 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     fol.setColorAt(i, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
   });
   for (const m of [fol, trunk]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  return folMat;
 }

@@ -6,7 +6,8 @@ import files from './files.json';
 import { st } from '../state';
 import { loadSound, saveSound, type SoundPrefs } from '../storage/prefs';
 import { report } from '../diag/ring';
-import { musicFade, SOUNDS, SHEEP, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor, type Placed } from '../course/sounds';
+import { seasonGains } from '../core/seasons';
+import { musicFade, SOUNDS, SHEEP, SEASON_SOUNDS, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor, type Placed } from '../course/sounds';
 
 type Kind = 'world' | 'music';
 interface Emit extends Placed { g: GainNode; pan: StereoPannerNode }
@@ -16,7 +17,8 @@ type Road = { at: (s: number, out: { p: { x: number; y: number; z: number }; t: 
 const FILES = parseFiles(files), MUSIC_X = 6;
 export const snd: SoundPrefs = loadSound();
 let ac: AudioContext | null = null, cam: Cam | null = null, spots: Placed[] = [], bed: [string, number] | null = null, music = '';
-let emit: { bus: GainNode; list: Emit[]; bed: Emit | null } | null = null;
+let emit: { bus: GainNode; list: Emit[]; bed: Emit | null; year: Emit[] } | null = null;
+let year: (() => number) | null = null, yearSpots: Placed[] = [];    // the Four Seasons: where in the year, and its listed loops (gain = season index)
 const mus: { bus?: GainNode; lp?: BiquadFilterNode; buf?: AudioBuffer | null; next: number; last: number; off: number; live: AudioBufferSourceNode[] } = { next: 0, last: -1, off: 0, live: [] };
 const bufs: Record<string, Promise<AudioBuffer | null>> = {};
 const sndBuf = (name: string) => bufs[name] ??= fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac!.decodeAudioData(b)).catch(() => null);
@@ -26,8 +28,9 @@ let changed = () => {};
 export const hasMusic = (): boolean => FILES.has(music);
 
 /** Where this course's sounds are, and which music is its own. Only listed files count. */
-export function placeWorldSound(camera: Cam, road: Road, len: number, courseId: string, xmas: boolean, built: Record<string, unknown>): void {
-  cam = camera; music = musicFor(xmas);
+export function placeWorldSound(camera: Cam, road: Road, len: number, courseId: string, xmas: boolean, built: Record<string, unknown>, yearOf: (() => number) | null = null): void {
+  cam = camera; music = musicFor(xmas); year = yearOf;
+  yearSpots = yearOf ? SEASON_SOUNDS.map((name, k) => ({ name, x: 0, z: 0, range: 0, gain: k })).filter(s => FILES.has(s.name)) : [];
   const c = xmas ? undefined : SOUNDS[courseId], pose = { p: { x: 0, y: 0, z: 0 }, t: { x: 0, y: 0, z: 0 }, r: { x: 0, y: 0, z: 0 } };
   spots = placeSounds(c, len, s => road.at(s, pose) as typeof pose);
   if (c?.flocks) for (const [x, z] of biggestFlocks((built['spots'] ?? []) as [number, number, number][], Number(built['fields'] ?? 0))) spots.push({ ...SHEEP, x, z });
@@ -42,7 +45,7 @@ function startWorld() {
     void sndBuf(p.name).then(buf => { if (!buf) return; const src = a.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(g); src.start(); });
     return { ...p, g, pan };
   };
-  emit = { bus, list: spots.map(mk), bed: bed && mk({ name: bed[0], x: 0, z: 0, range: 0, gain: bed[1] }) };
+  emit = { bus, list: spots.map(mk), bed: bed && mk({ name: bed[0], x: 0, z: 0, range: 0, gain: bed[1] }), year: yearSpots.map(mk) };
 }
 
 function startMusic() {
@@ -55,7 +58,7 @@ const fadeIn = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i / 63 * Mat
 /** Each frame once sound has started: the places by distance and side, and the music queued before it runs out. */
 export function stepSound(a: AudioContext, rain: number): void {
   ac = a; const t = a.currentTime;
-  if (snd.world && !emit && (spots.length || bed)) startWorld();
+  if (snd.world && !emit && (spots.length || bed || yearSpots.length)) startWorld();
   if (emit && cam) {
     const m = cam.matrixWorld.elements, cx = cam.position.x, cz = cam.position.z;
     emit.bus.gain.setTargetAtTime(snd.world ? snd.wv : 0, t, 0.4);
@@ -65,6 +68,7 @@ export function stepSound(a: AudioContext, rain: number): void {
       if (near > 0) s.pan.pan.setTargetAtTime(panFor(dx, dz, m[0]!, m[2]!), t, 0.3);
     }
     emit.bed?.g.gain.setTargetAtTime(emit.bed.gain * (1 - 0.85 * rain), t, 0.8);      // the birds go quiet in the rain
+    if (year && emit.year.length) { const g = seasonGains(year(), rain); for (const e of emit.year) e.g.gain.setTargetAtTime(g[e.gain]!, t, 1.5); }   // each season crosses into the next
   }
   if (snd.music && !mus.bus && hasMusic()) startMusic();
   if (!mus.bus || !mus.lp) return;

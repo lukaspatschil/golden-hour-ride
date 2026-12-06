@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { exportCourse, sampleRoad, valleyControl, type LegacyCourse } from './export-legacy-courses';
+import { exportCourse, sampleRoad, valleyControl, seasonsControl, type LegacyCourse } from './export-legacy-courses';
 import { parseCourse, type CourseFile } from '../src/course/format';
 import { courseById } from '../src/course/registry';
 
@@ -8,7 +8,7 @@ const committed = (id: string) => JSON.parse(readFileSync(`public/courses/${id}/
 // the legacy Leckhampton road's control points, kept from public/courses/legacy/leckhampton.js before it was deleted
 const leckRoad = JSON.parse(readFileSync('tools/fixtures/leckhampton-road.json', 'utf8')) as [number, number, number][];
 
-describe.each([['valley', valleyControl()], ['leckhampton', leckRoad]] as const)('the committed %s course', (id, ctrl) => {
+describe.each([['valley', valleyControl()], ['leckhampton', leckRoad], ['seasons', seasonsControl()]] as const)('the committed %s course', (id, ctrl) => {
   const { len, points } = sampleRoad([...ctrl]), f = committed(id);
   it('has the M4 curve length to 0.1 m', () => expect(Math.abs(f.length - len)).toBeLessThan(0.1));
   it('has the M4 road points', () => {
@@ -17,6 +17,13 @@ describe.each([['valley', valleyControl()], ['leckhampton', leckRoad]] as const)
       expect(Math.abs(f.route.x[i]! - p.x) + Math.abs(f.route.y[i]! - p.y) + Math.abs(f.route.z[i]! - p.z)).toBeLessThan(2e-4);
     });
   });
+});
+
+it('the Four Seasons lane is a 5.2 km loop, nearly flat, that the app can load', () => {
+  const f = committed('seasons');
+  expect(() => parseCourse(courseById('seasons'), f, null)).not.toThrow();
+  expect(f.length).toBeGreaterThan(5000); expect(f.length).toBeLessThan(5400);
+  expect(Math.min(...f.route.y)).toBeGreaterThan(30); expect(Math.max(...f.route.y)).toBeLessThan(50);
 });
 
 describe('exportCourse', () => {

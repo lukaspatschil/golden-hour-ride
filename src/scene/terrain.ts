@@ -2,12 +2,14 @@ import * as THREE from 'three';
 import { fbm, ridged, smooth, imgTex, U, type Images } from './util';
 import { demH, type RealCourse } from './real-course';
 import type { Road } from './road';
+import type { OpenCountry } from './seasons';
 
 /** The ground: survey heights on a real course, noise hills and mountains around the valley, eased into the road. */
-export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean) {
+export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean, open: OpenCountry | null = null) {
   const { sunDir, sunFlat } = sun;
   function baseH(x: number, z: number) {
     if (real) return demH(real, x, z);
+    if (open) return open.base(x, z);
     const r = Math.hypot(x, z) || 1;
     let h = 40 + (fbm(x / 300 + 5, z / 300 + 9) - 0.5) * 110 + (fbm(x / 60, z / 60, 4) - 0.5) * 14;
     const gap = smooth(0.55, 0.95, (x * sunFlat.x + z * sunFlat.z) / r);   // valley opens toward the sun
@@ -18,9 +20,10 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   }
   function terrainH(x: number, z: number) {
     const b = baseH(x, z), n = road.nearRoad(x, z);
-    if (!n) return b;
+    if (!n) return open ? open.shape(x, z, b, 99) : b;
     const k = real ? smooth(6, 34, n.d) : smooth(9, 62, n.d);     // a real hillside keeps its shape closer to the road
-    return (n.y - 0.6) * (1 - k) + b * k;
+    const h = (n.y - 0.6) * (1 - k) + b * k;
+    return open ? open.shape(x, z, h, n.d) : h;
   }
   // the grid: north-west corner, spacing and points across (x) and down (z); the valley's is 3.2 km square round 0
   const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : 8, NX = real ? real.nx : 401, NZ = real ? real.nz : 401;

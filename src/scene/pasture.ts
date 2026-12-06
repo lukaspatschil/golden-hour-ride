@@ -61,4 +61,5 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
   };
   const meadow = new THREE.Mesh(geo, mat);
   meadow.frustumCulled = false; meadow.receiveShadow = true; meadow.visible = !xmas; scene.add(meadow);
+  return mat;
 }

@@ -15,6 +15,8 @@ export const SOUNDS: Record<string, CourseSounds> = {
   leckhampton: { bed: ['skylark', 0.15], flocks: true, at: [{ name: 'church', f: 0.04, side: -1, off: 320, range: 620, gain: 1 }] },
 };
 export const SHEEP = { name: 'sheep', range: 190, gain: 0.5 };
+/** The Four Seasons: one loop per season, spring to winter, faded by core/seasons.ts seasonGains. */
+export const SEASON_SOUNDS = ['season-spring', 'season-summer', 'season-autumn', 'season-winter'] as const;
 export const musicFor = (xmas: boolean): string => xmas ? 'music-christmas' : 'music-golden';
 
 export interface Placed { name: string; x: number; z: number; range: number; gain: number }

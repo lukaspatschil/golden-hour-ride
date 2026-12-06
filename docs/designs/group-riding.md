@@ -55,7 +55,7 @@ Die Arbeit ist in Meilensteine geteilt. Jeder lässt sich einzeln ausliefern, te
 ## Ziele
 
 *   **Z1, nichts geht kaputt.** Jede Auslieferung besteht automatisch die Prüfung „Programm geht noch“, bevor sie live geht. Ohne Bluetooth und mit einem Fake-Supabase gilt:
-    *   Alle Kurse und Varianten (`/`, `?course=valley`, `?course=leckhampton`, `?course=wienerwald` ab M6d, `?theme=christmas`, `?scenery`) laden ohne unbehandelten Fehler.
+    *   Alle Kurse und Varianten (`/`, `?course=valley`, `?course=leckhampton`, `?course=wienerwald` ab M6d, `?course=seasons`, `?theme=christmas`, `?scenery`) laden ohne unbehandelten Fehler.
     *   Die Distanz steigt bei 200 W.
     *   „Stop“ zeigt die Zusammenfassung.
     *   Die TCX-Datei lässt sich einlesen.
@@ -615,7 +615,7 @@ Die Dateien sind nach Meilensteinen geordnet. M1 und M2 enden mit grünem `npm r
 
 ##### 6. `e2e/smoke.spec.ts` (Neu)
 
-*   **Änderung:** Für jede der URLs `/`, `/?course=valley`, `/?course=leckhampton`, `/?theme=christmas`, `/?scenery` und ab M6d `/?course=wienerwald`:
+*   **Änderung:** Für jede der URLs `/`, `/?course=valley`, `/?course=leckhampton`, `/?theme=christmas`, `/?scenery` ab M6d `/?course=wienerwald` und `/?course=seasons`:
     *   kein `pageerror`;
     *   `page.screenshot` von `#c` ist nicht einfarbig (Standardabweichung der Helligkeit über einem Schwellenwert);
     *   `window.ride.dist` steigt innerhalb von 5 s, wenn der Schieberegler `#pwr` auf 200 W steht.

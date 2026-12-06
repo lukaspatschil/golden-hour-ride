@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rnd, U } from './util';
 import type { SkyParts } from './sky';
+import type { SeasonWeather } from '../core/seasons';
 
 const V3 = THREE.Vector3;
 
@@ -10,16 +11,17 @@ export interface Weather {
   cloud: number; cLit: number[]; cDark: number[]; mote: number; rays: number; rain: number; rough: number; tint: number;
   ground: number; paint: number; expo: number; snow: number;
 }
-export type WeatherName = 'golden' | 'overcast' | 'rain' | 'mist' | 'snow';
+export type WeatherName = 'golden' | 'overcast' | 'rain' | 'mist' | 'snow' | SeasonWeather;
 const clone = (w: Weather): Weather => JSON.parse(JSON.stringify(w)) as Weather;
 
 interface Parts {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.Camera; sky: SkyParts;
   terrainMat: THREE.MeshStandardMaterial; roadMat: THREE.MeshStandardMaterial; scenery: boolean;
+  /** the Four Seasons: only the year's weathers, which have no buttons */ seasons: boolean;
 }
 
 /** The overcast lid, rain and snow, the five weathers, and the slow change from one to the next. */
-export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery }: Parts) {
+export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery, seasons }: Parts) {
   const { hazeCol, hazeLum } = S;
   // An overcast lid: a dome that greys out the clear sky by a chosen amount.
   const domeU = { uH: { value: new V3() }, uZ: { value: new V3() }, uA: { value: 0 }, uPaint: { value: 0 }, uGain: { value: hazeLum * 1.5 }, uTime: U.time };
@@ -107,7 +109,7 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
 
   const hz = [hazeCol.r, hazeCol.g, hazeCol.b], grey = (r: number, g: number, b: number) => [r * hazeLum, g * hazeLum, b * hazeLum];
   const warmLit = grey(2.6, 1.75, 1.05), warmDark = grey(0.42, 0.45, 0.58);
-  const WEATHER: Record<WeatherName, Weather> = {
+  const WEATHER: Record<'golden' | 'overcast' | 'rain' | 'mist' | 'snow', Weather> = {
     golden:   { sun: 10,  sunCol: [1, 0.69, 0.44], hemi: 2.2, fog: 0.0007, fogCol: hz, dome: 0, domeH: hz, domeZ: hz,
                 cloud: 1, cLit: warmLit, cDark: warmDark, mote: 1, rays: 1, rain: 0, rough: 1, tint: 1, ground: 1, paint: 0, expo: 0.33, snow: 0 },
     overcast: { sun: 1.5, sunCol: [1, 1, 1], hemi: 7, fog: 0.0008, fogCol: grey(0.8, 0.83, 0.88), dome: 1, domeH: grey(0.8, 0.83, 0.88), domeZ: grey(0.5, 0.53, 0.6),
@@ -120,14 +122,29 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
     snow:     { sun: 5, sunCol: [1, 0.64, 0.46], hemi: 2.5, fog: 0.0015, fogCol: [hz[0]! * 0.8, hz[1]! * 0.86, hz[2]! * 1.05], dome: 0.4, domeH: hz, domeZ: grey(0.26, 0.33, 0.62),
                 cloud: 0.8, cLit: grey(1.7, 1.2, 1.05), cDark: grey(0.34, 0.4, 0.62), mote: 0, rays: 0.8, rain: 0, rough: 0.5, tint: 0.62, ground: 1, paint: 0, expo: 0.38, snow: 1 },
   };
+  // the Four Seasons' weathers (upstream 4ca39d8 L2706–2712; the first snow is upstream's alpsnow, without lying snow)
+  const G = WEATHER.golden, YEAR: Record<SeasonWeather, Weather> = {
+    spring: { ...G, sun: 9, sunCol: [1, 0.86, 0.68], hemi: 3.3, fog: 0.001, dome: 0.3, domeZ: grey(0.3, 0.45, 0.8), mote: 1.3, rays: 1.7, expo: 0.41 },
+    summer: { ...G, sun: 11, sunCol: [1, 0.82, 0.56], hemi: 3.4, fog: 0.001, dome: 0.5, domeZ: grey(0.16, 0.36, 0.9), cLit: grey(2.4, 2.2, 2.0), mote: 1.6, rays: 2.0, expo: 0.42 },
+    autumn: { ...G, sunCol: [1, 0.8, 0.58], hemi: 3.3, fog: 0.0008, fogCol: [hz[0]! * 1.02, hz[1]! * 0.95, hz[2]! * 0.85], dome: 0.9, domeH: grey(0.42, 0.66, 1.05),
+      domeZ: grey(0.08, 0.27, 0.9), cloud: 0.35, rays: 1.1, mote: 1.6, expo: 0.44 },
+    shower: { ...WEATHER.rain, sun: 1.2, sunCol: [1, 0.9, 0.78], hemi: 5.6, fog: 0.0013, fogCol: grey(0.6, 0.64, 0.68), domeH: grey(0.62, 0.66, 0.7), domeZ: grey(0.42, 0.46, 0.52),
+      cLit: grey(0.7, 0.73, 0.78), rough: 0.36, tint: 0.72, ground: 0.8, expo: 0.47 },       // a soft spring shower: grey but bright, the lane shining
+    automist: { ...WEATHER.mist, sun: 6, sunCol: [1, 0.78, 0.55], fog: 0.0062, mote: 1.6, rays: 2.0, expo: 0.36 },   // an autumn morning: low sun through mist
+    firstsnow: { ...G, sun: 6, sunCol: [1, 0.8, 0.62], hemi: 3.6, fog: 0.00085, fogCol: [hz[0]! * 0.92, hz[1]! * 0.95, hz[2]! * 1.04], dome: 0.35, domeH: hz,
+      domeZ: grey(0.5, 0.55, 0.68), cloud: 0.9, mote: 0, rays: 0.5, rough: 0.6, tint: 0.75, expo: 0.36, snow: 1 },
+    winter: { ...G, sun: 8, sunCol: [1, 0.78, 0.6], hemi: 3.0, fog: 0.0009, mote: 0.5 },
+  };
+  const ALL: Record<WeatherName, Weather> = { ...WEATHER, ...YEAR };
   const wx = clone(WEATHER.golden);
   let target = WEATHER.golden;
-  const isName = (n: string): n is WeatherName => n in WEATHER;
+  // on the lane only the year's weathers, so voice, keys and the phone cannot fight the season; elsewhere only this season's buttons
+  const allowed = (n: string): n is WeatherName => seasons ? Object.hasOwn(YEAR, n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
 
   /** Change the weather, at once or over a moment. Only the weathers this season offers (its buttons) are taken. */
   function setWeather(name: string, instant?: boolean) {
-    if (!isName(name) || !document.querySelector(`#wx [data-w="${name}"]`)) return;
-    target = WEATHER[name];
+    if (!allowed(name)) return;
+    target = ALL[name];
     if (instant) Object.assign(wx, clone(target));
     // re-bake what the road and bike reflect, using the new sky
     const u = domeU, was = [u.uA.value, u.uH.value.clone(), u.uZ.value.clone(), u.uPaint.value] as const;

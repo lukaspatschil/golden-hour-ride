@@ -4,7 +4,7 @@ import { lumaStdDev } from './fixtures/pixels';
 import type { Page } from '@playwright/test';
 
 // Every course and look.
-const URLS = ['/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?theme=christmas', '/?scenery'];
+const URLS = ['/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?course=seasons', '/?theme=christmas', '/?scenery'];
 
 async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await page.goto(url);
@@ -65,16 +65,16 @@ test('first frame', async ({ page }) => {
   expect(ms).toBeGreaterThan(0);
 });
 
-// The heaviest course must start within the budget too: M1's first frame (on /) plus 500 ms.
-test('first frame, Wienerwald, within budget', async ({ page }) => {
+// The heaviest courses must start within the budget too: M1's first frame (on /) plus 500 ms.
+for (const course of ['wienerwald', 'seasons']) test(`first frame, ${course}, within budget`, async ({ page }) => {
   const runs: number[] = [];
   for (let i = 0; i < 3; i++) {
-    await page.goto('/?course=wienerwald&run=' + i);
+    await page.goto(`/?course=${course}&run=` + i);
     runs.push(await waitForFirstFrame(page));
   }
   const ms = Math.round(runs.sort((a, b) => a - b)[1]!);
   const base = (JSON.parse(readFileSync('e2e/first-frame-baseline.json', 'utf8')) as { ms: number }).ms;
-  console.log(`Wienerwald first frame ${ms} ms, budget ${base + 500} ms`);
+  console.log(`${course} first frame ${ms} ms, budget ${base + 500} ms`);
   expect(ms).toBeLessThanOrEqual(base + 500);
 });
 

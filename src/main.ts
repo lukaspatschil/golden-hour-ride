@@ -22,6 +22,8 @@ import * as pasture from './scene/pasture';
 import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
+import * as seasons from './scene/seasons';
+import { startYear, startKey, yearAt, dials, weatherFor } from './core/seasons';
 import * as buildings from './scene/buildings';
 import * as clouds from './scene/clouds';
 import * as dust from './scene/dust';
@@ -71,6 +73,8 @@ const XMAS = params.get('theme') === 'christmas' && ENTRY.scenery.includes('chal
 // Scenery mode (?scenery): the ride drifts along on its own at a gentle pace with nothing on screen and the weather
 // slowly changing, for leaving on in the background. ?scenery=nobars also hides the handlebars.
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
+// the Four Seasons: ?season=spring|summer|autumn|winter or 0–4 is where in the year the ride begins (autumn if none)
+const Y0 = ENTRY.scenery.includes('seasons') ? startYear(params.get('season')) : null;
 
 /* ---------- the scene, built in this order: every part draws from one seeded random sequence ---------- */
 initLoading(params);
@@ -81,28 +85,30 @@ const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c')
 const S = sky.build(gl, scene, XMAS);
 const real = realCourse(course);
 if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
-initPlaces(COURSE, XMAS);
+initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0));
 const road = roads.line(course.file), LEN = road.len;
-const ground = terrain.build(scene, road, real, S, img, XMAS);
+const open = Y0 === null ? null : seasons.openCountry(road);
+const ground = terrain.build(scene, road, real, S, img, XMAS, open);
 const tarmac = roads.build(scene, road, img, XMAS);
 const verge = grass.build(scene, road, ground, XMAS);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
-pasture.build(scene, road, ground, verge, stamps, XMAS);
+const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS);
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
 const snow = XMAS ? buildSnowman(scene, road, ground, chalets) : null;
 if (snow?.at) built['snowman'] = snow.at;
-pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null);
+const trees = pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
+const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
 if (real) buildings.build(scene, road, ground, real);
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
-const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery });
+const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
 const bars = cockpit.build(scene);
@@ -138,7 +144,7 @@ initRideLog(ENTRY);
 initVoice(setWeather, XMAS);
 initAudio(XMAS);
 placeChristmasSound(chalets, camera);
-placeWorldSound(camera, road, LEN, COURSE, XMAS, built);
+placeWorldSound(camera, road, LEN, COURSE, XMAS, built, lane ? () => st.year ?? 0 : null);
 initSound();
 const pacerRider = buildRider(scene, false), ghostRider = buildRider(scene, true), liveRigs = liveRiderRigs(scene);
 initPacer(pacerRider);
@@ -171,13 +177,17 @@ const star = XMAS ? buildStar(scene, camera, wx, pose.t, () => $('title').hidden
 st.santa = d => santa ? santa.go(U.time.value, d) : 'Christmas ride only';
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
-let sceneT = 0, sceneI = 0, first = true, frameFailed = false;
+let sceneT = 0, sceneI = 0, first = true, frameFailed = false, year = '';
 
 function frame(dt: number) {
   U.time.value += dt;
   road.at(st.s, pose);
   physicsStep(st, dt, { slope: pose.t.y, scenery });
-  if (scenery) {
+  if (lane) {                                    // the year: one season a lap, the weather with it
+    const y = st.year = yearAt(Y0!, st.dist, LEN), w = weatherFor(y);
+    lane.update(dials(y));
+    if (w !== year) { setWeather(w, !year); year = w; }
+  } else if (scenery) {
     sceneT += dt;
     if (sceneT >= SCENE_PLAN[sceneI]![1]) { sceneT = 0; sceneI = (sceneI + 1) % SCENE_PLAN.length; setWeather(SCENE_PLAN[sceneI]![0]); }
   }

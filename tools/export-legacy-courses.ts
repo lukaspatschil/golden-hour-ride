@@ -23,6 +23,16 @@ export function valleyControl(): [number, number, number][] {
   return ctrl;
 }
 
+/** The Four Seasons lane (upstream 4ca39d8 index.html L715–717, MIT): a quiet lane wandering round parkland, nearly flat. */
+export function seasonsControl(): [number, number, number][] {
+  const ctrl: [number, number, number][] = [];
+  for (let i = 0; i < 30; i++) {
+    const a = i / 30 * Math.PI * 2, r = 770 + 95 * Math.sin(a * 2 + 0.4) + 60 * Math.sin(a * 5 + 1.7) + 28 * Math.sin(a * 9 + 0.3);
+    ctrl.push([Math.cos(a) * r, 40 + 6 * Math.sin(a * 2 + 1) + 3 * Math.sin(a * 5), Math.sin(a) * r]);
+  }
+  return ctrl;
+}
+
 /** The road exactly as the browser sampled it up to M4: a closed centripetal Catmull-Rom curve, N points every ~1.5 m. */
 export function sampleRoad(ctrl: [number, number, number][]): { len: number; points: THREE.Vector3[] } {
   const curve = new THREE.CatmullRomCurve3(ctrl.map(p => new THREE.Vector3(...p)), true, 'centripetal');
@@ -34,8 +44,8 @@ export function sampleRoad(ctrl: [number, number, number][]): { len: number; poi
 const r = (v: number, d: number) => Math.round(v * d) / d;
 
 /** Format 2 for one course; heights is the heights.bin content, or null for a course without surveyed ground. */
-export function exportCourse(id: string, start: number, legacy: LegacyCourse | null): { json: CourseFile; heights: Uint8Array | null } {
-  const { len, points } = sampleRoad(legacy ? legacy.road : valleyControl());
+export function exportCourse(id: string, start: number, legacy: LegacyCourse | null, ctrl = valleyControl()): { json: CourseFile; heights: Uint8Array | null } {
+  const { len, points } = sampleRoad(legacy ? legacy.road : ctrl);
   const origin = legacy?.origin;
   const ll = origin ? points.map(p => bngToLatLon(origin[0] + p.x, origin[1] - p.z)) : null;
   const json: CourseFile = {
@@ -61,7 +71,11 @@ export function readLegacy(...files: string[]): Record<string, LegacyCourse> {
   return win.RIDE_COURSES!;
 }
 
-if (process.argv[1]?.endsWith('vite-node')) {          // run directly, not imported by the test
+// npx vite-node tools/export-legacy-courses.ts seasons: only the Four Seasons lane, which needs no legacy file
+if (process.argv[1]?.endsWith('vite-node') && process.argv[2] === 'seasons') {
+  mkdirSync('public/courses/seasons', { recursive: true });
+  writeFileSync('public/courses/seasons/course.json', JSON.stringify(exportCourse('seasons', 0, null, seasonsControl()).json));
+} else if (process.argv[1]?.endsWith('vite-node')) {          // run directly, not imported by the test
   const legacy = readLegacy('public/courses/legacy/leckhampton.js', 'public/courses/legacy/leckhampton_osm.js');
   for (const [id, start, raw] of [['valley', 0, null], ['leckhampton', 850, legacy['leckhampton']!]] as const) {
     const { json, heights } = exportCourse(id, start, raw);

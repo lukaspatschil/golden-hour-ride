@@ -7,7 +7,7 @@ import type { Pacer } from './core/pacer';
  * `window.ride` is an interface others rely on, so its names do not change:
  * - The phone shifter (public/remote-laptop.js) uses `toast`, `say`, `stopped`, `bike.point`, `pacer.on`, `pacer.wait`,
  *   `pacer.watts`, `setPacer`, `setDevices`, `restart`, `glance` and `lookTo`.
- * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap`, `setLapTarget`, `stream`, `setStream`, `snd`, `setSound` and `setVol`, and set
+ * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap`, `setLapTarget`, `stream`, `setStream`, `snd`, `setSound`, `setVol` and `year`, and set
  *   `time`, `dist`, `track` and `stopped` directly between frames. Code reads these fields afresh each time and never
  *   replaces `trace`, `bike` or `pacer`.
  * The hooks are filled in by the modules that own them while the page starts.
@@ -75,6 +75,7 @@ export interface RideState {
   /** the lap count back to 1 (New ride) */ lapReset?: () => void;
   /** the summary's lap line, or "" */ lapResult?: () => string;
   /** how long the last frame took on the main thread, ms */ frameMs?: number;
+  /** where in the year the Four Seasons lane is, 0–4 (spring, summer, autumn, winter) */ year?: number;
   /** live riders heard and not yet gone (net/live.ts), read-only */ readonly peers?: unknown[];
 }
 
