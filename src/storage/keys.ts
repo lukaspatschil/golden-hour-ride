@@ -11,6 +11,10 @@ export const KEYS = {
   stream: 'golden-hour-ride-stream',      // the streaming view: { on, name }
 } as const;
 
+/** Kept in sessionStorage, so for the life of the tab: a device to rejoin after the page changes (trainer, strap: the
+ *  time it was connected as the page went), and the phone's pairing (read by public/remote-laptop.js, same string). */
+export const SESSION_KEYS = { rejoin: 'golden-hour-ride-rejoin', rejoinHr: 'golden-hour-ride-rejoin-hr', remote: 'golden-hour-ride-remote' } as const;
+
 /** The fastest ride per course, until M7. */
 export const ghostKey = (course: string): string => 'golden-hour-ride-ghost-' + course;
 /** The best lap per course, with its time at every 25 m. Stays in this browser (not on the server), like the ghost did. */

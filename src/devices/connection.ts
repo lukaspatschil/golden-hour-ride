@@ -9,6 +9,9 @@ export interface Remembered { id: string; name: string }
 
 export const STALE_MS = 3000, RETRIES = 6, RETRY_MS = 2500;
 
+/** A device was connected as the last page went (flag: its Date.now()), at most 2 minutes ago: the new page rejoins it. */
+export const rejoinDue = (flag: string | null, now: number): boolean => { const t = Number(flag); return t > 0 && now - t >= 0 && now - t <= 120_000; };
+
 export interface ConnectionOptions<D> {
   /** connect to the device and start reading it; throws when it will not */
   use(dev: D): Promise<void>;
@@ -64,6 +67,16 @@ export class DeviceConnection<D extends DeviceLike> {
       try { await this.o.use(dev); return; } catch (err) { this.o.onError?.(err); }
     }
     if (!this.dev) this.set('failed');
+  }
+
+  /** After a page change: the allowed devices, a few times 1.5 s apart (the last page may still be letting go). true when
+   *  one answered. Never opens the browser's list: without a click, only devices it already allows can be reached. */
+  async rejoinAfterLoad(): Promise<boolean> {
+    for (let go = 0; go < 3 && !this.dev; go++) {
+      if (go) await this.sleep(1500);
+      for (const d of await this.candidates()) { try { await this.o.use(d); break; } catch (err) { this.o.onError?.(err); } }
+    }
+    return !!this.dev;
   }
 
   remembered(): Remembered | null { return this.o.memory.get(); }

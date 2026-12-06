@@ -8,6 +8,8 @@ import { setDevices } from '../ui/devices-panel';
 import { report } from '../diag/ring';
 import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr } from '../storage/prefs';
 import { DeviceConnection } from './connection';
+import { rejoinAcrossPages } from './rejoin';
+import { SESSION_KEYS } from '../storage/keys';
 import { parseIndoorBikeData } from './parse/ftms';
 import { createCyclingPowerParser } from './parse/cycling-power';
 
@@ -213,4 +215,6 @@ export function initTrainer(): void {
   });
   btLabel();
   setHills(HILLS * 100);
+  void rejoinAcrossPages(SESSION_KEYS.rejoin, conn, () => { bike.busyJoin = true; $('ds-trainer').textContent = 'Reconnecting…'; $('devlabel').textContent = 'Reconnecting bike…'; })
+    .then(back => { if (back === null) return; bike.busyJoin = false; btLabel(); if (!back) $('ds-trainer').textContent = 'Press Reconnect to carry on'; });
 }

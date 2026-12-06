@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures/test';
+import { test, expect, waitForFirstFrame } from './fixtures/test';
 
 // CUJ 4: a trainer with FTMS and a heart-rate strap
 test.use({ bt: 'ftms' });
@@ -30,11 +30,25 @@ test('zeigt Puls und Trittfrequenz, schreibt sie in die TCX-Datei, verbindet neu
   await expect(page.locator('#h-hr')).toHaveText('142');
   expect(await page.evaluate(() => (window as any).__bt.strapConnects)).toBe(2);
 
-  // after a reload both devices offer to reconnect
+  // a course change reloads the page: both devices rejoin on their own, with no click
+  await page.locator('#course').click();
+  await page.locator('#places [data-p="leckhampton"]').click();
+  await page.waitForURL(/leckhampton/);
+  await waitForFirstFrame(page);
+  await page.evaluate(() => (window as any).ride.setDevices(true));
+  await expect(page.locator('#ds-trainer')).toHaveText('Power and gradient');
+  await expect(page.locator('#ds-hr')).toHaveText('Connected');
+  expect(await page.evaluate(() => [(window as any).__bt.connects, (window as any).__bt.strapConnects])).toEqual([1, 1]);
+
+  // a page that comes back after more than 2 minutes only offers to reconnect
+  await page.evaluate(() => { addEventListener('pagehide', () => { for (const k of ['golden-hour-ride-rejoin', 'golden-hour-ride-rejoin-hr']) sessionStorage.setItem(k, String(Date.now() - 180_000)); }); });
   await page.reload();
+  await waitForFirstFrame(page);
   await page.evaluate(() => (window as any).ride.setDevices(true));
   await expect(page.locator('#bt')).toHaveText('Reconnect');
   await expect(page.locator('#hrbt')).toHaveText('Reconnect');
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => [(window as any).__bt.connects, (window as any).__bt.strapConnects])).toEqual([0, 0]);
   await page.locator('#hrbt').click();
   await expect(page.locator('#ds-hr')).toHaveText('Connected');
 });

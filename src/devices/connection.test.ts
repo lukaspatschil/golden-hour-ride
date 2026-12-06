@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { DeviceConnection, type ConnectionOptions, type Remembered, RETRIES } from './connection';
+import { DeviceConnection, type ConnectionOptions, type Remembered, RETRIES, rejoinDue } from './connection';
 
 interface Dev { id: string; name?: string }
 const a: Dev = { id: 'a', name: 'Kickr' }, b: Dev = { id: 'b' };
@@ -110,5 +110,27 @@ describe('DeviceConnection', () => {
     await p;
     expect(conn.tries).toBe(1);
     vi.useRealTimers();
+  });
+});
+
+describe('rejoin after a page change', () => {
+  it('is due only for a flag from the last 2 minutes', () => {
+    const n = 1_000_000;
+    expect(rejoinDue(null, n)).toBe(false);
+    expect(rejoinDue('abc', n)).toBe(false);
+    expect(rejoinDue(String(n - 1000), n)).toBe(true);
+    expect(rejoinDue(String(n - 120_001), n)).toBe(false);
+    expect(rejoinDue(String(n + 1000), n)).toBe(false);
+  });
+  it('tries the allowed devices up to three times, 1.5 s apart', async () => {
+    let calls = 0;
+    const s = setup({ getDevices: async () => [a], use: async d => { if (++calls < 3) throw new Error('busy'); s.conn.connected(d); } });
+    expect(await s.conn.rejoinAfterLoad()).toBe(true);
+    expect(s.sleeps).toEqual([1500, 1500]);
+  });
+  it('gives up after three rounds, and with nothing allowed', async () => {
+    const s = setup({ getDevices: async () => [a], use: async () => { throw new Error('gone'); } });
+    expect(await s.conn.rejoinAfterLoad()).toBe(false);
+    expect(await setup().conn.rejoinAfterLoad()).toBe(false);
   });
 });

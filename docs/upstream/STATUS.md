@@ -18,7 +18,7 @@ Standing decisions for this run:
 | 01 | Lap times and target | done | 849afc8 |
 | 08 | Ride numbers bottom left | done (A and B) | d0f8527 |
 | 09 | Streaming view | done | (this commit) |
-| 11 | Devices survive course change | todo | |
+| 11 | Devices survive course change | done | (this commit) |
 | 13 | Christmas extras | todo | |
 | 12 | World sounds and music | todo | |
 | 10 | Settings panel | todo | |

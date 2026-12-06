@@ -19,3 +19,11 @@ export function remove(key: string): void {
 export function keysFrom(prefix: string): string[] {
   try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch (err) { report('storage', err); return []; }
 }
+
+/** The tab's sessionStorage: as the page goes, note a value; the next page in this tab takes it (read once, then gone). */
+export function noteForNextPage(key: string, value: string): void {
+  try { sessionStorage.setItem(key, value); } catch (err) { report('storage', err); }
+}
+export function takeFromLastPage(key: string): string | null {
+  try { const v = sessionStorage.getItem(key); sessionStorage.removeItem(key); return v; } catch (err) { report('storage', err); return null; }
+}

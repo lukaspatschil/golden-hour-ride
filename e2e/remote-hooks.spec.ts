@@ -57,3 +57,27 @@ test('Ohne Trainer ändern hoch und runter die Leistung', async ({ page }) => {
   expect(await say('gear four')).toBe('Gears need a smart trainer');
   await expect(page.locator('#gval')).toHaveText('Gear 6');
 });
+
+test('the phone keeps its pairing across a course change, and the code stays out of the address', async ({ page }) => {
+  const queue: { at: number; action: string }[] = [], polled: string[] = [];
+  await page.route('**/api/remote/poll**', route => { polled.push(route.request().url()); return route.fulfill({ json: { now: Date.now(), taps: queue.splice(0) } }); });
+  await page.route('**/api/remote/state', route => route.fulfill({ json: {} }));
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  await page.evaluate(() => (window as any).ride.setDevices(true));
+  await page.locator('#rm-btn').click();
+  const code: string = await page.evaluate(() => (window as any).rideRemote.code);
+  queue.push({ at: Date.now(), action: 'hello' });
+  await expect(page.locator('#ds-phone')).toHaveText('Your phone is connected');
+
+  await page.locator('#course').click();
+  await page.locator('#places [data-p="leckhampton"]').click();
+  await page.waitForURL(/leckhampton/);
+  await waitForFirstFrame(page);
+  expect(page.url()).not.toContain(code);
+  expect(await page.evaluate(() => (window as any).rideRemote.code)).toBe(code);
+  await expect(page.locator('#ds-phone')).toHaveText('Your phone is connected');   // polling again with no new scan
+  await expect(page.locator('#rm-panel')).toBeHidden();
+  polled.length = 0;
+  await expect.poll(() => polled.some(u => u.includes('code=' + code))).toBe(true);
+});

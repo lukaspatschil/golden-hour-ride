@@ -4,6 +4,8 @@ import { $ } from '../ui/dom';
 import { report } from '../diag/ring';
 import { loadHr, saveHr } from '../storage/prefs';
 import { DeviceConnection } from './connection';
+import { rejoinAcrossPages } from './rejoin';
+import { SESSION_KEYS } from '../storage/keys';
 import { parseHeartRate } from './parse/heart-rate';
 
 type Char = BluetoothRemoteGATTCharacteristic;
@@ -66,4 +68,6 @@ export function initHeartRate(): void {
     } finally { strap.busy = false; }
   });
   label();
+  void rejoinAcrossPages(SESSION_KEYS.rejoinHr, conn, () => { strap.busy = true; conn.connecting(); })
+    .then(back => { if (back === null) return; strap.busy = false; if (!back) { conn.lost(); $('ds-hr').textContent = 'Press Reconnect to carry on'; } });
 }
