@@ -90,6 +90,7 @@ canvas#c { display: block; width: 100vw; height: 100vh; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags { display: none; }
 body.clean { cursor: none; }
+body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and the mouse left alone for a few seconds */
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 34vw; text-align: right; }
 #h-pg { white-space: pre-line; }   /* riders, ahead, behind: stacked, clear of the credit */
 /* minimap: a panel bottom left, above the HUD; too cramped below 700 × 500, so gone there (phones included) */

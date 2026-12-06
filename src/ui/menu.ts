@@ -73,7 +73,22 @@ export function setMenu(open: boolean): void {
   if (open) { $('help').hidden = true; setDevices(false); }
 }
 
+/** Once you are riding and the mouse has been still for three seconds the pointer hides; any movement brings it back. */
+function initIdlePointer(): void {
+  let still: ReturnType<typeof setTimeout> | undefined;
+  const idle = () => {
+    if (st.v > 1 && !st.stopped && !document.querySelector('#menu:not([hidden]), #devices:not([hidden]), #help:not([hidden]), #places:not([hidden]), #log:not([hidden]), #title:not([hidden])')) document.body.classList.add('nocursor');
+    else still = setTimeout(idle, 3000);
+  };
+  const moved = (e: MouseEvent) => {
+    if (e.type === 'mousemove' && !e.movementX && !e.movementY) return;   // Chrome fires still moves on layout changes
+    document.body.classList.remove('nocursor'); clearTimeout(still); still = setTimeout(idle, 3000);
+  };
+  addEventListener('mousemove', moved); addEventListener('mousedown', moved); still = setTimeout(idle, 3000);
+}
+
 export function initMenu(): void {
+  initIdlePointer();
   $('menubtn').addEventListener('click', () => setMenu(!!$('menu').hidden));
   $('c').addEventListener('click', () => { setMenu(false); setDevices(false); $('help').hidden = true; $('places').hidden = true; if (!$('log').hidden) $('logbtn').click(); });
   addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu(!!$('menu').hidden); });
