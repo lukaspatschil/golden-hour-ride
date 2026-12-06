@@ -40,32 +40,44 @@ export type OpenCountry = ReturnType<typeof openCountry>;
 
 const uTint = { value: new THREE.Vector3(1, 1, 1) }, uLeaf = { value: new THREE.Vector3(1, 1, 1) }, uCover = { value: 1 };
 
-/** Ground and grass take the season's tint. */
-function tint(mat: THREE.Material) {
-  const was = mat.onBeforeCompile.bind(mat);
-  mat.onBeforeCompile = (s, r) => {
-    was(s, r);
-    s.uniforms['uSeasTint'] = uTint;
-    s.fragmentShader = 'uniform vec3 uSeasTint;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= uSeasTint;');
-  };
+/** A shader hook added on top of a material's own, with its own program cache key. */
+function hook(mat: THREE.Material, key: string, f: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
+  const was = mat.onBeforeCompile.bind(mat), wasKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => { was(s, r); f(s); };
+  mat.customProgramCacheKey = () => wasKey() + key;
 }
 
-/** Leaves in the season's colour, thinning to bare twigs; the twigs (redder than green) stay all year. */
-function leaves(mat: THREE.Material) {
-  const was = mat.onBeforeCompile.bind(mat);
-  mat.onBeforeCompile = (s, r) => {
-    was(s, r);
-    Object.assign(s.uniforms, { uLeaf, uCover });
-    s.fragmentShader = 'uniform vec3 uLeaf; uniform float uCover;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+/** Ground and grass take the season's tint. */
+function tint(mat: THREE.Material) {
+  hook(mat, '|seasTint', s => {
+    s.uniforms['uSeasTint'] = uTint;
+    s.fragmentShader = 'uniform vec3 uSeasTint;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= uSeasTint;');
+  });
+}
+
+/** Leaves in the season's colour, thinning to bare twigs; the twigs (redder than green) stay all year. The shadow takes
+ *  the same leaves, so bare trees cast bare shadows. */
+const BARE = `#include <map_fragment>
       float twig = step(diffuseColor.g, diffuseColor.r);
       float hs = fract(sin(dot(floor(vMapUv * 48.), vec2(12.9898, 78.233))) * 43758.5453);
-      if (twig < 0.5 && hs > uCover) discard;
+      if (twig < 0.5 && hs > uCover) discard;`;
+function leaves(tree: THREE.Mesh) {
+  const mat = tree.material as THREE.MeshStandardMaterial;
+  hook(mat, '|seasLeaf', s => {
+    Object.assign(s.uniforms, { uLeaf, uCover });
+    s.fragmentShader = 'uniform vec3 uLeaf; uniform float uCover;\n' + s.fragmentShader.replace('#include <map_fragment>', `${BARE}
       diffuseColor.rgb = mix(uLeaf * (0.12 + 0.9 * diffuseColor.g) * (0.8 + 0.4 * fract(hs * 7.31)), diffuseColor.rgb, twig);`);
-  };
+  });
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mat.map, alphaTest: mat.alphaTest });
+  hook(depth, '|seasLeaf', s => {
+    s.uniforms['uCover'] = uCover;
+    s.fragmentShader = 'uniform float uCover;\n' + s.fragmentShader.replace('#include <map_fragment>', BARE);
+  });
+  tree.customDepthMaterial = depth;
 }
 
 /** The lake (upstream L995–1017, plain water instead of its reflection shader), and the season's hooks on the ground, grass and trees. */
-export function build(scene: THREE.Scene, road: Road, open: OpenCountry, ground: THREE.Material[], trees: THREE.Material) {
+export function build(scene: THREE.Scene, road: Road, open: OpenCountry, ground: THREE.Material[], trees: THREE.Mesh) {
   const { P, n: N } = road, { LAKE, lakeE } = open;
   const lp: number[] = [], li: number[] = [], ev: number[] = [], NA = 100, NB = 30, vid = (a: number, b: number) => a * (NB + 1) + b;
   for (let a = 0; a <= NA; a++) for (let b = 0; b <= NB; b++) {

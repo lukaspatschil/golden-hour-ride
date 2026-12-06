@@ -146,5 +146,5 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     fol.setColorAt(i, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
   });
   for (const m of [fol, trunk]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
-  return folMat;
+  return fol;
 }

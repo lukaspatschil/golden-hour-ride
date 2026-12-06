@@ -15,7 +15,8 @@ export function joinCheck(peer: Peer | undefined, now: number, courses: readonly
 }
 
 export const joinLink = (p: Peer): string =>
-  `?course=${encodeURIComponent(p.c)}&join=${p.uid}&s=${p.s.toFixed(1)}&spd=${p.spd.toFixed(2)}&at=${Math.round(p.at)}`;
+  `?course=${encodeURIComponent(p.c)}&join=${p.uid}&s=${p.s.toFixed(1)}&spd=${p.spd.toFixed(2)}&at=${Math.round(p.at)}` +
+  (p.y === undefined ? '' : `&season=${p.y.toFixed(3)}`);          // the Four Seasons: begin in their season
 
 export interface JoinParams { uid: string; s: number; spd: number; at: number }
 /** The join parameters from the URL, checked, or null. */

@@ -17,16 +17,21 @@ export const startYear = (v: string | null): number => year(v === null ? START.a
 /** The season a ride began in, for the buttons. */
 export const startKey = (y0: number): SeasonKey => SEASON_KEYS[Math.floor(year(y0))]!;
 /** The year on a ride: laps counted at the lap line (course start), as the lap timer does, and where in the lap you are. */
-export interface YearRide { y0: number; laps: number; last: number | null; p0: number; dist: number }
-export const newYear = (y0: number): YearRide => ({ y0, laps: 0, last: null, p0: 0, dist: 0 });
-/** Each frame: s on a loop of len from start; dist is the ride's distance, which drops only on Restart or New ride, where
- *  the year begins again. Over the line forward a lap more, back over it a lap less; a skip moves the year as far as it moves you. */
-export function stepYear(r: YearRide, s: number, start: number, len: number, dist: number): number {
+export interface YearRide { y0: number; laps: number; last: number | null; p0: number; moved: boolean }
+export const newYear = (y0: number): YearRide => ({ y0, laps: 0, last: null, p0: 0, moved: false });
+/** Restart and New ride: the year begins again from where you are on the next frame. */
+export const resetYear = (r: YearRide): void => { r.last = null; };
+/** A move that is not riding (the join correction): the year stays where it is, whichever way the jump went. */
+export const movedYear = (r: YearRide): void => { r.moved = true; };
+/** Each frame: s on a loop of len from start. Over the line forward a lap more, back over it a lap less; a skip moves the
+ *  year as far as it moves you. */
+export function stepYear(r: YearRide, s: number, start: number, len: number): number {
   const p = wrap(s - start, len);
-  if (r.last === null || dist < r.dist) { r.laps = 0; r.p0 = p; }
+  if (r.last === null) { r.laps = 0; r.p0 = p; }
+  else if (r.moved) r.p0 += p - r.last;
   else if (p < r.last - len / 2) r.laps++;
   else if (p > r.last + len / 2) r.laps--;
-  r.last = p; r.dist = dist;
+  r.last = p; r.moved = false;
   return year(r.y0 + r.laps + (p - r.p0) / len);
 }
 

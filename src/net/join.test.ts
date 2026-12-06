@@ -17,6 +17,7 @@ test('the link carries course, rider, place, speed and arrival time, and reads b
   const link = joinLink(peer({}, 1234.4));
   expect(link).toBe(`?course=valley&join=${A}&s=500.0&spd=10.00&at=1234`);
   expect(parseJoin(link)).toEqual({ uid: A, s: 500, spd: 10, at: 1234 });
+  expect(joinLink(peer({ c: 'seasons', y: 3.25 }, 0))).toMatch(/&season=3\.250$/);   // the Four Seasons: their season
   expect(parseJoin('?course=valley')).toBeNull();
   expect(parseJoin(`?join=${A}&s=x&spd=1&at=1`)).toBeNull();
   expect(parseJoin(`?join=not-a-uid&s=1&spd=1&at=1`)).toBeNull();

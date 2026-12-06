@@ -39,6 +39,8 @@ export interface RideState {
   goNear?: (x: number, z: number) => number;
   /** minimap pixel (CSS px) and course x, z of the road s metres along */ mapAt?: (s: number) => [number, number, number, number];
   weather?: (name: string, instant?: boolean) => void;
+  /** the weather the sky is going to, for the tests */ weatherNow?: () => string;
+  /** the Four Seasons year begins again (Restart, New ride) */ yearReset?: () => void;
   trace?: number[];
   keepGhost?: () => boolean;
   setGhost?: (on: boolean) => string;

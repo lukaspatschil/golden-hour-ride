@@ -137,14 +137,14 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
   };
   const ALL: Record<WeatherName, Weather> = { ...WEATHER, ...YEAR };
   const wx = clone(WEATHER.golden);
-  let target = WEATHER.golden;
+  let target = WEATHER.golden, now = 'golden';
   // on the lane only the year's weathers, so voice, keys and the phone cannot fight the season; elsewhere only this season's buttons
   const allowed = (n: string): n is WeatherName => seasons ? Object.keys(YEAR).includes(n) : n in WEATHER && !!document.querySelector(`#wx [data-w="${n}"]`);
 
   /** Change the weather, at once or over a moment. Only the weathers this season offers (its buttons) are taken. */
   function setWeather(name: string, instant?: boolean) {
     if (!allowed(name)) return;
-    target = ALL[name];
+    target = ALL[name]; now = name;
     if (instant) Object.assign(wx, clone(target));
     // re-bake what the road and bike reflect, using the new sky
     const u = domeU, was = [u.uA.value, u.uH.value.clone(), u.uZ.value.clone(), u.uPaint.value] as const;
@@ -179,6 +179,6 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
     roadMat.roughness = wx.rough; roadMat.color.setScalar(wx.tint);     // wet tarmac: darker and glossier
     renderer.toneMappingExposure = wx.expo;
   }
-  return { wx, setWeather, stepWeather, rainVel: rainU.uVel.value };
+  return { wx, setWeather, stepWeather, rainVel: rainU.uVel.value, now: () => now };
 }
 export type WeatherParts = ReturnType<typeof build>;

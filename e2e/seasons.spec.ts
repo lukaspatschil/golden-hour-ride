@@ -14,6 +14,7 @@ test('The Four Seasons: begins in autumn, the buttons pick the season, each lap 
   await expect(page.locator('#wx')).toBeHidden();                  // the year brings the weather
   expect(await ride(page, 'year')).toBeCloseTo(2.55, 2);
   await page.evaluate(() => (window as any).ride.weather('rain'));    // voice, keys and the phone cannot set a weather here
+  expect(await ride(page, 'weatherNow()')).toBe('autumn');
   const len = await page.evaluate(() => fetch('courses/seasons/course.json').then(r => r.json()).then(c => c.length));
   for (const f of [0.4, 0.75]) {                                   // on into winter, in jumps under half a lap so they count forward
     await page.evaluate(s => { (window as any).ride.s = s; }, len * f);

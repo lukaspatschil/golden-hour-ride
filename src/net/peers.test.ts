@@ -8,6 +8,9 @@ test('encode rounds, and decode reads it back', () => {
   const m = encodePos({ uid: A, c: 'valley', cv: 1, s: 12.345, spd: 8.3333, w: 201.6, src: 'slider', seq: 7 });
   expect(m).toEqual({ v: 1, uid: A, c: 'valley', cv: 1, s: 12.3, spd: 8.33, w: 202, src: 'slider', seq: 7 });
   expect(decodePos(JSON.parse(JSON.stringify(m)), A)).toEqual(m);
+  const y = encodePos({ uid: A, c: 'seasons', cv: 1, s: 1, spd: 1, w: 1, src: 'slider', seq: 1, y: 2.12345 });
+  expect(decodePos(JSON.parse(JSON.stringify(y)), A)?.y).toBe(2.123);
+  expect(decodePos({ ...y, y: 'x' }, A)).not.toHaveProperty('y');                 // a bad year goes, the position stays
   expect(JSON.stringify(m).length).toBeLessThan(160);
 });
 

@@ -50,6 +50,7 @@ function resetNumbers(): void {
   st.dist = st.time = st.work = st.climb = 0; st.track = []; st.sampled = -1;
   if (st.pacerReset) st.pacerReset();
   if (st.ghostReset) st.ghostReset();
+  st.yearReset?.();
   if (st.lapReset) st.lapReset();
 }
 

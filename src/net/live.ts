@@ -97,7 +97,7 @@ export const reconnectLive = (): void => void stopping.then(connect);
  *  (no frames run there) or in scenery mode (live is never started). */
 export function sendPos(src: Source): void {
   if (!mine || !mineReady || !course || !me) return;
-  void mine.send({ type: 'broadcast', event: 'pos', payload: encodePos({ uid: me, c: course.id, cv: course.version, s: st.s, spd: st.v, w: st.power, src, seq: ++seq }) });
+  void mine.send({ type: 'broadcast', event: 'pos', payload: encodePos({ uid: me, c: course.id, cv: course.version, s: st.s, spd: st.v, w: st.power, src, seq: ++seq, ...(st.year === undefined ? {} : { y: st.year }) }) });
 }
 
 /** Riders on this road now, for the opponent list. Those quiet for 30 s are dropped here. */

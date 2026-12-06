@@ -23,7 +23,7 @@ import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/ch
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
 import * as seasons from './scene/seasons';
-import { startYear, startKey, newYear, stepYear, dials, weatherFor } from './core/seasons';
+import { startYear, startKey, newYear, stepYear, resetYear, movedYear, dials, weatherFor } from './core/seasons';
 import * as buildings from './scene/buildings';
 import * as clouds from './scene/clouds';
 import * as dust from './scene/dust';
@@ -125,6 +125,7 @@ st.goNear = (x, z) => {                // for checking: ride to the road nearest
   st.s = Math.max(0, b * LEN / road.n - 60); return Math.round(Math.sqrt(bd));
 };
 st.weather = (n, i) => setWeather(n, i);
+st.weatherNow = sky2.now;
 st.lens = () => post.read();
 st.hoodX = side => bars.hoodX(side, camera);
 initInput(LEN);
@@ -179,13 +180,14 @@ st.santa = d => santa ? santa.go(U.time.value, d) : 'Christmas ride only';
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let sceneT = 0, sceneI = 0, first = true, frameFailed = false, year = '';
 const yearRide = newYear(Y0 ?? 0);
+st.yearReset = () => resetYear(yearRide);
 
 function frame(dt: number) {
   U.time.value += dt;
   road.at(st.s, pose);
   physicsStep(st, dt, { slope: pose.t.y, scenery });
   if (lane) {                                    // the year: one season a lap, the weather with it
-    const y = st.year = stepYear(yearRide, st.s, course.file.start, LEN, st.dist), w = weatherFor(y);
+    const y = st.year = stepYear(yearRide, st.s, course.file.start, LEN), w = weatherFor(y);
     lane.update(dials(y));
     if (w !== year) { setWeather(w, !year); year = w; }
   } else if (scenery) {
@@ -206,7 +208,7 @@ function frame(dt: number) {
   updateGhost(dt);
   if (!scenery) updateLaps(dt, !!(gaze.yaw || gaze.pitch));
   const now = Date.now(), them = join && joining ? peerOf(join.uid) : undefined;
-  if (them) { joining = false; const s = joinCorrect(st.s, them, now, LEN); if (s !== null) st.s = s; }
+  if (them) { joining = false; const s = joinCorrect(st.s, them, now, LEN); if (s !== null) { st.s = s; movedYear(yearRide); } }
   const list = opponents(st.s, pacer, ghost, liveRiders(now), LEN);
   for (const o of list) if (o.kind !== 'peer') {                                  // the pacer and the ghost, on their lines
     const r = o.kind === 'pacer' ? pacerRider : ghostRider;

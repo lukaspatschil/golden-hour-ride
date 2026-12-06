@@ -8,7 +8,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, C
 
 export type Source = 'trainer' | 'slider';
 /** One position, once a second while riding, on the sender's own topic `riders:<uid>`. */
-export interface Pos { v: 1; uid: string; c: string; cv: number; s: number; spd: number; w: number; src: Source; seq: number }
+export interface Pos { v: 1; uid: string; c: string; cv: number; s: number; spd: number; w: number; src: Source; seq: number; /** the Four Seasons: where in the year, 0–4 */ y?: number }
 /** What a rider announces on `riders`; course and cv are null on the title screen. */
 export interface Meta { uid: string; name: string; jersey: number; course: string | null; cv: number | null; build: string }
 
@@ -24,7 +24,9 @@ const small = (raw: unknown): raw is Record<string, unknown> => {
 
 /** The message to send, rounded to what a receiver can use (about 150 bytes of JSON). */
 export function encodePos(p: Omit<Pos, 'v'>): Pos {
-  return { v: 1, uid: p.uid, c: p.c, cv: p.cv, s: Math.round(p.s * 10) / 10, spd: Math.round(p.spd * 100) / 100, w: Math.round(p.w), src: p.src, seq: p.seq };
+  const m: Pos = { v: 1, uid: p.uid, c: p.c, cv: p.cv, s: Math.round(p.s * 10) / 10, spd: Math.round(p.spd * 100) / 100, w: Math.round(p.w), src: p.src, seq: p.seq };
+  if (p.y !== undefined) m.y = Math.round(p.y * 1000) / 1000;
+  return m;
 }
 
 /** A `pos` from the wire, or null. topicUid is the uid of the topic it came on: only that rider can send there. */
@@ -35,7 +37,8 @@ export function decodePos(raw: unknown, topicUid: string): Pos | null {
   const cv = int(raw['cv'], 1, 1e6), s = clampNum(raw['s'], 0, 1e6), spd = clampNum(raw['spd'], 0, 30), w = clampNum(raw['w'], 0, 3000);
   const seq = int(raw['seq'], 0, Number.MAX_SAFE_INTEGER);
   if (cv === null || s === null || spd === null || w === null || seq === null) return null;
-  return { v: 1, uid: topicUid, c, cv, s, spd, w, src, seq };
+  const y = clampNum(raw['y'], 0, 3.999);                         // optional: a bad year is dropped, not the position
+  return { v: 1, uid: topicUid, c, cv, s, spd, w, src, seq, ...(y === null ? {} : { y }) };
 }
 
 /** A presence entry from the wire, or null. key is the presence key; the entry must name the same rider. */
@@ -50,7 +53,7 @@ export function decodeMeta(key: string, raw: unknown): Meta | null {
 }
 
 /** A rider as last heard: s on the loop, speed, local arrival time, and the blend offset from the message before. */
-export interface Peer { uid: string; c: string; cv: number; s: number; spd: number; at: number; seq: number; off: number }
+export interface Peer { uid: string; c: string; cv: number; s: number; spd: number; at: number; seq: number; off: number; y?: number }
 
 /** Where the last message puts them now: at most 2 s ahead at their speed. */
 export const predict = (p: Peer, now: number, L: number): number => wrap(p.s + p.spd * Math.min(Math.max(now - p.at, 0), AHEAD_MS) / 1000, L);
@@ -67,5 +70,5 @@ export function ingest(p: Peer | undefined, m: Pos, now: number, L: number): Pee
   const s = wrap(m.s, L);
   let off = 0;
   if (p) { const d = signedGap(s, sAt(p, now, L), L); off = Math.abs(d) > JUMP_M ? 0 : d; }   // a skip jumps
-  return { uid: m.uid, c: m.c, cv: m.cv, s, spd: m.spd, at: now, seq: m.seq, off };
+  return { uid: m.uid, c: m.c, cv: m.cv, s, spd: m.spd, at: now, seq: m.seq, off, ...(m.y === undefined ? {} : { y: m.y }) };
 }
