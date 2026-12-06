@@ -44,7 +44,7 @@ export function timeAt(T: readonly number[], p: number, len: number): number {
 
 export interface BestLap { t: number; s: number[] }
 export const isBestLap = (b: unknown, ln: number): b is BestLap =>
-  !!b && typeof (b as BestLap).t === 'number' && Array.isArray((b as BestLap).s) && (b as BestLap).s.length === ln + 1;
+  !!b && typeof (b as BestLap).t === 'number' && Array.isArray((b as BestLap).s) && (b as BestLap).s.length === ln + 1 && (b as BestLap).s.every(Number.isFinite) && Number.isFinite((b as BestLap).t);
 
 export interface Lap { live: boolean; n: number; t: number; p: number | null; splits: number[]; done: number[]; said: number }
 /** live: the ride starts on the line; anywhere else the first lap starts at the first crossing */

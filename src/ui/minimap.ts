@@ -42,7 +42,7 @@ const dot = (s: number, c: string, rad: number) => {
 
 /** Draw the dots; skipped while the map is hidden. */
 export function updateMinimap(list: readonly Opponent[]): void {
-  if (!cv.checkVisibility()) return;
+  if (!(cv.checkVisibility?.() ?? true)) return;      // older Safari has no checkVisibility: just draw
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(road, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dot(st.s, colour.me, 5);                                  // you underneath, so a rider level with you shows as a ringed dot inside yours

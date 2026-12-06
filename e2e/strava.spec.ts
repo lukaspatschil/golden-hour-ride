@@ -60,13 +60,14 @@ test('Strava verbinden, Fahrt hochladen, zweiter Klick lädt nicht doppelt', asy
 });
 
 test('Ohne Strava-Verbindung gibt es nur „Download .tcx“', async ({ page }) => {
+  const answered = page.waitForResponse(r => r.url().includes('strava-connect'));
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await rideFar(page);
   await stop(page);
   await expect(page.locator('#d-save')).toHaveText('Saved');
   await expect(page.locator('#tcx')).toBeVisible();
-  await page.waitForTimeout(500);                              // the status has answered by now
+  await answered;                                               // the status has answered
   await expect(page.locator('#strava')).toHaveCount(0);
 });
 

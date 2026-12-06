@@ -31,6 +31,7 @@ describe('isBestLap and isTarget', () => {
     expect(isBestLap({ t: 5, s: [0, 1] }, 2)).toBe(false);
     expect(isBestLap({ t: '5', s: [0, 1, 2] }, 2)).toBe(false);
     expect(isBestLap(null, 2)).toBe(false);
+    expect(isBestLap({ t: 5, s: [0, null, 2] }, 2)).toBe(false);
   });
   it('knows the targets', () => { expect(isTarget('steady')).toBe(true); expect(isTarget('best')).toBe(true); expect(isTarget('fast')).toBe(false); });
 });

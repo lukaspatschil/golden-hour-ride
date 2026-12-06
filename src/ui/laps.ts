@@ -47,7 +47,7 @@ export function initLaps(opts: Opts): void {
   for (const b of [...$('laptarget').children] as HTMLElement[]) b.addEventListener('click', () => setLapTarget(b.dataset['l'] as LapTarget));
   label();
   st.lap = lap; st.setLapTarget = setLapTarget;                       // for testing
-  st.lapStart = () => { lap.p = null; startLap(lap); };              // Restart: a fresh lap from the start
+  st.lapStart = () => { lap.p = null; startLap(lap); lap.live = wrap(st.s - lap.start, lap.len) < 1; };   // Restart: a fresh lap, if at the line
   st.lapReset = () => { lap.done = []; lap.n = 1; };                 // New ride: the count starts again; the lap in progress carries on
   st.lapResult = () => lapResult(lap.done, best?.t ?? null);
 }

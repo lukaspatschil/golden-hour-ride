@@ -8,7 +8,7 @@ import { pacer } from './pacer';
 import { ghost } from './ghost';
 import { nearestGaps, type Opponent } from '../core/opponents';
 
-let wait = 0, avail = 150, key = '', at = 0;
+let wait = 0, creditAt = 0, creditW = 0, avail = 150, key = '', at = 0;
 /** The numbers on screen and on the head unit, four times a second. leftHood: the left hood's screen x; gazeTurned: the
  *  head is turned, so the bars slide across the screen and the last fit stands. */
 export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => void, list: readonly Opponent[], leftHood: () => number, gazeTurned: boolean): void {
@@ -46,10 +46,10 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
  *  on top of whatever height that gives. */
 function fitHud(leftHood: () => number, gazeTurned: boolean): void {
   const hud = $('hud'), kids = ([...hud.children] as HTMLElement[]).filter(d => !d.hidden), now = performance.now();
-  const credit = $('credit');                               // a phone: the whole width, less the map credit's column
-  if (!gazeTurned) avail = innerWidth <= 480 ? innerWidth - 60 - (credit.textContent ? credit.offsetWidth - 2 : 0) : Math.max(150, leftHood() - 30 - 14);
+  if (innerWidth !== creditAt) { creditAt = innerWidth; creditW = $('credit').textContent ? $('credit').offsetWidth : 0; }   // the credit is set once at load; it reflows only with the width
+  if (!gazeTurned) avail = innerWidth <= 480 ? innerWidth - 60 - (creditW ? creditW - 2 : 0) : Math.max(150, leftHood() - 30 - 14);   // a phone: the whole width, less the map credit's column
   const k = kids.length + ':' + Math.round(avail / 8);
-  if ((k === key && now - at < 1000) || !hud.checkVisibility()) return;   // once a second, as the numbers grow longer; not while hidden (H)
+  if ((k === key && now - at < 1000) || !(hud.checkVisibility?.() ?? true)) return;   // once a second, as the numbers grow longer; not while hidden (H)
   key = k; at = now;
   hud.style.transform = ''; hud.style.gridTemplateColumns = `repeat(${kids.length}, auto)`;
   const fit = hudFit(avail, hud.offsetWidth, kids.map(d => d.offsetWidth), 22, 58, innerWidth <= 480 ? 1 : 0.6);
