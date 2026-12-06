@@ -17,9 +17,9 @@ Standing decisions for this run:
 | 06 | Look around | done | b25e667 |
 | 01 | Lap times and target | done | 849afc8 |
 | 08 | Ride numbers bottom left | done (A and B) | d0f8527 |
-| 09 | Streaming view | done | (this commit) |
-| 11 | Devices survive course change | done | (this commit) |
-| 13 | Christmas extras | done | (this commit) |
+| 09 | Streaming view | done | ed0d932 |
+| 11 | Devices survive course change | done | 3c27cba |
+| 13 | Christmas extras | done | d4e55cd |
 | 12 | World sounds and music | todo | |
 | 10 | Settings panel | todo | |
 | 14 | Four Seasons course | todo | |
