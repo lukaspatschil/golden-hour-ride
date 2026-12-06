@@ -7,6 +7,7 @@ import { tcxCourse } from './strava/strava';
 import { rideToTcx } from './export/tcx';
 import { firstVisit } from './storage/prefs';
 import { $ } from './ui/dom';
+import { initLoading, setLoadMsg, loadingFailed, loadingDone, skipQuote } from './ui/loading';
 import { U, loadImages } from './scene/util';
 import { realCourse } from './scene/real-course';
 import { courseById, laneOf } from './course/registry';
@@ -65,9 +66,10 @@ const XMAS = params.get('theme') === 'christmas' && ENTRY.scenery.includes('chal
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 
 /* ---------- the scene, built in this order: every part draws from one seeded random sequence ---------- */
-$('loading').textContent = `Building ${ENTRY.name}…`;
+initLoading(params);
+setLoadMsg(`Building ${ENTRY.name}${XMAS ? ' under snow' : ''}…`);
 // fetched alongside the images; on failure say why instead of leaving a black screen
-const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY).catch((err: Error) => { $('loading').textContent = err.message; throw err; })]);
+const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY).catch((err: Error) => { loadingFailed(err.message); throw err; })]);
 const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c'));
 const S = sky.build(gl, scene, XMAS);
 const real = realCourse(course);
@@ -130,6 +132,7 @@ initGhost(ghostRider, COURSE);
 initMinimap(road);
 // a bare / with a server shows the title screen over the standing scene; any ride parameter rides straight away
 const title = online() && shouldShowTitle(location.search);
+if (title) skipQuote();
 if (!scenery) initAccount(title);
 // live riders: on the title screen only who is online; riding, this road's riders too. Never in scenery mode.
 if (!scenery) startLive(title ? null : { id: COURSE, version: ENTRY.version, len: LEN }, buildId());
@@ -192,7 +195,7 @@ function tick() {
     const t0 = performance.now();
     frame(Math.min(clock.getDelta(), 0.05));
     st.frameMs = performance.now() - t0;          // for the frame-time test
-    if (first) { first = false; $('loading').style.opacity = '0'; setTimeout(() => $('loading').remove(), 900); }
+    if (first && loadingDone(performance.now(), title)) first = false;
   } catch (err) {
     report('frame', err);
     if (!frameFailed) { frameFailed = true; setTimeout(() => { throw err; }); }   // surface the first one as an uncaught error, so tests and devtools see it

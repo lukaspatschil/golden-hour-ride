@@ -2,7 +2,24 @@ html, body { margin: 0; height: 100%; background: var(--c-bg); overflow: hidden;
 body { font: 500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--c-white); }
 canvas#c { display: block; width: 100vw; height: 100vh; }
 #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--c-bg);
-  letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--c-loading); transition: opacity .8s; }
+  letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--c-loading); transition: opacity .8s, background-color 2.2s, backdrop-filter 2.2s; z-index: 20; }
+/* once the ride has drawn its first frame it shows through behind the quote, dim and soft */
+#loading.hint { background: var(--c-bg-60); backdrop-filter: blur(var(--blur-5)); -webkit-backdrop-filter: blur(var(--blur-5)); }
+#loading q, #loading cite, #loading small { text-shadow: 0 1px 14px var(--shadow-70); }
+body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags) { visibility: hidden; }      /* just the road, until the quote has gone */
+#loading > div { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 24px; text-align: center; }
+#loading q { font: italic 400 clamp(24px, 3.6vw, 44px)/1.25 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--c-quote); max-width: 20em; quotes: "\201C" "\201D"; }
+#loading q.long { font-size: clamp(19px, 2.5vw, 30px); max-width: 26em; }
+#loading cite { font-style: normal; font-size: 11px; letter-spacing: .2em; color: var(--c-loading); }
+#loading small { font-size: 10px; letter-spacing: .18em; opacity: .55; margin-top: 26px; animation: loadpulse 2.6s ease-in-out infinite; }
+/* a hairline that fills while the quote is up, so it is plain the ride is on its way */
+#loadbar { width: 132px; height: 1px; background: var(--c-loading-22); overflow: hidden; margin-top: -6px; }
+#loadbar b { display: block; height: 100%; background: var(--c-loading); transform-origin: left; transform: scaleX(0); animation: loadfill 5s cubic-bezier(.3,.1,.5,1) forwards; }
+#loading.failed small { animation: none; opacity: 1; }
+#loading.failed #loadbar { visibility: hidden; }
+@keyframes loadfill { to { transform: scaleX(1); } }
+@keyframes loadpulse { 0%, 100% { opacity: .4; } 50% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { #loading small, #loadbar b { animation: none; } }
 #hud { position: fixed; left: 30px; bottom: 26px; display: flex; gap: 26px;
   text-shadow: 0 1px 12px var(--shadow-55); font-variant-numeric: tabular-nums; pointer-events: none; }
 @media (max-width: 480px) { #hud { right: 30px; flex-wrap: wrap; row-gap: 10px; } }   /* a phone: tiles wrap upwards */

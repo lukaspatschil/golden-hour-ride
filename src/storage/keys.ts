@@ -6,6 +6,7 @@ export const KEYS = {
   welcomed: 'golden-hour-ride-welcomed',  // the first visit has opened Devices
   hr: 'golden-hour-ride-hr',              // the last heart-rate strap: { id, name } (from M6a)
   auth: 'golden-hour-ride-auth',          // the Supabase session (from M7)
+  quote: 'golden-hour-ride-quote',        // the loading screen's last quote, 1–10, so the next visit shows another
 } as const;
 
 /** The fastest ride per course, until M7. */

@@ -26,6 +26,9 @@ How Golden Hour Ride looks, written down so every new feature looks the same. Th
 | `--c-ghost` | `#cfe4ff` | Ghost rider in the HUD and summary |
 | `--c-loading` | `#cdb99a` | Loading text |
 | `--c-loading-bg` | `rgba(10,9,8,.8)` | Overlay while a course loads |
+| `--c-loading-22` | `rgba(205,185,154,.22)` | Loading hairline track |
+| `--c-quote` | `#f1e6d2` | Loading screen quote |
+| `--c-bg-60` | `rgba(11,10,9,.6)` | Loading screen once the ride shows behind |
 
 Panel backgrounds, `rgba(20,16,12,a)`: `--panel-bg-45` (chips), `-70` (chip hover), `-72` (log), `-74` (menu), `-80` (panels, toast), `-90` (shifter pairing).
 
@@ -33,7 +36,7 @@ White steps for borders and fills, `rgba(255,255,255,a)`: `--white-10`, `-12`, `
 
 Shadows, `rgba(0,0,0,a)`: `--shadow-55` (HUD), `--shadow-60` (top bar), `--shadow-70` (credit line).
 
-Blur for `backdrop-filter`: `--blur-6` (chips), `--blur-8` (panels), `--blur-10` (ride summary).
+Blur for `backdrop-filter`: `--blur-5` (loading screen behind the quote), `--blur-6` (chips), `--blur-8` (panels), `--blur-10` (ride summary).
 
 ### Jerseys
 
@@ -60,6 +63,7 @@ Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-seri
 | Menu section label, help heading | 10px | 500, help 600 | `.14em` | uppercase, opacity `.7` |
 | Label under a number | 10px | 500 | `.1em`–`.16em` | uppercase, opacity `.7`–`.75` |
 | Loading screen | 12px | 500 | `.18em` | uppercase, `--c-loading` |
+| Loading quote | `clamp(24px,3.6vw,44px)`, long lines `clamp(19px,2.5vw,30px)` | 400 italic | 0 | Georgia serif, line-height 1.25, `--c-quote`; author 11px `.2em`; status line 10px `.18em`, pulsing; a 132px hairline fills while the quote is held (none with reduced motion) |
 | Course loading overlay | 13px | 500 | `.1em` | `--c-loading-bg` |
 | Credit | 10px | 500 | `.04em` | opacity `.7` |
 

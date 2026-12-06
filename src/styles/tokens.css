@@ -11,6 +11,9 @@
   --c-ghost: #cfe4ff;
   --c-loading: #cdb99a;
   --c-loading-bg: rgba(10,9,8,.8);
+  --c-loading-22: rgba(205,185,154,.22);
+  --c-quote: #f1e6d2;
+  --c-bg-60: rgba(11,10,9,.6);
   --panel-bg-45: rgba(20,16,12,.45);
   --panel-bg-70: rgba(20,16,12,.7);
   --panel-bg-72: rgba(20,16,12,.72);
@@ -30,6 +33,7 @@
   --shadow-55: rgba(0,0,0,.55);
   --shadow-60: rgba(0,0,0,.6);
   --shadow-70: rgba(0,0,0,.7);
+  --blur-5: 5px;
   --blur-6: 6px;
   --blur-8: 8px;
   --blur-10: 10px;
