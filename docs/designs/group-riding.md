@@ -205,7 +205,7 @@ src/
   net/         client.ts, auth.ts, rides.ts (Fahrten, Spuren, Ghost), live.ts (Kanal),
                peers.ts (rein), join.ts (rein)
   strava/      strava.ts
-  scene/       renderer, sky, terrain, road, grass, pasture, sheep, christmas, pines, buildings,
+  scene/       renderer, sky, terrain, road, grass, pasture, sheep, christmas, christmas-sky, pines, buildings,
                clouds, quarry-smoke, dust, weather, cockpit, lens, riders.ts
   ui/          hud.ts, menu.ts, help.ts, devices-panel.ts, title.ts, title-logic.ts (rein), done.ts,
                minimap.ts, minimap-math.ts (rein), toast.ts, login.ts, status-dot.ts, name-tags.ts

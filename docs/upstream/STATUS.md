@@ -19,7 +19,7 @@ Standing decisions for this run:
 | 08 | Ride numbers bottom left | done (A and B) | d0f8527 |
 | 09 | Streaming view | done | (this commit) |
 | 11 | Devices survive course change | done | (this commit) |
-| 13 | Christmas extras | todo | |
+| 13 | Christmas extras | done | (this commit) |
 | 12 | World sounds and music | todo | |
 | 10 | Settings panel | todo | |
 | 14 | Four Seasons course | todo | |

@@ -60,6 +60,8 @@ export interface RideState {
   newRide?: () => void;
   sleigh?: () => string;
   church?: () => string;
+  /** Father Christmas crosses the sky now (Christmas ride), and his bells */ santa?: (dir?: 1 | -1) => string;
+  santaBells?: (dir: number) => string | null;
   audio?: () => unknown;
   /** a hood's outer edge on screen, CSS px (-1 left, 1 right) */ hoodX?: (side: -1 | 1) => number;
   /** the lap being ridden (ui/laps.ts), for the tests */ lap?: unknown;

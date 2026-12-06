@@ -19,7 +19,8 @@ import * as terrain from './scene/terrain';
 import * as grass from './scene/grass';
 import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
-import { buildChalets, buildLights, type Lights } from './scene/christmas';
+import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
+import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
 import * as buildings from './scene/buildings';
 import * as clouds from './scene/clouds';
@@ -90,7 +91,9 @@ pasture.build(scene, road, ground, verge, stamps, XMAS);
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
-pines.build(scene, road, ground, real, chalets, xl, XMAS);
+const snow = XMAS ? buildSnowman(scene, road, ground, chalets) : null;
+if (snow?.at) built['snowman'] = snow.at;
+pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
 if (real) buildings.build(scene, road, ground, real);
@@ -102,6 +105,7 @@ const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
 const bars = cockpit.build(scene);
 const post = lens.build(gl, scene, camera, S.hazeLum);
+const santa = XMAS ? buildSanta(scene, camera, wx, d => st.santaBells?.(d)) : null;     // last: it draws from the seeded sequence
 
 /* ---------- the ride state, input and UI ---------- */
 const st = createState(course.file.start);
@@ -158,6 +162,9 @@ if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobar
 
 /* ---------- the frame loop ---------- */
 const clock = new THREE.Clock(), view = cockpit.createView(camera, road, bars.body, gaze), pose = view.pose;
+// the star: over the road ahead where the ride begins (after the title screen, or at a joined rider), then fixed in the sky
+const star = XMAS ? buildStar(scene, camera, wx, pose.t, () => $('title').hidden === true) : null;
+st.santa = d => santa ? santa.go(U.time.value, d) : 'Christmas ride only';
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let sceneT = 0, sceneI = 0, first = true, frameFailed = false;
@@ -179,6 +186,7 @@ function frame(dt: number) {
 
   view.follow(st.s, st.v, st.power, dt);
   U.meadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
+  snow?.step(U.time.value); santa?.step(U.time.value); star?.(U.time.value);
   updatePacer(road, dt);
   updateGhost(dt);
   if (!scenery) updateLaps(dt, !!(gaze.yaw || gaze.pitch));

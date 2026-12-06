@@ -5,15 +5,15 @@ import type { Audio } from './wind';
 
 interface Bus { g: GainNode; p: StereoPannerNode }
 interface Christmas {
-  crunch: Bus; sleigh: Bus; church: Bus; house: Bus; nextSleigh: number; nextChurch: number;
+  crunch: Bus; sleigh: Bus; santa: Bus; church: Bus; house: Bus; nextSleigh: number; nextChurch: number;
   grain: number; pop: number; box: { i: number; t: number; on: boolean };
 }
 let audio: Audio | null = null, xmas: Christmas | null = null;
-let chalets: [number, number][] = [], camera: { position: { x: number; z: number }; matrixWorld: { elements: ArrayLike<number> } } | null = null;
+let chalets: readonly (readonly [number, number, ...number[]])[] = [], camera: { position: { x: number; z: number }; matrixWorld: { elements: ArrayLike<number> } } | null = null;
 export const christmasState = (): Christmas | null => xmas;
 
 /** Where the chalets stand, and the camera that hears them. */
-export function placeChristmasSound(at: [number, number][], cam: NonNullable<typeof camera>): void { chalets = at; camera = cam; }
+export function placeChristmasSound(at: typeof chalets, cam: NonNullable<typeof camera>): void { chalets = at; camera = cam; }
 
 export function startChristmas(a: Audio): void {
   audio = a;
@@ -28,7 +28,7 @@ export function startChristmas(a: Audio): void {
     return { g, p };
   };
   const x: Christmas = xmas = {
-    crunch: bus(0.05), sleigh: bus(0.35), church: bus(0.9, 0.25), house: bus(0.12),
+    crunch: bus(0.05), sleigh: bus(0.35), santa: bus(1.0, 0.3), church: bus(0.9, 0.25), house: bus(0.12),
     nextSleigh: ac.currentTime + 25 + Math.random() * 20, nextChurch: ac.currentTime + 45 + Math.random() * 30,
     grain: 0, pop: 0, box: { i: 0, t: 0, on: false },
   };
@@ -66,6 +66,16 @@ export function sleighBy(): string {
   for (let t = t0; t < t0 + len; t += shake * (0.9 + Math.random() * 0.2))
     for (let k = 3 + Math.random() * 4 | 0; k > 0; k--) strike(ac, t + Math.random() * 0.035, 2300 + Math.random() * 900, SLEIGH, 0.05, g);
   return 'Sleigh';
+}
+
+/** Father Christmas, far off: the same bells at a steady trot, faint and mostly echo, crossing the sky with him (dir: which way). */
+export function santaBells(dir: number): string {
+  const ac = audio!.ac, t0 = ac.currentTime + 0.4, len = 15, from = 0.6 * dir, { g, p } = xmas!.santa;
+  g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.3, t0 + len * 0.4); g.gain.linearRampToValueAtTime(0.3, t0 + len * 0.6); g.gain.linearRampToValueAtTime(0, t0 + len);
+  p.pan.cancelScheduledValues(t0); p.pan.setValueAtTime(from, t0); p.pan.linearRampToValueAtTime(-from, t0 + len);
+  for (let t = t0; t < t0 + len; t += 0.21 * (0.96 + Math.random() * 0.08))
+    for (let k = 2 + Math.random() * 3 | 0; k > 0; k--) strike(ac, t + Math.random() * 0.03, 2500 + Math.random() * 800, SLEIGH, 0.03, g);
+  return 'Bells';
 }
 
 const CHURCH = [[0.5, 0.5, 6], [1, 1, 4.5], [1.2, 0.55, 3.6], [1.5, 0.35, 3], [2, 0.4, 2.4], [2.5, 0.18, 1.8], [3, 0.12, 1.4]] as const;

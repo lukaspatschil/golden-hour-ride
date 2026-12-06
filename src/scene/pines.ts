@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, fbm, U } from './util';
-import { LIGHT_COLOURS, type Lights } from './christmas';
+import { LIGHT_COLOURS, type Lights, type Chalet } from './christmas';
 import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
@@ -9,7 +9,7 @@ const V3 = THREE.Vector3;
 
 /** Trees: pines (a trunk plus whorls of needle cards) round the valley, English broadleaves on a real course where the
  *  map says there is woodland. At Christmas, fairy lights wound round the trees beside the road. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: [number, number][], xl: Lights, xmas: boolean) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null) {
   const { meshH, X0, Z0, X1, Z1 } = terrain;
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
@@ -106,6 +106,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const z = by ? by.z + (rnd() - 0.5) * 600 : (Z0 + Z1) / 2 + (rnd() - 0.5) * (Z1 - Z0) * 0.78, nr = road.nearRoad(x, z), d = nr ? nr.d : 999;
     if (d < 11) continue;
     if (chalets.some(c => (c[0] - x) ** 2 + (c[1] - z) ** 2 < 170)) continue;
+    if (snowAt && (snowAt[0] - x) ** 2 + (snowAt[1] - z) ** 2 < 81) continue;   // keep the snowman's meadow clear
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
     if (real) {            // trees where the map says there is woodland, and never on a building
       if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;

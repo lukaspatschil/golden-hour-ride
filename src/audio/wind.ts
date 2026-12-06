@@ -1,6 +1,6 @@
 /* Sound: wind and tyres from filtered noise, and rain. Starts on the first key or click, as browsers require. */
 import { st } from '../state';
-import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells, strike } from './christmas';
+import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells, santaBells, strike } from './christmas';
 
 export interface Voice { f: BiquadFilterNode; g: GainNode }
 export interface Audio { ac: AudioContext; buf: AudioBuffer; wind: Voice; tyre: Voice; rain: Voice }
@@ -25,6 +25,7 @@ export function initAudio(christmas: boolean): void {
   xmas = christmas;
   const playing = () => !!audio && !!christmasState();
   st.sleigh = () => playing() ? sleighBy() : 'No sound yet'; st.church = () => playing() ? churchBells() : 'No sound yet';
+  st.santaBells = d => playing() ? santaBells(d) : null;
   st.audio = () => ({ audio, xmas: christmasState() });
   addEventListener('pointerdown', startAudio); addEventListener('keydown', startAudio);
 }

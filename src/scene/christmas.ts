@@ -8,10 +8,13 @@ const V3 = THREE.Vector3;
 export interface Lights { p: number[]; c: number[] }
 export const LIGHT_COLOURS = [[1, 0.62, 0.25], [1, 0.12, 0.08], [0.15, 0.9, 0.25], [0.2, 0.4, 1], [1, 0.75, 0.1]] as const;
 
+/** Where a chalet stands (x, z), and the road index and side it was set beside. */
+export type Chalet = [x: number, z: number, i: number, side: number];
+
 /** Christmas: chalets with lit windows, snow on the roof and smoke from the chimney, and a string of lights under each eave.
- *  Returns where the chalets stand (x, z). */
-export function buildChalets(scene: THREE.Scene, road: Road, terrain: Terrain, xl: Lights): [number, number][] {
-  const { P, R, T, n: N } = road, { meshH } = terrain, chalets: [number, number][] = [];
+ *  Returns where the chalets stand. */
+export function buildChalets(scene: THREE.Scene, road: Road, terrain: Terrain, xl: Lights): Chalet[] {
+  const { P, R, T, n: N } = road, { meshH } = terrain, chalets: Chalet[] = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3();
   const [wc, wg] = canvas2d(256, 128), [ec, eg] = canvas2d(256, 128);
   wg.fillStyle = '#3d2a1c'; wg.fillRect(0, 0, 256, 128);
@@ -64,7 +67,7 @@ export function buildChalets(scene: THREE.Scene, road: Road, terrain: Terrain, x
       const lx = (s - 0.5) * w * 1.14, lz = sgn * dp * 0.6;
       xl.p.push(x + ca * lx + sa * lz, top + 0.02 - 0.12 * Math.sin(s * Math.PI * 6) ** 2, z - sa * lx + ca * lz); xl.c.push(...LIGHT_COLOURS[0]);
     }
-    chalets.push([x, z]); n++;
+    chalets.push([x, z, i, side]); n++;
   }
   walls.count = roofs.count = stacks.count = n;
   for (const m of [walls, roofs, stacks]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
@@ -107,4 +110,71 @@ export function buildLights(scene: THREE.Scene, xl: Lights): number {
   }));
   lights.frustumCulled = false; lights.renderOrder = 4; scene.add(lights);
   return n;
+}
+
+/** Three girls building a snowman by lantern light in the meadow below the first chalet with a flat one: small and well
+ *  back from the road, like a page in a picture book. Draws no random numbers, so nothing built after it moves. The
+ *  lantern glows by itself, with no point light (that would cost every lit pixel all ride). */
+export function buildSnowman(scene: THREE.Scene, road: Road, terrain: Terrain, chalets: readonly Chalet[]): { at: [number, number] | null; step(t: number): void } {
+  const { P, R, n: N, len } = road, { meshH } = terrain, back = Math.round(26 / (len / N));
+  let spot: [number, number, number, number, number] | null = null;
+  for (const c of chalets) {
+    const j = ((c[2] - back) % N + N) % N, sd = c[3], p = P[j]!, r = R[j]!, x = p.x + r.x * sd * 15, z = p.z + r.z * sd * 15, y = meshH(x, z);
+    const sl = Math.hypot(meshH(x + 3, z) - meshH(x - 3, z), meshH(x, z + 3) - meshH(x, z - 3)) / 6;
+    if (sl > 0.16 || Math.abs(y - p.y) > 2.5) continue;
+    spot = [x, z, j, sd, y]; break;
+  }
+  if (!spot) return { at: null, step: () => {} };
+  const [x, z, j, sd, y] = spot, G = new THREE.Group(), mats: Record<string, THREE.MeshStandardMaterial> = {};
+  const M = (c: number, em?: number) => mats[c + ':' + (em ?? '')] ??= new THREE.MeshStandardMaterial({ color: c, roughness: 1, ...(em ? { emissive: em, emissiveIntensity: 2 } : {}) });
+  const sph = new THREE.SphereGeometry(1, 20, 14), cyl = new THREE.CylinderGeometry(1, 1, 1, 14), cube = new THREE.BoxGeometry(1, 1, 1), cone = new THREE.ConeGeometry(1, 1, 10);
+  const coatG = new THREE.CylinderGeometry(0.13, 0.26, 0.64, 14), capG = new THREE.SphereGeometry(0.146, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), ring = new THREE.TorusGeometry(0.115, 0.045, 8, 16).rotateX(Math.PI / 2);
+  // small and 15 m off the road: they take shadows but cast none, to keep the shadow pass as it was
+  const add = (to: THREE.Object3D, geo: THREE.BufferGeometry, col: number, px: number, py: number, pz: number, sx = 1, sy = sx, sz = sx, em?: number) => {
+    const m = new THREE.Mesh(geo, M(col, em)); m.position.set(px, py, pz); m.scale.set(sx, sy, sz); m.receiveShadow = true; to.add(m); return m;
+  };
+  const SNOW = 0xf2f5fb, SKIN = 0xe9c1a6, BOOT = 0x2c211b, LEG = 0x3b3650;
+  const kid = (h: number, coat: number, hat: number, scarf: number, hair: number, armL: [number, number], armR: [number, number]) => {
+    const k = new THREE.Group(), arms: THREE.Group[] = []; k.scale.setScalar(h / 1.36);
+    for (const s of [-1, 1]) { add(k, cube, BOOT, s * 0.075, 0.045, 0.02, 0.1, 0.09, 0.19); add(k, cyl, LEG, s * 0.075, 0.23, 0, 0.055, 0.3, 0.055); }
+    add(k, coatG, coat, 0, 0.66, 0); add(k, ring, scarf, 0, 0.985, 0);
+    add(k, sph, SKIN, 0, 1.12, 0, 0.135); add(k, sph, hair, 0, 1.02, -0.085, 0.12, 0.2, 0.07);
+    add(k, capG, hat, 0, 1.15, 0); add(k, ring, hat, 0, 1.16, 0, 1.22, 0.7, 1.22); add(k, sph, 0xf3efe6, 0, 1.325, 0, 0.055);
+    [armL, armR].forEach((r, n) => { const a = new THREE.Group(); a.position.set((n ? 1 : -1) * 0.155, 0.93, 0); a.rotation.set(r[0], 0, (n ? 1 : -1) * r[1]); add(a, cyl, coat, 0, -0.18, 0, 0.052, 0.36, 0.052); add(a, sph, hat, 0, -0.39, 0, 0.06); k.add(a); arms.push(a); });
+    return { k, arms };
+  };
+  const put = (o: THREE.Object3D, px: number, pz: number, tx: number, tz: number) => { o.position.set(px, 0, pz); o.rotation.y = Math.atan2(tx - px, tz - pz); G.add(o); return o; };
+  // the snowman so far: two balls, coal buttons, stick arms; the eldest is lifting the head on
+  add(G, sph, SNOW, 0, 0.36, 0, 0.44, 0.4, 0.44); add(G, sph, SNOW, 0, 0.93, 0, 0.31, 0.29, 0.31);
+  for (const by of [0.86, 1.0]) add(G, sph, 0x1d1a1a, 0, by, 0.3, 0.028);
+  for (const s of [-1, 1]) { const b = add(G, cyl, 0x3a271a, s * 0.47, 1.02, 0, 0.014, 0.5, 0.014); b.rotation.z = -s * 1.1; }
+  const eldest = kid(1.5, 0xa5283a, 0xf0e9dc, 0xf0e9dc, 0x5a3a22, [-2.55, 0.12], [-2.55, 0.12]); put(eldest.k, 0.66, 0.06, 0, 0);
+  const head = add(eldest.k, sph, SNOW, 0, 1.3, 0.42, 0.2);
+  // the middle one rolls the next ball in, leaning into it
+  const middle = kid(1.28, 0xd49a2c, 0x7a2638, 0x7a2638, 0x6b4526, [-1.15, 0.1], [-1.15, 0.1]); put(middle.k, -2.05, 0.75, -1.2, 0.55); middle.k.rotation.x = 0.3; middle.k.rotation.order = 'YXZ';
+  const ball = add(G, sph, SNOW, -1.48, 0.27, 0.62, 0.29, 0.27, 0.29);
+  // the youngest holds the carrot up, ready
+  const young = kid(1.05, 0x2f807b, 0xd49a2c, 0xf0e9dc, 0x8a5a2e, [-2.7, 0.25], [0.1, 0.12]); put(young.k, 1.5, 0.95, 0.2, 0.2);
+  const carrot = add(young.k, cone, 0xe07a22, -0.2, 1.36, 0.17, 0.03, 0.17, 0.03); carrot.rotation.x = -0.5;
+  // a lantern in the snow, and the sledge they came on
+  add(G, cube, 0x2a2018, 1.05, 0.03, 1.55, 0.2, 0.05, 0.2); const glass = add(G, cube, 0xffc56e, 1.05, 0.17, 1.55, 0.15, 0.23, 0.15, 0xffa040); add(G, cone, 0x2a2018, 1.05, 0.34, 1.55, 0.15, 0.1, 0.15);
+  const lamp = glass.material as THREE.MeshStandardMaterial;
+  const sl = new THREE.Group(); sl.position.set(-3.5, 0, -0.5); sl.rotation.y = 0.5; G.add(sl);
+  add(sl, cube, 0x9a6a38, 0, 0.2, 0, 1.0, 0.035, 0.36); for (const s of [-1, 1]) { add(sl, cube, 0x7a2638, 0, 0.03, s * 0.17, 1.15, 0.03, 0.03); for (const lx of [-0.3, 0.3]) add(sl, cube, 0x7a2638, lx, 0.11, s * 0.17, 0.03, 0.16, 0.03); }
+  const r = R[j]!;
+  G.position.set(x, y - 0.03, z); G.rotation.y = Math.atan2(-sd * r.x, -sd * r.z);
+  G.updateMatrixWorld(true);
+  const w = new V3();
+  for (const o of G.children) { o.getWorldPosition(w); o.position.y += meshH(w.x, w.z) - y; }     // each thing on the snow where it stands, not on one flat plane
+  scene.add(G);
+  // small, slow movement, so they are alive without pulling the eye: a lift, a push, a wave, a flicker
+  const y0 = young.k.position.y, mx = middle.k.position.x, bx = ball.position.x;
+  return { at: [x, z], step: t => {
+    const lift = Math.sin(t * 0.9) * 0.5 + 0.5, push = Math.sin(t * 1.3), hop = Math.max(0, Math.sin(t * 2.6)) ** 2;
+    for (const a of eldest.arms) a.rotation.x = -2.4 - lift * 0.22;
+    head.position.y = 1.24 + lift * 0.09; head.position.z = 0.44 - lift * 0.03;
+    middle.k.rotation.x = 0.27 + push * 0.06; middle.k.position.x = mx + push * 0.035; ball.position.x = bx + push * 0.035;
+    young.k.position.y = y0 + hop * 0.05; young.arms[0]!.rotation.z = -0.25 + Math.sin(t * 5.2) * 0.22 * (0.4 + 0.6 * hop);
+    lamp.emissiveIntensity = 2 * (0.88 + 0.08 * Math.sin(t * 9.1) + 0.05 * Math.sin(t * 23.7));
+  } };
 }
