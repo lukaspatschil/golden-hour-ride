@@ -22,5 +22,5 @@ Standing decisions for this run:
 | 13 | Christmas extras | done | d4e55cd |
 | 12 | World sounds and music | done (no recordings, see OPEN_ISSUES) | e98e417 |
 | 10 | Settings panel | done | f169a19 |
-| 14 | Four Seasons course | done (lane, lake, trees, weather; fields and lying snow not ported, see OPEN_ISSUES) | see git log |
+| 14 | Four Seasons course | done (lane, lake, trees, weather; fields and lying snow not ported, see OPEN_ISSUES) | 0c55a32 |
 | 15 | Atlantic Coast course | todo | |
