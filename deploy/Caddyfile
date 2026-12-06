@@ -1,4 +1,13 @@
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "frame-ancestors 'none'"
+	}
+}
+
 {$SITE_DOMAIN} {
+	import security
 	encode zstd gzip
 
 	handle /api/remote/* {
@@ -7,19 +16,36 @@
 
 	handle {
 		root * /www/build
-		# Vite's hashed files never change
-		@assets path /assets/*
+		# /remote (the QR code's link) is remote.html
+		try_files {path} {path}.html
+		# Vite's hashed files never change; only files that exist, so a 404 is not cached for a year
+		@assets {
+			path /assets/*
+			file
+		}
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		# course.json is fetched with ?v=<course version>
 		@courses path /courses/*
 		header @courses Cache-Control "public, max-age=86400"
-		# index.html, remote.html, remote-laptop.js, textures: always ask
-		@other not path /assets/* /courses/*
+		# index.html, remote.html, remote-laptop.js, textures, 404s: always ask
+		@other {
+			not path /courses/*
+			not {
+				path /assets/*
+				file
+			}
+		}
 		header @other Cache-Control "no-cache"
 		file_server
 	}
 }
 
+# Only the APIs the app uses; Studio and the rest of Kong stay behind an SSH tunnel (deploy/README.md)
 {$API_DOMAIN} {
-	reverse_proxy {$SUPABASE_UPSTREAM}
+	import security
+	@api path /auth/* /rest/* /realtime/* /storage/* /functions/*
+	handle @api {
+		reverse_proxy {$SUPABASE_UPSTREAM}
+	}
+	respond 404
 }

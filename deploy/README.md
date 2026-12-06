@@ -55,16 +55,27 @@ In `/opt/supabase/.env` (see also `supabase/README.md`, "Production checklist"):
 
 Start it: `cd /opt/supabase && docker compose up -d`.
 
-From this repo on your machine, through an SSH tunnel (5432 stays closed):
+In the current checkout Postgres itself publishes no port; the Supavisor pooler publishes `${POSTGRES_PORT}` (5432,
+session mode) and logs in as `postgres.<POOLER_TENANT_ID>`. Bind it to `127.0.0.1:${POSTGRES_PORT}:5432` in its
+`docker-compose.yml` as well. From this repo on your machine, through an SSH tunnel:
 
 ```sh
-ssh -N -L 5433:localhost:5432 root@<ip> &   # needs the db port published on 127.0.0.1 only, or use `docker compose exec db psql`
-npx supabase db push --db-url "postgresql://postgres:<POSTGRES_PASSWORD>@localhost:5433/postgres"
+ssh -N -L 5433:localhost:5432 root@<ip> &
+npx supabase db push --db-url "postgresql://postgres.<POOLER_TENANT_ID>:<POSTGRES_PASSWORD>@localhost:5433/postgres"
 rsync -a supabase/functions/ root@<ip>:/opt/supabase/volumes/functions/
 ssh root@<ip> 'cd /opt/supabase && docker compose restart functions'
 ```
 
-Create riders in Studio (`ssh -L 3000:localhost:3000`, or Kong's `/` with the dashboard login): Authentication → Add user.
+`db push` records what it applied, so it only runs new migrations next time.
+
+**Studio** is not on the internet: Caddy passes only `/auth/`, `/rest/`, `/realtime/`, `/storage/` and `/functions/` to
+Kong. Open it through a tunnel to Kong and sign in with `DASHBOARD_USERNAME`/`DASHBOARD_PASSWORD`:
+
+```sh
+ssh -N -L 8000:localhost:8000 root@<ip>   # then http://localhost:8000
+```
+
+Create riders there: Authentication → Add user.
 
 ## 6. First deploy
 
@@ -77,7 +88,8 @@ On your machine, in this repo:
 The script refuses to run without `DEPLOY_HOST` or with uncommitted changes. It runs `npm ci`, `npm run verify`,
 `npm run build`, copies `build/` to `www/build.new` and the compose files and relay next to it, swaps `build` →
 `build.prev` and `build.new` → `build`, runs `docker compose up -d` and restarts Caddy and the relay, prints the
-rollback command, then runs `e2e/smoke.spec.ts` against `https://<SITE_DOMAIN>` (`LIVE_URL` overrides it).
+rollback command, then checks `https://<SITE_DOMAIN>` (`LIVE_URL` overrides it): `/remote` answers 200, a tap reaches
+the relay, and `e2e/smoke.spec.ts` passes. If any check fails it swaps `build.prev` back and exits 1.
 
 ## 7. Updates
 
@@ -90,12 +102,22 @@ rollback command, then runs `e2e/smoke.spec.ts` against `https://<SITE_DOMAIN>` 
 
 ## 8. Backups
 
-Nightly cron on the server (`crontab -e`), copied off the server (e.g. a Hetzner Storage Box via `rsync`/`borg`),
-kept 14 days:
+Nightly on the server, copied off it to a Hetzner Storage Box (or any SSH host), 14 days kept on both sides.
+Create `/root/backup.sh` and make it executable (`chmod 700`):
 
 ```sh
-0 3 * * * cd /opt/supabase && docker compose exec -T db pg_dump -U postgres -Fc postgres > /root/backup/db-$(date +\%F).dump && tar czf /root/backup/storage-$(date +\%F).tgz volumes/storage && find /root/backup -mtime +14 -delete
+#!/bin/sh
+set -eu
+B=/root/backup; D=$(date +%F); mkdir -p "$B"
+cd /opt/supabase
+docker compose exec -T db pg_dump -U postgres -Fc postgres > "$B/db-$D.dump"
+tar czf "$B/storage-$D.tgz" volumes/storage
+find "$B" -type f -mtime +14 -delete
+rsync -a --delete -e 'ssh -p 23' "$B/" u123456@u123456.your-storagebox.de:golden-hour-ride/
 ```
+
+Give root's SSH key to the Storage Box once (`ssh-copy-id -p 23 -s u123456@u123456.your-storagebox.de`), then
+`crontab -e`: `0 3 * * * /root/backup.sh >> /var/log/backup.log 2>&1`.
 
 Restore: `pg_restore -U postgres -d postgres --clean` into the `db` container, and unpack `volumes/storage`. Test a
 restore every quarter (`supabase/README.md`). The relay and Caddy hold nothing worth keeping (certificates are
@@ -106,7 +128,7 @@ re-issued).
 `deploy.sh` prints it; the server keeps one previous build:
 
 ```sh
-ssh root@<ip> 'cd /opt/golden-hour-ride/www && mv build build.bad && mv build.prev build && rm -rf build.bad'
+ssh root@<ip> "cd /opt/golden-hour-ride/www && if [ -d build.prev ]; then rm -rf build.bad && mv build build.bad && mv build.prev build; fi"
 ```
 
 Caddy serves the swapped folder at once; no restart. For the relay or compose files, check out the previous commit
