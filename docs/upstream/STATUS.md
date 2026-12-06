@@ -15,8 +15,8 @@ Standing decisions for this run:
 | 03 | Voice gear changes | done | 44c78a4 |
 | 07 | Loading screen | done | f9b64b7 |
 | 06 | Look around | done | b25e667 |
-| 01 | Lap times and target | todo | |
-| 08 | Ride numbers bottom left | todo | |
+| 01 | Lap times and target | done | 849afc8 |
+| 08 | Ride numbers bottom left | done (A and B) | d0f8527 |
 | 09 | Streaming view | todo | |
 | 11 | Devices survive course change | todo | |
 | 13 | Christmas extras | todo | |
