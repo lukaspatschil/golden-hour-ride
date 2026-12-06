@@ -6,7 +6,7 @@ import type { Pacer } from './core/pacer';
  *
  * `window.ride` is an interface others rely on, so its names do not change:
  * - The phone shifter (public/remote-laptop.js) uses `toast`, `say`, `stopped`, `bike.point`, `pacer.on`, `pacer.wait`,
- *   `pacer.watts`, `setPacer`, `setDevices` and `restart`.
+ *   `pacer.watts`, `setPacer`, `setDevices`, `restart`, `glance` and `lookTo`.
  * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer` and `pad`, and set
  *   `time`, `dist`, `track` and `stopped` directly between frames. Code reads these fields afresh each time and never
  *   replaces `trace`, `bike` or `pacer`.
@@ -32,6 +32,9 @@ export interface RideState {
   setPacer?: (on: boolean) => void;
   setDevices?: (open: boolean) => void;
   /** back to the start, the ride so far kept */ restart?: () => void;
+  /** look over one shoulder for a couple of seconds; returns what to show */ glance?: (side: 'left' | 'right') => string;
+  /** the phone's look pad: degrees left (plus) and up (plus); null when the thumb lifts */ lookTo?: (yaw: number | null, pitch?: number) => void;
+  /** where the head is turned (read-only, for the tests) */ gaze?: import('./core/gaze').Gaze;
   // for the tests
   goNear?: (x: number, z: number) => number;
   /** minimap pixel (CSS px) and course x, z of the road s metres along */ mapAt?: (s: number) => [number, number, number, number];

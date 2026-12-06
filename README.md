@@ -12,6 +12,7 @@ A proof-of-concept indoor cycling ride that runs in the browser (Three.js, Vite,
 - Descents count half in the speed model and the rider brakes above 54 km/h, so downhill speed stays sensible.
 - Christmas sounds on the Christmas ride, all made in the browser: snow crunching under the tyres, a sleigh going by now and then (its bells shake faster the faster you ride), a church far down the valley ringing rounds, and a crackling fire and a music box playing Silent Night as you pass each chalet.
 - Race your ghost: ride a course for five minutes or more and stop, and your fastest ride there is kept in the browser. Turn on Ghost in Settings (or say "ghost") and a see-through rider rides it again beside you.
+- Hold and drag on the picture (or a finger on a touch screen) to look around; the bike keeps facing the road and the view eases back when you let go. The phone has Look left, Look right and a look pad.
 - Use your phone as a gear shifter: open Connect bike, choose Pair phone and scan the code. Tap Weather or Pacer on the phone for their choices. This needs the small relay in `remote/`: run `npm run remote` next to `npm run dev`; in production it runs beside the site (`deploy/`).
 
 ## Run it locally

@@ -17,12 +17,19 @@ describe('remote relay', () => {
 
   it('refuses bad codes, actions and big states', () => {
     const r = newRelay(() => 1);
-    for (const body of [null, 'x', { code: 'AB', action: 'gear+' }, { code: 'abc123', action: 'rm -rf' }, { code: 'abc123', action: 5 }])
+    for (const body of [null, 'x', { code: 'AB', action: 'gear+' }, { code: 'abc123', action: 'rm -rf' }, { code: 'abc123', action: 5 },
+      { code: 'abc123', action: 'look:1000:0' }, { code: 'abc123', action: 'look:1.5:2' }, { code: 'abc123', action: 'look:on' }, { code: 'abc123', action: 'glance:up' }])
       expect(r.handle('POST', '/api/remote/tap', q(), body)).toEqual({ ok: false });
     expect(r.handle('POST', '/api/remote/state', q(), { code: 'abc123', state: 'x'.repeat(700) })).toEqual({ ok: false });
     expect(r.handle('GET', '/api/remote/poll', q('code=../etc'), null)).toEqual({ taps: [], now: 1 });
     expect(r.handle('GET', '/api/remote/nope', q(), null)).toBeNull();
     expect(r.size()).toBe(0);
+  });
+
+  it('takes the look actions', () => {
+    const r = newRelay(() => 1);
+    for (const action of ['glance:left', 'glance:right', 'look:off', 'look:-105:40', 'look:0:-30'])
+      expect(r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action })).toEqual({ ok: true, at: 1 });
   });
 
   it('keeps only the newest 100 taps of a code', () => {

@@ -24,6 +24,14 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   await expect(page.locator('#wx .on')).toHaveText('Rain');
   tap('restart');
   await expect(page.locator('#toast')).toHaveText('Back to the start');
+  tap('glance:right');
+  await expect(page.locator('#toast')).toHaveText('Looking right');
+  await expect.poll(() => page.evaluate(() => (window as any).ride.gaze.yaw)).toBeLessThan(-0.5);
+  tap('look:90:0');
+  await expect(page.locator('#toast')).toHaveText('Looking around · from your phone');
+  await expect.poll(() => page.evaluate(() => (window as any).ride.gaze.yaw)).toBeGreaterThan(1.4);
+  tap('look:off');
+  await expect.poll(() => page.evaluate(() => (window as any).ride.gaze.yaw)).toBe(0);
 
   for (const id of ['c', 'devices', 'devbtn', 'dd-voice', 'gval', 'pless', 'pmore']) await expect(page.locator('#' + id)).toHaveCount(1);
   const hooks = await page.evaluate(() => {

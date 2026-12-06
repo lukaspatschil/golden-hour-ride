@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import { canvas2d } from './util';
 import { st } from '../state';
 import type { Route } from '../course/route';
+import { stepGaze, type Gaze } from '../core/gaze';
 
 const V3 = THREE.Vector3;
 
-/** The handlebars, front tyre and head unit, fixed to the camera. */
-export function build(camera: THREE.Camera) {
-  const rig = new THREE.Group();
+/** The handlebars, front tyre and head unit, on the body: the body faces up the road and the head (the camera) turns on top of it. */
+export function build(scene: THREE.Scene) {
+  const rig = new THREE.Group(), body = new THREE.Group();
   rig.position.set(0, -0.33, -0.5);
-  camera.add(rig);
+  scene.add(body); body.add(rig);
   const [huC, huG] = canvas2d(128, 224);
   const huTex = new THREE.CanvasTexture(huC); huTex.colorSpace = THREE.SRGBColorSpace;
   const half = [[.205, -.135, .05], [.21, -.13, -.05], [.21, -.07, -.105], [.205, -.005, -.085], [.19, 0, -.02], [.14, 0, 0], [0, 0, 0]] as const;
@@ -41,11 +42,13 @@ export function build(camera: THREE.Camera) {
     huG.font = '600 13px Helvetica, Arial, sans-serif'; huG.fillText('WATTS', 64, 198);
     huTex.needsUpdate = true;
   }
-  return { rig, drawHeadUnit };
+  return { rig, body, drawHeadUnit };
 }
 
-/** The rider's eye: follow the lane, look down the road, lean into bends, rock with the pedals. */
-export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Vector3>) {
+const UP_AXIS = new V3(0, 1, 0);
+
+/** The rider's eye: follow the lane, look down the road, lean into bends, rock with the pedals; then the head turns where the gaze says. */
+export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Vector3>, body: THREE.Object3D, gaze: Gaze) {
   const mk = () => ({ p: new V3(), t: new V3(), r: new V3() });
   const pose = mk(), ahead = mk(), probe = mk(), look = new V3();
   let lean = 0, phase = 0;
@@ -63,6 +66,10 @@ export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Ve
       look.copy(ahead.p).addScaledVector(ahead.r, st.lane); look.y += 0.3;
       camera.lookAt(look);
       camera.rotateZ(-lean);
+      body.position.copy(camera.position); body.quaternion.copy(camera.quaternion);       // the bike stays facing the road
+      stepGaze(gaze, dt, performance.now());
+      if (gaze.yaw || gaze.pitch) { camera.rotateOnWorldAxis(UP_AXIS, gaze.yaw); camera.rotateX(gaze.pitch); }
+      camera.updateMatrixWorld();                     // name tags and the lens project with this frame's head, not the last
       const fov = 62 + Math.min(v, 20) * 0.75;
       if (Math.abs(fov - camera.fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     },

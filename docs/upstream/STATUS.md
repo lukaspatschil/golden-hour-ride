@@ -13,8 +13,8 @@ Standing decisions for this run:
 | 05 | Cockpit mount and hoods | done | e0c121e |
 | 02 | Restart ride | done | b284224 |
 | 03 | Voice gear changes | done | 44c78a4 |
-| 07 | Loading screen | todo | |
-| 06 | Look around | todo | |
+| 07 | Loading screen | done | f9b64b7 |
+| 06 | Look around | done | (this commit) |
 | 01 | Lap times and target | todo | |
 | 08 | Ride numbers bottom left | todo | |
 | 09 | Streaming view | todo | |

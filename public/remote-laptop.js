@@ -53,7 +53,15 @@
     'pacer:on': () => { if (!ride().pacer.on) ride().setPacer(true); return 'Pacer on · ' + ride().pacer.watts + ' W'; }, 'pacer:off': () => { ride().setPacer(false); return 'Pacer off'; },
     'pacer:wait': () => { document.querySelector('#pwait [data-wait="1"]').click(); return 'Pacer waits for you'; }, 'pacer:strict': () => { document.querySelector('#pwait [data-wait="0"]').click(); return 'Pacer is strict'; },
     restart: () => { if (ride().restart) ride().restart(); return 'Back to the start'; },
+    'glance:left': () => ride().glance ? ride().glance('left') : null, 'glance:right': () => ride().glance ? ride().glance('right') : null,
     hello: () => { setTimeout(closeCode, 0); return 'Phone connected'; } };
+  // look:-40:12 (degrees left or right, up or down) while a thumb is on the phone's look pad; look:off when it lifts. Only the first is announced.
+  let looking = false;
+  const look = a => {
+    const m = /^look:(off|(-?\d+):(-?\d+))$/.exec(a); if (!m || !ride().lookTo) return null;
+    if (m[1] === 'off') { ride().lookTo(null); looking = false; return ''; }
+    ride().lookTo(+m[2], +m[3]); const first = !looking; looking = true; return first ? 'Looking around · from your phone' : '';
+  };
   const poll = async () => {
     inflight++;
     try {
@@ -63,7 +71,7 @@
         if (t.at <= after) continue;                        // already acted on by the overlapping ask
         after = t.at;
         const named = /^weather:/.test(t.action) && document.querySelector('#wx [data-w="' + t.action.slice(8) + '"]');   // a weather picked by name
-        const did = named ? (named.click(), 'Weather: ' + named.textContent) : act[t.action] ? act[t.action]() : null, took = Math.max(0, Date.now() + skew - t.at);
+        const did = named ? (named.click(), 'Weather: ' + named.textContent) : act[t.action] ? act[t.action]() : look(t.action), took = Math.max(0, Date.now() + skew - t.at);
         if (t.action !== 'hello') { taps++; sum += took; }
         if (did) show(did);
         seen = Date.now(); phoneState();

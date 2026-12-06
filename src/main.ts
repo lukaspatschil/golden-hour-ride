@@ -41,6 +41,7 @@ import { initGhost, updateGhost, ghost } from './ui/ghost';
 import { updateNameTags } from './ui/name-tags';
 import { updateHud } from './ui/hud';
 import { initMinimap, updateMinimap } from './ui/minimap';
+import { initLook } from './ui/look';
 import { initAccount } from './ui/title';
 import { shouldShowTitle } from './ui/title-logic';
 import { online } from './net/auth';
@@ -96,7 +97,7 @@ if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build
 const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
-const bars = cockpit.build(camera);
+const bars = cockpit.build(scene);
 const post = lens.build(gl, scene, camera, S.hazeLum);
 
 /* ---------- the ride state, input and UI ---------- */
@@ -145,7 +146,7 @@ if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }
 
 /* ---------- the frame loop ---------- */
-const clock = new THREE.Clock(), view = cockpit.createView(camera, road), pose = view.pose;
+const clock = new THREE.Clock(), view = cockpit.createView(camera, road, bars.body, initLook()), pose = view.pose;
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let sceneT = 0, sceneI = 0, first = true, frameFailed = false;
