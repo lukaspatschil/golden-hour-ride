@@ -1,5 +1,7 @@
 import { test, expect, waitForFirstFrame } from './fixtures/test';
 
+test.use({ bt: 'ftms' });                                         // gears need a smart trainer
+
 test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   // the relay, as the laptop script sees it: taps queued here come back from the next poll
   const queue: { at: number; action: string }[] = [];
@@ -10,6 +12,8 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.evaluate(() => (window as any).ride.setDevices(true));
+  await page.locator('#bt').click();
+  await expect(page.locator('#ds-trainer')).toHaveText('Power and gradient');
   await page.locator('#rm-btn').click();                           // polling starts only once the phone is paired
   expect(await page.evaluate(() => (window as any).rideRemote.code)).toMatch(/^[a-z0-9]{8}$/);
 
@@ -34,4 +38,14 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
     toast: 'function', say: 'function', setPacer: 'function', setDevices: 'function',
     stopped: 'boolean', pacerOn: 'boolean', pacerWait: 'boolean', pacerWatts: 'number', bikePoint: true,
   });
+});
+
+test('Ohne Trainer ändern hoch und runter die Leistung', async ({ page }) => {
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  const say = (w: string) => page.evaluate(x => (window as any).ride.say(x), w);
+  expect(await say('gear up')).toBe('Power 240 W');
+  expect(await say('down')).toBe('Power 220 W');
+  expect(await say('gear four')).toBe('Gears need a smart trainer');
+  await expect(page.locator('#gval')).toHaveText('Gear 6');
 });
