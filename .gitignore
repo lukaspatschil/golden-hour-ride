@@ -11,3 +11,4 @@ playwright-report/
 supabase/.temp/
 tools/.cache/
 .superpowers/
+.env.*.local

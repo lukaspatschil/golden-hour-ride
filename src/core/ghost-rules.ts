@@ -1,4 +1,5 @@
 import { byText } from './gap-text';
+import type { TrackPoint } from '../export/tcx';
 
 /** A kept ghost: when the ride began (ISO time, its id) and the metres ridden at second 0, 1, 2, ... */
 export interface GhostRide { t: string; d: number[] }
@@ -33,4 +34,20 @@ export function ghostResult(g: { on: boolean; done: boolean; secs: number }, ela
   if (g.done) return 'You outlasted your ghost: its ride was shorter than yours';
   const t = Math.round(Math.abs(g.secs)), by = byText(t);
   return !t ? 'Level with your ghost' : g.secs > 0 ? `Your ghost is ${by} ahead of you` : `You are ${by} ahead of your ghost`;
+}
+
+/** The ride to race: between five minutes and three hours, the highest average speed; null when none qualifies. */
+export function pickBest<T extends { duration_s: number; distance_m: number }>(rows: readonly T[]): T | null {
+  let best: T | null = null;
+  for (const r of rows)
+    if (r.duration_s >= GHOST_MIN && r.duration_s <= GHOST_MAX && (!best || r.distance_m / r.duration_s > best.distance_m / best.duration_s)) best = r;
+  return best;
+}
+
+/** A ghost from a ride file's rows ([t ms, x, y, z, metres, …], one a second), or null when it is too short to race. */
+export function ghostFrom(track: { rows: readonly TrackPoint[] }): GhostRide | null {
+  const rows = track.rows;
+  if (!rows.length) return null;
+  const g = { t: new Date(rows[0]![0]).toISOString(), d: rows.map(r => r[4]) };
+  return isGhost(g) ? g : null;
 }

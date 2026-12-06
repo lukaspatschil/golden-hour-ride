@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { shouldKeep, ghostKmh, isGhost, replay, ghostResult, GHOST_MIN, type GhostRide } from './ghost-rules';
+import { shouldKeep, ghostKmh, isGhost, replay, ghostResult, pickBest, ghostFrom, GHOST_MIN, type GhostRide } from './ghost-rules';
+import type { TrackPoint } from '../export/tcx';
 
 const trace = (secs: number, mps: number) => Array.from({ length: secs + 1 }, (_, i) => i * mps);
 const best: GhostRide = { t: 'a', d: trace(400, 8) };
@@ -43,5 +44,19 @@ describe('ghostResult', () => {
     expect(ghostResult(g({}), 100)).toBe('Level with your ghost');
     expect(ghostResult(g({ secs: 5 }), 100)).toBe('Your ghost is 5 s ahead of you');
     expect(ghostResult(g({ secs: -5 }), 100)).toBe('You are 5 s ahead of your ghost');
+  });
+});
+
+describe('pickBest and ghostFrom', () => {
+  it('picks the fastest ride between five minutes and three hours', () => {
+    const rows = [{ duration_s: 299, distance_m: 9e9 }, { duration_s: 600, distance_m: 4000 }, { duration_s: 900, distance_m: 7000 }, { duration_s: 20000, distance_m: 9e9 }];
+    expect(pickBest(rows)).toBe(rows[2]);
+    expect(pickBest(rows.slice(0, 1))).toBeNull();
+  });
+  it('builds {t, d} from a track, or null when too short', () => {
+    const rows = Array.from({ length: 400 }, (_, i): TrackPoint => [Date.UTC(2026, 0, 1) + i * 1000, 0, 0, 0, i * 7, 7, 200]);
+    expect(ghostFrom({ rows })).toEqual({ t: '2026-01-01T00:00:00.000Z', d: rows.map(r => r[4]) });
+    expect(ghostFrom({ rows: rows.slice(0, 10) })).toBeNull();
+    expect(ghostFrom({ rows: [] })).toBeNull();
   });
 });
