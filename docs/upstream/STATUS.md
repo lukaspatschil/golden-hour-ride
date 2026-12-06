@@ -9,10 +9,10 @@ Standing decisions for this run:
 
 | # | Plan | Status | Commit |
 |---|---|---|---|
-| 04 | Hide idle pointer | todo | |
-| 05 | Cockpit mount and hoods | todo | |
-| 02 | Restart ride | todo | |
-| 03 | Voice gear changes | todo | |
+| 04 | Hide idle pointer | done | 9f06711 |
+| 05 | Cockpit mount and hoods | done | e0c121e |
+| 02 | Restart ride | done | b284224 |
+| 03 | Voice gear changes | done | 44c78a4 |
 | 07 | Loading screen | todo | |
 | 06 | Look around | todo | |
 | 01 | Lap times and target | todo | |
