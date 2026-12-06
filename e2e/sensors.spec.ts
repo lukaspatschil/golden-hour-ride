@@ -17,9 +17,9 @@ test('zeigt Puls und Trittfrequenz, schreibt sie in die TCX-Datei, verbindet neu
   await expect(page.locator('#h-cad')).toHaveText('90');
 
   // the ride file carries both once a few points are in
-  await expect.poll(() => page.evaluate(() => (window as any).ride.track.length), { timeout: 15_000 }).toBeGreaterThan(2);
+  // (points taken before the strap's first value carry none, so wait for one that does)
+  await expect.poll(() => page.evaluate(() => (window as any).ride.rideFile()), { timeout: 15_000 }).toContain('<HeartRateBpm><Value>142</Value></HeartRateBpm>');
   const xml: string = await page.evaluate(() => (window as any).ride.rideFile());
-  expect(xml).toContain('<HeartRateBpm><Value>142</Value></HeartRateBpm>');
   expect(xml).toContain('<Cadence>90</Cadence>');
 
   // a dropped strap shows "–" and comes back on its own
