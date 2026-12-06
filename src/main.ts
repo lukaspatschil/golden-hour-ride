@@ -28,6 +28,7 @@ import * as quarry from './scene/quarry-smoke';
 import * as weather from './scene/weather';
 import * as cockpit from './scene/cockpit';
 import * as lens from './scene/lens';
+import * as lapPost from './scene/lap-post';
 import { buildRider, place, liveRiderRigs } from './scene/riders';
 import { opponents, laneAt } from './core/opponents';
 import { toast } from './ui/toast';
@@ -40,6 +41,7 @@ import { initPacer, updatePacer, pacer } from './ui/pacer';
 import { initGhost, updateGhost, ghost } from './ui/ghost';
 import { updateNameTags } from './ui/name-tags';
 import { updateHud } from './ui/hud';
+import { initLaps, updateLaps } from './ui/laps';
 import { initMinimap, updateMinimap } from './ui/minimap';
 import { initLook } from './ui/look';
 import { initAccount } from './ui/title';
@@ -141,12 +143,18 @@ if (!scenery) startLive(title ? null : { id: COURSE, version: ENTRY.version, len
 const join = scenery ? null : parseJoin(location.search);
 if (join) st.s = joinStart(join, Date.now(), LEN);
 let joining = !!join;
+// the lap post: by course id, so a new course gets the plain kilometre stone until someone picks its own
+const marker: lapPost.Marker = XMAS ? 'lantern' : COURSE === 'leckhampton' ? 'milestone' : 'kmstone';
+const lapPose = { p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3() };
+const gaze = initLook();
+if (!scenery) initLaps({ course: COURSE, len: LEN, start: course.file.start, slope: s => road.at(s, lapPose).t.y,
+  post: lapPost.build(scene, road, ground.meshH, course.file.start, st.lane < 0 ? 1 : -1, marker), hoodX: () => bars.hoodX(1, camera) });
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }
 
 /* ---------- the frame loop ---------- */
-const clock = new THREE.Clock(), view = cockpit.createView(camera, road, bars.body, initLook()), pose = view.pose;
+const clock = new THREE.Clock(), view = cockpit.createView(camera, road, bars.body, gaze), pose = view.pose;
 // scenery mode's weather, in order, and how many seconds each one stays
 const SCENE_PLAN: [string, number][] = XMAS ? [['snow', 280], ['mist', 100], ['snow', 180], ['golden', 95]] : [['golden', 200], ['mist', 110], ['rain', 130], ['overcast', 70], ['golden', 90]];
 let sceneT = 0, sceneI = 0, first = true, frameFailed = false;
@@ -170,6 +178,7 @@ function frame(dt: number) {
   U.meadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
   updatePacer(road, dt);
   updateGhost(dt);
+  if (!scenery) updateLaps(dt, !!(gaze.yaw || gaze.pitch));
   const now = Date.now(), them = join && joining ? peerOf(join.uid) : undefined;
   if (them) { joining = false; const s = joinCorrect(st.s, them, now, LEN); if (s !== null) st.s = s; }
   const list = opponents(st.s, pacer, ghost, liveRiders(now), LEN);

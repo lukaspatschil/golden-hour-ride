@@ -5,10 +5,27 @@ import { KEYS, ghostKey } from './keys';
 import { loadHills, saveHills, loadTrainer, saveTrainer, loadHr, saveHr, firstVisit } from './prefs';
 import { loadLog, saveLogRide, clearLog, LOG_MAX } from './log';
 import { loadGhost, saveGhost } from './ghost';
+import { loadBestLap, saveBestLap, loadLapTarget, saveLapTarget } from './laps';
 import { entries, clear } from '../diag/ring';
 
 beforeEach(() => { localStorage.clear(); clear(); for (const [k, v] of Object.entries(legacyStorage)) localStorage.setItem(k, v); });
 afterEach(() => vi.restoreAllMocks());
+
+describe('laps', () => {
+  it('round-trips the best lap per course, and drops a wrong one', () => {
+    expect(loadBestLap('valley', 2)).toBeNull();
+    saveBestLap('valley', { t: 50, s: [0, 25, 50] });
+    expect(loadBestLap('valley', 2)).toEqual({ t: 50, s: [0, 25, 50] });
+    expect(loadBestLap('valley', 3)).toBeNull();
+    localStorage.setItem('golden-hour-ride-lap-valley', '{bad');
+    expect(loadBestLap('valley', 2)).toBeNull();
+  });
+  it('round-trips the lap target, junk is off', () => {
+    expect(loadLapTarget()).toBe('off');
+    saveLapTarget('steady'); expect(loadLapTarget()).toBe('steady');
+    localStorage.setItem(KEYS.lapTarget, 'fast'); expect(loadLapTarget()).toBe('off');
+  });
+});
 
 describe('keys', () => {
   it('are the ones browsers already hold', () => {
@@ -89,3 +106,4 @@ describe('a browser that will not store', () => {
     expect(entries().every(e => e.kind === 'storage')).toBe(true);
   });
 });
+

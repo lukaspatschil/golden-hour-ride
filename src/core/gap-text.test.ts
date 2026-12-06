@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { gapText, byText, gapSecs } from './gap-text';
+import { gapText, byText, gapSecs, clockTime } from './gap-text';
 
 describe('gapText', () => {
   it('reads 0 s when level', () => { expect(gapText(0)).toBe('0 s'); expect(gapText(0.4)).toBe('0 s'); });
@@ -18,4 +18,8 @@ describe('gapSecs', () => {
     expect(gapSecs(-20, 10, 5)).toBe(-4);
   });
   it('never divides by less than 1.5 m/s', () => { expect(gapSecs(3, 0, 0)).toBe(2); expect(gapSecs(-3, 0, 0)).toBe(-2); });
+});
+
+describe('clockTime', () => {
+  it('is m:ss under an hour and h:mm:ss above', () => { expect(clockTime(0)).toBe('0:00'); expect(clockTime(59.6)).toBe('1:00'); expect(clockTime(3725)).toBe('1:02:05'); });
 });

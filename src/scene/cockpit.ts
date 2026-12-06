@@ -42,7 +42,14 @@ export function build(scene: THREE.Scene) {
     huG.font = '600 13px Helvetica, Arial, sans-serif'; huG.fillText('WATTS', 64, 198);
     huTex.needsUpdate = true;
   }
-  return { rig, body, drawHeadUnit };
+  const edge = new V3();
+  /** The outer edge of a hood (-1 left, 1 right) on screen, CSS px from the left, so the numbers can keep clear of it. */
+  function hoodX(side: -1 | 1, camera: THREE.Camera): number {
+    rig.updateWorldMatrix(true, false);
+    edge.set(side * 0.225, 0.015, -0.108); rig.localToWorld(edge).project(camera);
+    return (edge.x * 0.5 + 0.5) * innerWidth;
+  }
+  return { rig, body, drawHeadUnit, hoodX };
 }
 
 const UP_AXIS = new V3(0, 1, 0);

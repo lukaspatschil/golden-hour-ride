@@ -6,7 +6,7 @@ canvas#c { display: block; width: 100vw; height: 100vh; touch-action: none; curs
 /* once the ride has drawn its first frame it shows through behind the quote, dim and soft */
 #loading.hint { background: var(--c-bg-60); backdrop-filter: blur(var(--blur-5)); -webkit-backdrop-filter: blur(var(--blur-5)); }
 #loading q, #loading cite, #loading small { text-shadow: 0 1px 14px var(--shadow-70); }
-body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags) { visibility: hidden; }      /* just the road, until the quote has gone */
+body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #lapgap, #lapsay) { visibility: hidden; }      /* just the road, until the quote has gone */
 #loading > div { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 24px; text-align: center; }
 #loading q { font: italic 400 clamp(24px, 3.6vw, 44px)/1.25 Georgia, "Times New Roman", serif; letter-spacing: 0; text-transform: none; color: var(--c-quote); max-width: 20em; quotes: "\201C" "\201D"; }
 #loading q.long { font-size: clamp(19px, 2.5vw, 30px); max-width: 26em; }
@@ -107,7 +107,7 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags) { visibili
 #log td:last-child { text-align: right; }
 #log .muted { opacity: .65; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags { display: none; }
+body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay { display: none; }
 body.clean { cursor: none; }
 body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and the mouse left alone for a few seconds */
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 34vw; text-align: right; }
@@ -161,3 +161,26 @@ body.clean #title { display: none; }
 #title td button { padding: 2px 8px; font-size: 11px; }
 .strava-done { color: var(--c-accent); text-decoration: none; font-size: 12px; white-space: nowrap; }
 .strava-done:hover { text-decoration: underline; }
+
+/* laps (upstream plan 01): the target in the menu, a hairline along the top, a line of text at each quarter, the gap bottom right */
+#laptarget { display: flex; flex-wrap: wrap; gap: 4px; }
+#laptarget small { display: block; margin-top: 1px; font-size: 10px; font-weight: 400; opacity: .75; font-variant-numeric: tabular-nums; }
+#lapnote { font-size: 11px; opacity: .75; margin-top: -4px; font-variant-numeric: tabular-nums; }
+#lapnote:empty { display: none; }
+#lapbar { position: fixed; left: 0; right: 0; top: 0; height: 3px; background: var(--white-20); pointer-events: none; }
+#lapbar[hidden], #lapgap[hidden] { display: none; }
+#lapbar i { position: absolute; inset: 0; background: var(--white-75); transform-origin: 0 50%; transform: scaleX(0); }
+#lapbar u { position: absolute; top: 0; width: 2px; height: 7px; background: var(--c-accent); }
+#lapbar u:nth-of-type(1) { left: 25%; } #lapbar u:nth-of-type(2) { left: 50%; } #lapbar u:nth-of-type(3) { left: 75%; }
+#lapsay { position: fixed; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; opacity: 0; transition: opacity 1.2s; text-shadow: 0 1px 12px var(--shadow-60); }
+#lapsay.on { opacity: 1; }
+#lapsay small { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity: .8; margin-bottom: 6px; }
+#lapsay b { font-size: clamp(20px, 2.6vw, 30px); font-weight: 300; font-variant-numeric: tabular-nums; }
+#lapsay.gold b { color: var(--c-accent); }
+#done #d-laps { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); font-size: 14px; font-variant-numeric: tabular-nums; }
+/* bottom right, mirroring the HUD; lifted (from ui/laps.ts) over the map credit and, in a narrow window, above the bars */
+#lapgap { position: fixed; right: 30px; bottom: 26px; text-align: right; text-shadow: 0 1px 12px var(--shadow-55); font-variant-numeric: tabular-nums; pointer-events: none; }
+#lapgap b { display: block; font-size: 30px; font-weight: 300; letter-spacing: -.01em; } #lapgap.gold b { color: var(--c-accent); }
+#lapgap span { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
+#lapgap small { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .5; margin-top: 3px; }
+body:has(#title:not([hidden])) :is(#lapbar, #lapgap, #lapsay) { display: none; }

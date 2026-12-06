@@ -32,7 +32,7 @@ How Golden Hour Ride looks, written down so every new feature looks the same. Th
 
 Panel backgrounds, `rgba(20,16,12,a)`: `--panel-bg-45` (chips), `-70` (chip hover), `-72` (log), `-74` (menu), `-80` (panels, toast), `-90` (shifter pairing).
 
-White steps for borders and fills, `rgba(255,255,255,a)`: `--white-10`, `-12`, `-14`, `-16`, `-18`, `-25`, `-30`, `-35`, `-40`, `-60`. The number is the alpha in hundredths.
+White steps for borders and fills, `rgba(255,255,255,a)`: `--white-10`, `-12`, `-14`, `-16`, `-18`, `-20` (lap bar track), `-25`, `-30`, `-35`, `-40`, `-60`, `-75` (lap bar fill). The number is the alpha in hundredths.
 
 Shadows, `rgba(0,0,0,a)`: `--shadow-55` (HUD), `--shadow-60` (top bar), `--shadow-70` (credit line).
 
@@ -48,7 +48,7 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 ## Type
 
-Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`; buttons use `font: inherit`. The shifter overlay from `remote-laptop.js` still uses `11px/1.4 -apple-system, Segoe UI, sans-serif`; new UI uses the main font. Numbers use `font-variant-numeric: tabular-nums`. Weights in use: 300, 500 and 600.
+Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`; buttons use `font: inherit`. The shifter overlay from `remote-laptop.js` still uses `11px/1.4 -apple-system, Segoe UI, sans-serif`; new UI uses the main font. Numbers use `font-variant-numeric: tabular-nums`. Weights in use: 300, 400 (the watts or time under a lap target chip, 10px), 500 and 600. Laps: the line at each quarter (`#lapsay b`) is `clamp(20px, 2.6vw, 30px)` 300, gold (`--c-accent`) when ahead, under an 11px uppercase heading at `.16em`; the gap bottom right (`#lapgap`) is a HUD number with a HUD label, and its lap time 10px uppercase at `.12em`, opacity `.5`; `#d-laps` is a summary line.
 
 | Role | Size | Weight | Letter-spacing | Other |
 |---|---|---|---|---|
@@ -105,6 +105,6 @@ Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, borde
 
 ## Spacing and radii
 
-Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Below 480px wide the HUD wraps its tiles into rows 10px apart, between 30px insets on both sides. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
+Screen inset 18px for the top bar, 30px left and 26px bottom for the HUD; the lap gap mirrors it bottom right (30px, 26px), lifted by the credit's height and to 132px when the right hood is near. The lap bar is 3px high at the top edge. Gaps used: 4, 6, 8, 10, 12, 18 and 26px, and in grids `3px 12px` (help) and `16px 10px` (summary). Below 480px wide the HUD wraps its tiles into rows 10px apart, between 30px insets on both sides. Radii: 999px (pills), 18px (dialogs), 14px (panels), 10px (QR), 5px (`kbd`), 50% (dots, close button).
 
 Text over the scene gets a shadow: HUD `0 1px 12px var(--shadow-55)`, top bar `0 1px 8px var(--shadow-60)`, credit `0 1px 6px var(--shadow-70)`.

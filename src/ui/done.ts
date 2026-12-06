@@ -4,9 +4,8 @@ import { setMenu, setClean, isClean } from './menu';
 import { lastSaved } from './ride-log';
 import { stravaStatus, stravaButton } from '../strava/strava';
 import { toast } from './toast';
+import { clockTime } from '../core/gap-text';
 
-/** h:mm:ss, or m:ss under an hour. */
-const clockTime = (t: number) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s; };
 
 /** Stop ride: roll to a halt and show what you did. Keep riding carries on; New ride starts the numbers (and a new log
  *  entry) again. */
@@ -21,6 +20,7 @@ export function stopRide(): void {
   const spooked = st.ghostResult ? st.ghostResult() : '', best = st.keepGhost ? st.keepGhost() : false;
   const gtext = [spooked, best ? 'Your fastest ride here: it is your ghost now' : ''].filter(Boolean).join('. ');
   $('d-ghost').hidden = !gtext; $('d-ghost').textContent = gtext;
+  const ltext = st.lapResult ? st.lapResult() : ''; $('d-laps').hidden = !ltext; $('d-laps').textContent = ltext;
   $('done').hidden = false; $('resume').focus();
   // under the summary: what became of the ride ("Saved", "Will upload when online"), once it is known
   const line = $('d-save'); line.hidden = true;
@@ -50,6 +50,7 @@ function resetNumbers(): void {
   st.dist = st.time = st.work = st.climb = 0; st.track = []; st.sampled = -1;
   if (st.pacerReset) st.pacerReset();
   if (st.ghostReset) st.ghostReset();
+  if (st.lapReset) st.lapReset();
 }
 
 let start0 = 0;
@@ -64,7 +65,7 @@ export function restartRide(): void {
     try { if (st.keepGhost) st.keepGhost(); void st.saveRide?.(); } finally { st.stopped = false; }
   }
   resetNumbers();
-  st.s = start0; st.v = 6;
+  st.s = start0; st.v = 6; st.lapStart?.();
   resumeRide(); toast('Back to the start');
 }
 

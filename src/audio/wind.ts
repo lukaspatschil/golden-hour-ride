@@ -1,6 +1,6 @@
 /* Sound: wind and tyres from filtered noise, and rain. Starts on the first key or click, as browsers require. */
 import { st } from '../state';
-import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells } from './christmas';
+import { startChristmas, stepChristmas, christmasState, sleighBy, churchBells, strike } from './christmas';
 
 export interface Voice { f: BiquadFilterNode; g: GainNode }
 export interface Audio { ac: AudioContext; buf: AudioBuffer; wind: Voice; tyre: Voice; rain: Voice }
@@ -38,4 +38,13 @@ export function update(dt: number, rain: number): void {
   audio.tyre.g.gain.setTargetAtTime(Math.min(0.35, st.v / 15 * 0.25) * (xmas ? 0.4 : 1), t, 0.2);   // on snow the hiss is mostly crunch
   audio.rain.g.gain.setTargetAtTime(rain * 0.1, t, 0.4);
   if (christmasState()) stepChristmas(Math.min(dt, 0.1));
+}
+
+/** A soft bell as you cross the lap line (silent until a click or key has started the sound). */
+export function lapBell(): void {
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime + 0.03, g = ac.createGain(); g.gain.value = 0.54; g.connect(ac.destination);
+  strike(ac, t, 659.3, [[1, 1, 3.2], [2.01, 0.3, 1.8], [3.02, 0.1, 1.1], [4.2, 0.04, 0.6]], 0.085, g);
+  strike(ac, t + 0.012, 987.8, [[1, 1, 2.4], [2.01, 0.2, 1.2]], 0.026, g);
+  setTimeout(() => g.disconnect(), 4500);
 }

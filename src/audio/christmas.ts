@@ -38,9 +38,9 @@ export function startChristmas(a: Audio): void {
   x.house.g.gain.value = 0;
 }
 
-type Partial3 = readonly (readonly [number, number, number])[];
+export type Partial3 = readonly (readonly [number, number, number])[];
 // a struck metal sound: a few sine partials, each dying away on its own
-function strike(ac: AudioContext, t: number, f: number, parts: Partial3, gain: number, out: AudioNode) {
+export function strike(ac: AudioContext, t: number, f: number, parts: Partial3, gain: number, out: AudioNode) {
   for (const [ratio, amp, decay] of parts) {
     const o = ac.createOscillator(), g = ac.createGain();
     o.frequency.value = f * ratio;
