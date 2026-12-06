@@ -7,6 +7,7 @@ export default defineConfig({
   publicDir: 'public',
   build: { outDir: 'build', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 800 },   // three.js alone is ~600 kB; splitting comes with the modules in M4   // es2022: main.ts uses top-level await
   define: { __BUILD_ID__: JSON.stringify(`${commit}-${new Date().toISOString()}`) },
-  server: { port: 8791 },
+  // the phone shifter's relay, started with `npm run remote`
+  server: { port: 8791, proxy: { '/api/remote': 'http://localhost:8790' } },
   preview: { port: 8791 },
 });

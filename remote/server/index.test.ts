@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { newRelay, serve } from './index';
+
+const q = (s = '') => new URLSearchParams(s);
+
+describe('remote relay', () => {
+  it('hands a tap to the laptop once and keeps it a minute', () => {
+    let t = 1000;
+    const r = newRelay(() => t);
+    expect(r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action: 'gear+' })).toEqual({ ok: true, at: 1000 });
+    expect(r.handle('GET', '/api/remote/poll', q('code=abc123&after=0'), null)).toEqual({ taps: [{ action: 'gear+', at: 1000 }], now: 1000 });
+    expect(r.handle('GET', '/api/remote/poll', q('code=abc123&after=1000'), null)).toEqual({ taps: [], now: 1000 });
+    expect(r.handle('GET', '/api/remote/poll', q('code=zzz999'), null)).toEqual({ taps: [], now: 1000 });
+    t += 60_001;
+    expect(r.handle('GET', '/api/remote/poll', q('code=abc123'), null)).toEqual({ taps: [], now: t });
+  });
+
+  it('refuses bad codes, actions and big states', () => {
+    const r = newRelay(() => 1);
+    for (const body of [null, 'x', { code: 'AB', action: 'gear+' }, { code: 'abc123', action: 'rm -rf' }, { code: 'abc123', action: 5 }])
+      expect(r.handle('POST', '/api/remote/tap', q(), body)).toEqual({ ok: false });
+    expect(r.handle('POST', '/api/remote/state', q(), { code: 'abc123', state: 'x'.repeat(700) })).toEqual({ ok: false });
+    expect(r.handle('GET', '/api/remote/poll', q('code=../etc'), null)).toEqual({ taps: [], now: 1 });
+    expect(r.handle('GET', '/api/remote/nope', q(), null)).toBeNull();
+    expect(r.size()).toBe(0);
+  });
+
+  it('keeps only the newest 100 taps of a code', () => {
+    let t = 0;
+    const r = newRelay(() => ++t);
+    for (let i = 0; i < 150; i++) r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action: 'gear-' });
+    expect((r.handle('GET', '/api/remote/poll', q('code=abc123'), null) as { taps: unknown[] }).taps).toHaveLength(100);
+  });
+
+  it('passes the laptop state to the phone and sweeps idle pairs', () => {
+    let t = 5;
+    const r = newRelay(() => t);
+    expect(r.handle('GET', '/api/remote/state', q('code=abc123'), null)).toEqual({ state: null, at: 0 });
+    expect(r.handle('POST', '/api/remote/state', q(), { code: 'abc123', state: { gear: 3 } })).toEqual({ ok: true });
+    expect(r.handle('GET', '/api/remote/state', q('code=abc123'), null)).toEqual({ state: { gear: 3 }, at: 5 });
+    t += 3_600_001; r.sweep();
+    expect(r.size()).toBe(0);
+  });
+
+  it('serves HTTP and refuses an oversized body', async () => {
+    const server = serve(0);
+    await new Promise(ok => server.once('listening', ok));
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    const post = (body: string) => fetch(base + '/api/remote/tap', { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    expect(await (await post(JSON.stringify({ code: 'abc123', action: 'stop' }))).json()).toMatchObject({ ok: true });
+    expect((await (await fetch(base + '/api/remote/poll?code=abc123&after=0')).json()).taps).toHaveLength(1);
+    expect((await post('x'.repeat(5000))).status).toBe(413);
+    expect((await fetch(base + '/other')).status).toBe(404);
+    server.close();
+  });
+});
