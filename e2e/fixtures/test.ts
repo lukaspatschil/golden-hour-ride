@@ -1,6 +1,6 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import { installBluetoothFake, type TrainerKind } from './bluetooth';
-import { newFakeServer, routeFakeSupabase, sessionStorageItems, type FakeServer } from './fake-supabase';
+import { newFakeServer, routeFakeSupabase, routeFakeRealtime, sessionStorageItems, type FakeServer } from './fake-supabase';
 
 export { expect };
 
@@ -42,7 +42,7 @@ export const test = base.extend<Options & Fixtures>({
   page: async ({ page, storage, bt, baseURL, session, server }, use, info) => {
     if (bt !== 'none') await page.addInitScript(installBluetoothFake, bt);
     const gate = info.project.name === 'gate';
-    if (gate) await routeFakeSupabase(page, server);
+    if (gate) { await routeFakeSupabase(page, server); await routeFakeRealtime(page, server); }
     if (gate && session) storage = { ...storage, ...sessionStorageItems() };
     // seed once per test, so a reload sees what the page itself saved, not the fixture again
     await page.addInitScript(([items, origin]) => {

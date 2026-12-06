@@ -11,10 +11,7 @@ import { loadGhost, saveGhost } from '../storage/ghost';
 import { client } from '../net/client';
 import { signedIn, buffering } from '../net/auth';
 import { bestGhost } from '../net/rides';
-import { place, type Rider } from '../scene/riders';
-import { pacer } from './pacer';
-import type { Route } from '../course/route';
-import type * as THREE from 'three';
+import type { Rider } from '../scene/riders';
 
 export const ghost = { on: false, rec: null as GhostRide | null, t0: 0, d0: 0, gap: 0, secs: 0, done: false };
 const trace: number[] = [];                              // this ride: metres ridden at second 0, 1, 2, ...
@@ -64,8 +61,8 @@ export function initGhost(r: Rider, courseId: string): void {
   st.ghostResult = () => ghostResult(ghost, st.time - ghost.t0);
 }
 
-/** Trace this ride, move the ghost on, and put it on the road. */
-export function updateGhost(road: Route<THREE.Vector3>, dt: number): void {
+/** Trace this ride and move the ghost on; main.ts puts it on the road from the opponent list. */
+export function updateGhost(dt: number): void {
   if (!st.stopped) while (trace.length <= st.time && trace.length <= GHOST_MAX) trace.push(Math.round(st.dist * 10) / 10);
   if (!ghost.on || ghost.done || !ghost.rec) return;
   const now = replay(ghost.rec.d, st.time - ghost.t0);
@@ -73,6 +70,4 @@ export function updateGhost(road: Route<THREE.Vector3>, dt: number): void {
   ghost.gap = now.dist - (st.dist - ghost.d0);
   ghost.secs = gapSecs(ghost.gap, st.v, now.v);
   if (!st.stopped && now.v > 0.3) { rider.crank += dt * Math.PI * 2 * 85 / 60; rider.pedal(); }
-  road.at(st.s + ghost.gap, rider.pose);
-  place(rider, st.lane + (pacer.on ? 1.6 : 0.9));   // the pacer's line, or beside it when both ride
 }

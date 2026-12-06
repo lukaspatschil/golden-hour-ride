@@ -2,7 +2,7 @@
 -- nobody but the service role reads Strava tokens, and anon sees nothing. Run with `supabase test db`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.with.a.very.long.name.indeed@example.com'),
@@ -63,6 +63,29 @@ select throws_ok($$ insert into storage.objects (bucket_id, name) values ('track
 update storage.objects set name = name || '.x' where name like '00000000-0000-0000-0000-00000000000b/%';
 reset role;
 select is((select count(*) from storage.objects where name like '00000000-0000-0000-0000-00000000000b/%.json.gz')::int, 1, 'B''s track untouched');
+
+-- Realtime (M8): presence on `riders`, positions only on your own `riders:<id>`, nothing on other topics.
+-- Realtime runs these checks when a channel is joined, with realtime.topic set to the channel's topic.
+insert into realtime.messages (topic, extension, event, private) values ('riders', 'presence', 'x', true), ('riders', 'broadcast', 'pos', true);
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+create function pg_temp.send(topic text, ext text) returns void language sql as $f$
+  select set_config('realtime.topic', topic, true);
+  insert into realtime.messages (topic, extension, event, private) values (topic, ext, 'pos', true);
+$f$;
+create function pg_temp.reads(topic text) returns int language sql as $f$
+  select set_config('realtime.topic', topic, true);
+  select count(*)::int from realtime.messages;
+$f$;
+select lives_ok($$ select pg_temp.send('riders:00000000-0000-0000-0000-00000000000a', 'broadcast') $$, 'A sends positions on own topic');
+select throws_ok($$ select pg_temp.send('riders:00000000-0000-0000-0000-00000000000b', 'broadcast') $$, '42501', null, 'A cannot send on B''s topic');
+select throws_ok($$ select pg_temp.send('riders', 'broadcast') $$, '42501', null, 'A cannot broadcast on the shared topic');
+select lives_ok($$ select pg_temp.send('riders', 'presence') $$, 'A announces on riders');
+select throws_ok($$ select pg_temp.send('elsewhere', 'presence') $$, '42501', null, 'A cannot announce elsewhere');
+select ok(pg_temp.reads('riders') > 0, 'A listens on riders');
+select ok(pg_temp.reads('riders:00000000-0000-0000-0000-00000000000b') > 0, 'A listens on B''s positions');
+select is(pg_temp.reads('elsewhere'), 0, 'A hears nothing elsewhere');
+reset role;
 
 -- anon sees nothing
 set local role anon;

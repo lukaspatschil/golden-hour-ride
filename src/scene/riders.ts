@@ -1,18 +1,19 @@
 import * as THREE from 'three';
+import { laneAt, type Opponent } from '../core/opponents';
 
 const V3 = THREE.Vector3;
 
 /** A rider on a bike in the scene, pedalling. */
 export interface Rider { rig: THREE.Group; crank: number; pedal(): void; pose: { p: THREE.Vector3; t: THREE.Vector3; r: THREE.Vector3 } }
 
-/** A rider on a bike, built from tubes. The pacer is solid with an amber jersey; the ghost is the same rider, see-through.
- *  You have no model of your own: you look out from the cockpit. */
-export function buildRider(scene: THREE.Scene, ghost: boolean): Rider {
+/** A rider on a bike, built from tubes. The pacer is solid with an amber jersey; the ghost is the same rider, see-through;
+ *  a live rider wears their jersey colour. You have no model of your own: you look out from the cockpit. */
+export function buildRider(scene: THREE.Scene, ghost: boolean, colour = 0xffb347): Rider {
   const rig = new THREE.Group(), legs: { x: number; thigh: THREE.Mesh; shin: THREE.Mesh }[] = [];
   const mat = (c: number, r = 0.8) => ghost
     ? new THREE.MeshStandardMaterial({ color: 0xcfe6ff, emissive: 0x3f7fd0, emissiveIntensity: 0.9, roughness: 0.5, transparent: true, opacity: 0.62, depthWrite: false })
     : new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const dark = mat(0x16181b, 0.6), jersey = mat(0xffb347), skin = mat(0xc08a68), helmet = mat(0xf2f0ea, 0.5);
+  const dark = mat(0x16181b, 0.6), jersey = mat(colour), skin = mat(0xc08a68), helmet = mat(0xf2f0ea, 0.5);
   const Y = new V3(0, 1, 0), d = new V3(), stick = (m: THREE.Mesh, a: THREE.Vector3, b: THREE.Vector3) => {            // lay a unit-high cylinder from a to b
     d.subVectors(b, a); const len = d.length();
     m.position.copy(a).addScaledVector(d, 0.5); m.scale.set(1, len, 1); m.quaternion.setFromUnitVectors(Y, d.divideScalar(len)); return m;
@@ -52,4 +53,38 @@ export function place(who: Rider, side: number): void {
   const pp = who.pose;
   who.rig.position.copy(pp.p).addScaledVector(pp.r, side);
   tagAt.copy(who.rig.position).add(pp.t); who.rig.lookAt(tagAt);
+}
+
+/** Fade a live rider who has gone quiet (opacity below 1), or make them solid again. */
+export function fade(who: Rider, opacity: number): void {
+  who.rig.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const m = o.material as THREE.MeshStandardMaterial;
+    if (m.opacity === opacity) return;
+    m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity >= 1; m.needsUpdate = true; o.castShadow = opacity >= 1;
+  });
+}
+
+/** Live riders in the scene: built on first sight, one per rider and jersey, hidden when no longer listed. */
+export function liveRiderRigs(scene: THREE.Scene): (road: { at(s: number, out: Rider['pose']): unknown }, list: readonly Opponent[], lane: number, dt: number) => { name: string; jersey: number; opacity: number; p: THREE.Vector3 }[] {
+  const css = getComputedStyle(document.documentElement), pool = new Map<string, Rider>();
+  return (road, list, lane, dt) => {
+    const shown = new Set<Rider>(), tags: { name: string; jersey: number; opacity: number; p: THREE.Vector3 }[] = [];
+    for (const o of list) {
+      if (o.kind !== 'peer') continue;
+      const key = o.uid + ':' + o.jersey;
+      let r = pool.get(key);
+      if (!r) {
+        if (pool.size >= 12) for (const [k, old] of pool) if (!old.rig.visible) { scene.remove(old.rig); pool.delete(k); }   // riders long gone
+        r = buildRider(scene, false, new THREE.Color(css.getPropertyValue('--jersey-' + o.jersey).trim()).getHex()); pool.set(key, r);
+      }
+      shown.add(r); r.rig.visible = true;
+      fade(r, o.opacity);
+      if (o.opacity >= 1) { r.crank += dt * Math.PI * 2 * 85 / 60; r.pedal(); }
+      road.at(o.s, r.pose); place(r, laneAt(lane, o.lane));
+      tags.push({ name: o.name!, jersey: o.jersey!, opacity: o.opacity, p: r.rig.position });
+    }
+    for (const r of pool.values()) if (!shown.has(r)) r.rig.visible = false;
+    return tags;
+  };
 }

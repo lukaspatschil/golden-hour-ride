@@ -55,6 +55,17 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M7 review fixes:** buffered rides carry their rider's `uid` (signed-out rides are claimed by the next sign-in, other riders' rides wait); a ride the server refuses for good (4xx other than 401/408/429, or an id that does not read back as yours) is kept aside as `held` and the rest go on; flushes take a Web Lock and each tab locks the rides it is riding (without `navigator.locks`, tabs are not kept apart); the ride going on at sign-in is not moved from the old log; new profiles are named "Rider <jersey>"; test builds go to `build-e2e/` and `build-e2e-offline/` (the latter, with no Supabase settings, serves `e2e/offline.spec.ts` on port 8793). Held rides are not shown or retried anywhere yet.
 - **M7 `verify:net`:** no `deno test` step yet; the edge functions come with Strava (M9).
 
+- **M8 topics:** presence stays on the private `riders`, but each rider's `pos` goes on `riders:<uid>`, where the policy (migration 0002) lets only that rider send; receivers also require the payload `uid` to equal the topic's. Checked live: Realtime silently drops a send on someone else's topic. The spec's single topic and its "forging is not prevented" are superseded.
+- **M8 presence is still forgeable:** a signed-in account can announce a presence entry under another's key (name, jersey). It cannot send positions for them, so a forged entry shows only as "not riding" on the title.
+- **M8 untrusted input:** `pos` and presence entries over 512 bytes of JSON, with wrong types or a bad uid/course are dropped; numbers are clamped (s 0–1e6 m, spd 0–30 m/s, w 0–3000 W); at most 8 other riders are kept; `?join&s&spd&at` are checked the same way.
+- **M8 seq:** starts from the clock in seconds, and a message from a rider who went stale is taken whatever its seq, so a reload does not silence anyone.
+- **M8 who is listed:** riders are aged only by their last `pos` (a presence leave does not remove them early), so a lost connection fades at 5 s and goes at 30 s as CUJ 3 says; name and jersey are kept until then.
+- **M8 lanes mirrored:** on `side: right` (Wienerwald) every line is mirrored toward the middle, so the pacer and ghost there now ride 0.85 m right of the middle, not 2.65 m (that was off the line the spec gives).
+- **M8 HUD:** one tile, the number of riders drawn (at most 5) and "ahead N m · behind N m" to the nearest; in metres, as the gap to a live rider has no shared clock for seconds.
+- **M8 online list:** on the title screen only (not in the settings menu); "Start with" is blocked with "not riding", "stale", "unknown course" or "other version" beside it. The link is built at the click from the newest position.
+- **M8 status dot:** Realtime channel states go to diag only; the dot still shows the server and uploads.
+- **M8 frame time:** `window.ride.frameMs` is the main-thread time of the last frame; `multiplayer-gate.spec.ts` measures 300 frames solo and with 5 riders (on this Mac: median 0.5 → 0.8 ms, p95 0.7 → 1.0 ms; rAF stays at 16.7 ms).
+
 ## Problems
 
 - **Credit over the HUD:** at about 720 × 520 the wrapped map credit (bottom right, 46vw) runs into the KM tile. Needs a layout decision (move or shorten the credit), not a one-line fix.

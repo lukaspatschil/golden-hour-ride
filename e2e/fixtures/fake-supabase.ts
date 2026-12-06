@@ -1,7 +1,7 @@
 // A Supabase in the test, for the `gate` project: the gate build points at FAKE_URL, and page.route answers it from a
 // store the test can read and change. No network, no Docker. The `net` project uses the real one (fixtures/supabase.ts).
 import { gzipSync } from 'node:zlib';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Route, WebSocketRoute } from '@playwright/test';
 
 export const FAKE_URL = 'http://fake-supabase.invalid';
 export const AUTH_KEY = 'golden-hour-ride-auth';
@@ -15,9 +15,14 @@ export interface FakeServer {
   profile: { id: string; display_name: string; jersey: number };
   /** every call answers 503 */
   down: boolean;
+  /** Realtime: the page's sockets, who is on `riders` (presence entries by uid), and the positions the page sent */
+  sockets: Set<WebSocketRoute & { topics: Map<string, string> }>;
+  presence: Record<string, object>;
+  sent: Record<string, unknown>[];
 }
 
-export const newFakeServer = (): FakeServer => ({ rides: [], tracks: new Map(), profile: { id: USER.id, display_name: 'anna', jersey: 1 }, down: false });
+export const newFakeServer = (): FakeServer => ({ rides: [], tracks: new Map(), profile: { id: USER.id, display_name: 'anna', jersey: 1 }, down: false,
+  sockets: new Set(), presence: {}, sent: [] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function session() {
@@ -82,4 +87,46 @@ export function addRide(s: FakeServer, id: string, course: string, startedAt: st
   s.tracks.set(path, gzipSync(JSON.stringify({ v: 1, rows })));
   s.rides.push({ id, course_id: course, course_version: 1, started_at: startedAt, duration_s: seconds, distance_m: seconds * mps, work_kj: 0, climb_m: 0,
     avg_w: 200, has_hr: false, has_cadence: false, track_path: path, avg_mps: mps, strava_activity_id: null });
+}
+
+// Realtime as supabase-js 2.120 speaks it (vsn 2.0.0): JSON arrays [join_ref, ref, topic, event, payload] both ways,
+// except a broadcast the page sends, which is binary; the JSON part of it is all the fake reads. Frames as recorded
+// from the local Supabase.
+type Frame = [string | null, string | null, string, string, unknown];
+const push = (ws: WebSocketRoute, f: Frame) => ws.send(JSON.stringify(f));
+const metas = (s: FakeServer, uids: string[]) => Object.fromEntries(uids.map(u => [u, { metas: [{ phx_ref: 'ref-' + u, ...s.presence[u] }] }]));
+
+/** Answer the page's Realtime socket from the store. */
+export async function routeFakeRealtime(page: Page, s: FakeServer): Promise<void> {
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, raw => {
+    const ws = Object.assign(raw, { topics: new Map<string, string>() });
+    s.sockets.add(ws);
+    ws.onClose(() => s.sockets.delete(ws));
+    ws.onMessage(msg => {
+      if (typeof msg !== 'string') {                   // a position, binary: its JSON payload is the tail
+        const text = msg.toString('utf8'), at = text.indexOf('{"v"');
+        if (at >= 0) s.sent.push(JSON.parse(text.slice(at)) as Record<string, unknown>);
+        return;
+      }
+      const [jr, ref, topic, event] = JSON.parse(msg) as Frame;
+      const ok = (response: object = {}) => push(ws, [jr, ref, topic, 'phx_reply', { status: 'ok', response }]);
+      if (event === 'phx_join') {
+        ws.topics.set(topic, jr!); ok({ postgres_changes: [] });
+        if (topic === 'realtime:riders') push(ws, [jr, null, topic, 'presence_state', metas(s, Object.keys(s.presence))]);
+      } else if (event === 'phx_leave') { ws.topics.delete(topic); ok(); }
+      else if (event === 'heartbeat' || event === 'presence' || event === 'access_token') ok();
+    });
+  });
+}
+
+/** Someone comes online (or changes what they announce). */
+export function fakeJoin(s: FakeServer, uid: string, meta: object): void {
+  s.presence[uid] = { uid, ...meta };
+  for (const ws of s.sockets) if (ws.topics.has('realtime:riders')) push(ws, [null, null, 'realtime:riders', 'presence_diff', { joins: metas(s, [uid]), leaves: {} }]);
+}
+
+/** A position on topic riders:<topicUid> (the sender's own, unless a test forges one). */
+export function fakePos(s: FakeServer, topicUid: string, pos: object): void {
+  const topic = 'realtime:riders:' + topicUid;
+  for (const ws of s.sockets) if (ws.topics.has(topic)) push(ws, [null, null, topic, 'broadcast', { type: 'broadcast', event: 'pos', payload: pos }]);
 }

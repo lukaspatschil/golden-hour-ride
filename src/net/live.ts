@@ -1,0 +1,106 @@
+// Live riders over Supabase Realtime. Everyone signed in announces themselves on the private topic `riders` (presence);
+// a rider's positions go out once a second on their own `riders:<uid>`, where only they may send (migration 0002).
+// Nothing here is ever awaited by the ride: without a server or a session it does nothing, and a channel that fails
+// only goes to diag. Incoming entries and positions are untrusted and checked in peers.ts.
+import { client, type RealtimeChannel } from './client';
+import { storedUserId, loadProfile, onSignedOut } from './auth';
+import { report } from '../diag/ring';
+import { st } from '../state';
+import { decodeMeta, decodePos, encodePos, ingest, sAt, status, type Meta, type Peer, type Source } from './peers';
+import type { LiveRider } from '../core/opponents';
+import { signedGap } from '../core/loop';
+
+const MAX_RIDERS = 8;              // more than the author has friends; past this, entries are ignored
+const FAR = 1e9;                   // "loop length" on the title screen, where riders may be on any course
+const metas = new Map<string, Meta>(), online = new Set<string>(), peers = new Map<string, Peer>(), subs = new Map<string, RealtimeChannel>();
+let course: { id: string; version: number; len: number } | null = null, build = '', me: string | null = null;
+let shared: RealtimeChannel | null = null, mine: RealtimeChannel | null = null, mineReady = false;
+let seq = Math.floor(Date.now() / 1000);     // counts up within a page; starting from the clock keeps it rising across reloads
+
+const loopLen = () => course?.len ?? FAR;
+const state = (topic: string) => (s: string, err?: Error) => { if (s !== 'SUBSCRIBED' && s !== 'CLOSED') report('live', `${topic}: ${s}${err ? ' ' + err.message : ''}`); };
+
+function onPos(uid: string, raw: unknown): void {
+  const m = decodePos(raw, uid);
+  if (!m || (course && (m.c !== course.id || m.cv !== course.version))) return;   // riders elsewhere are not on this road
+  peers.set(uid, ingest(peers.get(uid), m, Date.now(), loopLen()));
+}
+
+function listen(uid: string): void {
+  if (subs.has(uid) || !client) return;
+  const ch = client.channel('riders:' + uid, { config: { private: true } });
+  ch.on('broadcast', { event: 'pos' }, msg => onPos(uid, (msg as { payload?: unknown }).payload)).subscribe(state('riders:' + uid));
+  subs.set(uid, ch);
+}
+
+function sync(): void {
+  if (!shared) return;
+  online.clear();
+  for (const [key, entries] of Object.entries(shared.presenceState())) {
+    if (key === me || online.size >= MAX_RIDERS) continue;
+    const meta = decodeMeta(key, entries[0]);
+    if (!meta) continue;
+    online.add(key); metas.set(key, meta); listen(key);
+  }
+}
+
+/** Join the riders. course is null on the title screen; len is the loop length. Safe to call again. */
+export function startLive(c: { id: string; version: number; len: number } | null, buildId: string): void {
+  course = c; build = buildId;
+  connect();
+}
+
+function connect(): void {
+  if (!client || shared || !(me = storedUserId())) return;
+  const uid = me, ch = client.channel('riders', { config: { private: true, presence: { key: uid } } });
+  shared = ch;
+  ch.on('presence', { event: 'sync' }, sync).subscribe((s, err) => {
+    state('riders')(s, err);
+    if (s !== 'SUBSCRIBED') return;
+    void loadProfile().then(p => ch.track({ uid, name: p?.display_name ?? 'Rider', jersey: p?.jersey ?? 1, course: course?.id ?? null, cv: course?.version ?? null, build }));
+  });
+  if (course) {
+    mine = client.channel('riders:' + uid, { config: { private: true } });
+    mine.subscribe((s, err) => { mineReady = s === 'SUBSCRIBED'; state('riders:me')(s, err); });
+  }
+}
+
+/** Leave every channel and forget everyone (signed out). */
+export function stopLive(): void {
+  if (client) void client.removeAllChannels();
+  shared = mine = null; mineReady = false; me = null;
+  metas.clear(); online.clear(); peers.clear(); subs.clear();
+}
+onSignedOut(stopLive);
+/** After a sign-in on this page. */
+export const reconnectLive = (): void => connect();
+
+/** Send where I am: called once a second while riding (never stopped, in the background or in scenery mode). */
+export function sendPos(src: Source): void {
+  if (!mine || !mineReady || !course || !me) return;
+  void mine.send({ type: 'broadcast', event: 'pos', payload: encodePos({ uid: me, c: course.id, cv: course.version, s: st.s, spd: st.v, w: st.power, src, seq: ++seq }) });
+}
+
+/** Riders on this road now, for the opponent list. Those quiet for 30 s are dropped here. */
+export function liveRiders(now = Date.now()): LiveRider[] {
+  const out: LiveRider[] = [];
+  for (const [uid, p] of peers) {
+    const s = status(p, now);
+    if (s === 'gone') { peers.delete(uid); if (!online.has(uid)) { subs.get(uid)?.unsubscribe(); subs.delete(uid); metas.delete(uid); } continue; }
+    const m = metas.get(uid);
+    out.push({ uid, name: m?.name ?? 'Rider', jersey: m?.jersey ?? 1, s: sAt(p, now, loopLen()), stale: s === 'stale' });
+  }
+  return out;
+}
+
+/** A rider's last position, if heard. */
+export const peerOf = (uid: string): Peer | undefined => peers.get(uid);
+
+/** Who is online now (title screen), with their last position if they ride. */
+export const onlineRiders = (): { meta: Meta; peer: Peer | undefined }[] => [...online].map(uid => ({ meta: metas.get(uid)!, peer: peers.get(uid) }));
+
+/** For the tests: window.ride.peers, every rider heard and not yet gone. */
+Object.defineProperty(st, 'peers', {
+  enumerable: true,
+  get: () => { const now = Date.now(); return liveRiders(now).map(r => ({ ...r, status: status(peers.get(r.uid)!, now), gap: signedGap(st.s, r.s, loopLen()) })); },
+});

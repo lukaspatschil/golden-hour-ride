@@ -4,7 +4,7 @@
 import { $ } from './dom';
 import { st } from '../state';
 import { stepPacer, pacerResult, pacerWatts, type Pacer } from '../core/pacer';
-import { place, type Rider } from '../scene/riders';
+import type { Rider } from '../scene/riders';
 import type { Route } from '../course/route';
 import type * as THREE from 'three';
 
@@ -34,7 +34,7 @@ export function initPacer(r: Rider): void {
   st.pacerResult = () => pacerResult(pacer, st.dist);
 }
 
-/** Move the pacer on by dt and put them on the road. */
+/** Move the pacer on by dt; main.ts puts them on the road from the opponent list. */
 export function updatePacer(road: Route<THREE.Vector3>, dt: number): void {
   if (!pacer.on) return;
   const pp = road.at(st.s + pacer.gap, rider.pose);
@@ -42,6 +42,4 @@ export function updatePacer(road: Route<THREE.Vector3>, dt: number): void {
     stepPacer(pacer, pp.t.y, st.v, dt);
     rider.crank += dt * Math.PI * 2 * 85 / 60; rider.pedal();
   }
-  road.at(st.s + pacer.gap, pp);
-  place(rider, st.lane + 0.9);   // a little nearer the middle of the road than you, so you can ride past
 }

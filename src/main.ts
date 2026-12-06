@@ -27,20 +27,25 @@ import * as quarry from './scene/quarry-smoke';
 import * as weather from './scene/weather';
 import * as cockpit from './scene/cockpit';
 import * as lens from './scene/lens';
-import { buildRider } from './scene/riders';
+import { buildRider, place, liveRiderRigs } from './scene/riders';
+import { opponents, laneAt } from './core/opponents';
 import { toast } from './ui/toast';
 import { initPlaces, initWeather, initInput, initMenu, setClean } from './ui/menu';
 import { setDevices, initDevicesPanel } from './ui/devices-panel';
 import { initHelp } from './ui/help';
 import { initDone } from './ui/done';
 import { initRideLog } from './ui/ride-log';
-import { initPacer, updatePacer } from './ui/pacer';
-import { initGhost, updateGhost } from './ui/ghost';
+import { initPacer, updatePacer, pacer } from './ui/pacer';
+import { initGhost, updateGhost, ghost } from './ui/ghost';
+import { updateNameTags } from './ui/name-tags';
 import { updateHud } from './ui/hud';
 import { initMinimap, updateMinimap } from './ui/minimap';
 import { initAccount } from './ui/title';
 import { shouldShowTitle } from './ui/title-logic';
 import { online } from './net/auth';
+import { startLive, sendPos, liveRiders, peerOf } from './net/live';
+import { parseJoin, joinStart, joinCorrect } from './net/join';
+import { buildId } from './diag/build-id';
 import { initTrainer, cadence } from './devices/trainer';
 import { initHeartRate, heartRate } from './devices/heart-rate';
 import { initController } from './devices/controller';
@@ -121,11 +126,19 @@ initRideLog(ENTRY);
 initVoice(setWeather, XMAS);
 initAudio(XMAS);
 placeChristmasSound(chalets, camera);
-initPacer(buildRider(scene, false));
-initGhost(buildRider(scene, true), COURSE);
+const pacerRider = buildRider(scene, false), ghostRider = buildRider(scene, true), liveRigs = liveRiderRigs(scene);
+initPacer(pacerRider);
+initGhost(ghostRider, COURSE);
 initMinimap(road);
 // a bare / with a server shows the title screen over the standing scene; any ride parameter rides straight away
-if (!scenery) initAccount(online() && shouldShowTitle(location.search));
+const title = online() && shouldShowTitle(location.search);
+if (!scenery) initAccount(title);
+// live riders: on the title screen only who is online; riding, this road's riders too. Never in scenery mode.
+if (!scenery) startLive(title ? null : { id: COURSE, version: ENTRY.version, len: LEN }, buildId());
+// "Start with X": 5 m behind where X should be now, then once onto X when their first position comes in
+const join = scenery ? null : parseJoin(location.search);
+if (join) st.s = joinStart(join, Date.now(), LEN);
+let joining = !!join;
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }
@@ -146,6 +159,7 @@ function frame(dt: number) {
   }
   if (!st.stopped && st.time - st.sampled >= 1 && st.track.length < 43200) {          // one point a second for the ride file, up to twelve hours
     st.sampled = st.time; st.track.push([Date.now(), pose.p.x, pose.p.y, pose.p.z, st.dist, st.v, st.power, st.s, heartRate(), cadence()]);
+    sendPos(st.trainer ? 'trainer' : 'slider');                                       // and where you are to the others, as often
   }
   st.s = (st.s + st.v * dt) % LEN;
   st.grade += (pose.t.y * 100 - st.grade) * Math.min(1, dt * 2);
@@ -153,7 +167,15 @@ function frame(dt: number) {
   view.follow(st.s, st.v, st.power, dt);
   U.meadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
   updatePacer(road, dt);
-  updateGhost(road, dt);
+  updateGhost(dt);
+  const now = Date.now(), them = join && joining ? peerOf(join.uid) : undefined;
+  if (them) { joining = false; const s = joinCorrect(st.s, them, now, LEN); if (s !== null) st.s = s; }
+  const list = opponents(st.s, pacer, ghost, liveRiders(now), LEN);
+  for (const o of list) if (o.kind !== 'peer') {                                  // the pacer and the ghost, on their lines
+    const r = o.kind === 'pacer' ? pacerRider : ghostRider;
+    road.at(o.s, r.pose); place(r, laneAt(st.lane, o.lane));
+  }
+  updateNameTags(camera, liveRigs(road, list, st.lane, dt));
   sky2.stepWeather(dt);
   sky2.rainVel.copy(pose.t).multiplyScalar(st.v);
   // sun shadow box travels with the rider, pushed forward into the view
@@ -162,14 +184,16 @@ function frame(dt: number) {
   verge.update(camera.position);
   post.aim(S.sunDir, wx, st.v);
   updateAudio(dt, wx.rain);
-  updateHud(dt, bars.drawHeadUnit);
-  updateMinimap();
+  updateHud(dt, bars.drawHeadUnit, list);
+  updateMinimap(list);
   post.composer.render();
 }
 
 function tick() {
   try {                                // one bad frame must not stop the ride
+    const t0 = performance.now();
     frame(Math.min(clock.getDelta(), 0.05));
+    st.frameMs = performance.now() - t0;          // for the frame-time test
     if (first) { first = false; $('loading').style.opacity = '0'; setTimeout(() => $('loading').remove(), 900); }
   } catch (err) {
     report('frame', err);

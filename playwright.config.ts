@@ -13,7 +13,7 @@ const baseURL = `http://localhost:${PORT}`;
 // .env.local). `net` (npm run verify:net, NET=1) builds with .env.e2e, the CLI's local Supabase.
 const NET = !!process.env['NET'];
 const FAKE = { VITE_SUPABASE_URL: 'http://fake-supabase.invalid', VITE_SUPABASE_ANON_KEY: 'gate-anon-key' };
-const NET_ONLY = /auth\.spec\.ts$/;
+const NET_ONLY = /(auth|multiplayer)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',

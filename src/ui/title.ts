@@ -15,6 +15,8 @@ import { setStatus, hideStatus } from './status-dot';
 import { reloadGhost } from './ghost';
 import { sync, currentLogRide } from './ride-log';
 import { toast } from './toast';
+import { onlineRiders, reconnectLive } from '../net/live';
+import { joinCheck, joinLink } from '../net/join';
 
 let box: HTMLElement;
 const ride = () => { box.hidden = true; st.stopped = false; };
@@ -26,6 +28,7 @@ const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 async function afterSignIn(): Promise<void> {
   const uid = storedUserId();
   if (uid) await migrateLegacy(uid, currentLogRide());
+  reconnectLive();
   await reloadGhost();
   await sync();
 }
@@ -65,8 +68,9 @@ async function render(): Promise<void> {
   for (const c of COURSES) acts.append(button(c.region, 't-course-' + c.id, () => go(c.id)));
   parts.push(el('div', 'Ride', 'lab'), acts);
 
-  const riders = el('div'); riders.id = 'online'; riders.hidden = true;   // riders online, from M8
-  parts.push(riders);
+  const riders = el('div'); riders.id = 'online';
+  parts.push(el('div', 'Online', 'lab'), riders);
+  showOnline(riders);
 
   const name = el('input'), jersey = el('select'), me = el('div', undefined, 'acts');
   Object.assign(name, { id: 't-name', maxLength: 24, placeholder: 'Name', ariaLabel: 'Your name' });
@@ -81,6 +85,34 @@ async function render(): Promise<void> {
   box.replaceChildren(...parts);
   const p = await loadProfile();
   if (p) { name.value = p.display_name; jersey.value = String(p.jersey); }
+}
+
+let onlineTimer = 0;
+/** Who is online, each with "Start with <name>", or why not; redrawn every second while the title shows. */
+function showOnline(box: HTMLElement): void {
+  clearInterval(onlineTimer);
+  let last = '';
+  const draw = () => {
+    if (!box.isConnected) { clearInterval(onlineTimer); return; }
+    const now = Date.now(), list = onlineRiders().map(r => ({ ...r, why: joinCheck(r.peer, now, COURSES) }));
+    const key = JSON.stringify(list.map(r => [r.meta, r.why]));
+    if (key === last) return;                    // redrawn only on a change, so a button is never swapped under the pointer
+    last = key;
+    box.replaceChildren(...(list.length ? list.map(({ meta, why }) => {
+      const row = el('div', undefined, 'rider acts'), dot = el('span', undefined, 'dot j' + meta.jersey);
+      // the link is made at the click, from the newest position
+      const b = button('Start with ' + meta.name, 't-join-' + meta.uid, () => {
+        const p = onlineRiders().find(r => r.meta.uid === meta.uid)?.peer;
+        if (p && !joinCheck(p, Date.now(), COURSES)) location.search = joinLink(p);
+      });
+      b.disabled = !!why;
+      row.append(dot, b);
+      if (why) row.append(el('span', why, 'why muted'));
+      return row;
+    }) : [el('div', 'Nobody else is online.', 'muted')]));
+  };
+  draw();
+  onlineTimer = window.setInterval(draw, 1000);
 }
 
 /** title: show the title screen (a bare / with a server). Otherwise, signed out, offer to sign in before riding on. */

@@ -1,0 +1,114 @@
+// M8 live riders against the fake Realtime socket: a rider shows in window.ride.peers, on the minimap and with a name
+// tag, fades after 5 s of silence and is gone after 30 s. Forged positions are ignored. The title lists who is online.
+import { test, expect, waitForFirstFrame } from './fixtures/test';
+import { fakeJoin, fakePos, USER, type FakeServer } from './fixtures/fake-supabase';
+import type { Page } from '@playwright/test';
+
+const BEN = '00000000-0000-4000-8000-0000000000b2';
+const peers = (page: Page) => page.evaluate(() => (window as any).ride.peers as { uid: string; name: string; status: string; s: number; gap: number }[]);
+/** Ben rides 80 m ahead (still ahead when he stops and you ride on) of the page's rider, once every 500 ms, until stopped. */
+function benRides(page: Page, s: FakeServer, uid = BEN, course = 'valley'): () => void {
+  let seq = 1, live = true;
+  const tick = async () => {
+    if (!live) return;
+    const mine = await page.evaluate(() => (window as any).ride.s as number).catch(() => 0);
+    fakePos(s, uid, { v: 1, uid, c: course, cv: 1, s: mine + 80, spd: 6, w: 200, src: 'slider', seq: seq++ });
+    setTimeout(() => void tick(), 500);
+  };
+  void tick();
+  return () => { live = false; };
+}
+
+test('Ein Mitfahrer erscheint, wird nach 5 s blass und ist nach 30 s weg', async ({ page, server }) => {
+  test.setTimeout(80_000);
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  fakeJoin(server, BEN, { name: 'Ben', jersey: 2, course: 'valley', cv: 1, build: 'x' });
+  const stop = benRides(page, server);
+  await expect.poll(async () => (await peers(page)).map(p => [p.name, p.status])).toEqual([['Ben', 'live']]);
+  expect((await peers(page))[0]!.gap).toBeGreaterThan(10);
+  await expect(page.locator('#tags .tag:not([hidden])')).toHaveText('Ben');
+  await expect(page.locator('#h-peers')).toBeVisible();
+  await expect(page.locator('#h-pg')).toContainText('ahead');
+
+  // the page sends its own position on its own topic, once a second
+  await expect.poll(() => server.sent.length).toBeGreaterThan(1);
+  expect(server.sent.at(-1)).toMatchObject({ v: 1, uid: USER.id, c: 'valley', cv: 1, src: 'slider' });
+
+  // his dot in jersey 2's blue, where the map puts him
+  const dot = () => page.evaluate(() => new Promise<number[]>(done => requestAnimationFrame(() => {
+    const r = (window as any).ride, c = document.getElementById('minimap') as HTMLCanvasElement, k = c.width / 140;
+    const [x, y] = r.mapAt(r.peers[0].s);
+    done([...c.getContext('2d')!.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data]);
+  })));
+  await expect.poll(dot).toEqual([47, 111, 237, 255]);          // --jersey-2
+
+  // forged: Ben's id on someone else's topic, and garbage on his own, change nothing
+  const EVE = '00000000-0000-4000-8000-0000000000e5';
+  fakeJoin(server, EVE, { name: 'Eve', jersey: 3, course: 'valley', cv: 1, build: 'x' });
+  await expect.poll(() => [...server.sockets].some(ws => ws.topics.has('realtime:riders:' + EVE))).toBe(true);
+  const before = (await peers(page))[0]!.s;
+  fakePos(server, EVE, { v: 1, uid: BEN, c: 'valley', cv: 1, s: before + 300, spd: 6, w: 200, src: 'slider', seq: 1e9 });
+  fakePos(server, BEN, { v: 1, uid: BEN, c: 'valley', cv: 1, s: 'far', spd: 6, w: 200, src: 'slider', seq: 1e9 });
+  fakePos(server, BEN, { v: 1, uid: BEN, c: 'valley', cv: 1, s: before, spd: 6, w: 200, src: 'slider', seq: 1e9, pad: 'x'.repeat(600) });
+  stop();
+  await expect.poll(async () => (await peers(page))[0]?.status, { timeout: 8_000 }).toBe('stale');
+  expect((await peers(page)).map(p => p.name)).toEqual(['Ben']);
+  expect(Math.abs((await peers(page))[0]!.s - before)).toBeLessThan(40);
+  await expect(page.locator('#tags .tag:not([hidden])')).toHaveCSS('opacity', '0.4');
+  await page.evaluate(() => document.body.classList.add('clean'));
+  await expect(page.locator('#tags')).toBeHidden();
+  await page.evaluate(() => document.body.classList.remove('clean'));
+  await expect.poll(async () => (await peers(page)).length, { timeout: 30_000 }).toBe(0);
+  await expect(page.locator('#h-peers')).toBeHidden();
+  await expect(page.locator('#tags .tag:not([hidden])')).toHaveCount(0);
+});
+
+test('Titelbildschirm: wer online ist, „Start with“ und gesperrt mit Grund', async ({ page, server }) => {
+  const EVE = '00000000-0000-4000-8000-0000000000e5';
+  fakeJoin(server, BEN, { name: 'Ben', jersey: 2, course: 'valley', cv: 1, build: 'x' });
+  fakeJoin(server, EVE, { name: 'Eve', jersey: 3, course: null, cv: null, build: 'x' });
+  await page.goto('/');
+  await expect(page.locator('#t-join-' + EVE)).toBeDisabled();
+  await expect(page.locator('#online')).toContainText('not riding');
+  fakePos(server, BEN, { v: 1, uid: BEN, c: 'valley', cv: 2, s: 500, spd: 6, w: 200, src: 'trainer', seq: 1 });
+  await expect(page.locator('#online')).toContainText('other version');
+  fakePos(server, BEN, { v: 1, uid: BEN, c: 'valley', cv: 1, s: 500, spd: 6, w: 200, src: 'trainer', seq: 2 });
+  await expect(page.locator('#t-join-' + BEN)).toBeEnabled();
+  await page.locator('#t-join-' + BEN).click();
+  await page.waitForURL(/join=/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get('course')).toBe('valley');
+  expect(url.searchParams.get('join')).toBe(BEN);
+  await waitForFirstFrame(page);
+  // started 5 m behind where Ben was predicted (at most 2 s at 6 m/s on), so within 500..507 then riding on
+  const s = await page.evaluate(() => (window as any).ride.s as number);
+  expect(s).toBeGreaterThan(494);
+  expect(s).toBeLessThan(560);
+});
+
+test('Bildzeit mit 5 Mitfahrern', async ({ page, server }) => {
+  test.setTimeout(60_000);
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  // main-thread time of each frame (window.ride.frameMs): rAF intervals sit at the display's 16.7 ms and hide it
+  const sample = () => page.evaluate(() => new Promise<number[]>(done => {
+    const d: number[] = [];
+    const f = () => { d.push((window as any).ride.frameMs); if (d.length < 300) requestAnimationFrame(f); else done(d.sort((a, b) => a - b)); };
+    requestAnimationFrame(f);
+  }));
+  const stat = (d: number[]) => ({ median: d[d.length >> 1]!, p95: d[Math.floor(d.length * 0.95)]! });
+  await sample();                                              // warm up
+  const solo = stat(await sample());
+  const stops = [1, 2, 3, 4, 5].map(i => {
+    const uid = `00000000-0000-4000-8000-00000000000${i}`;
+    fakeJoin(server, uid, { name: 'R' + i, jersey: i, course: 'valley', cv: 1, build: 'x' });
+    return benRides(page, server, uid);
+  });
+  await expect.poll(async () => (await peers(page)).length).toBe(5);
+  await sample();
+  const five = stat(await sample());
+  stops.forEach(s => s());
+  console.log(`frame time (main thread) ms, solo median ${solo.median.toFixed(1)} p95 ${solo.p95.toFixed(1)}; 5 riders median ${five.median.toFixed(1)} p95 ${five.p95.toFixed(1)}`);
+  expect(five.median).toBeLessThan(solo.median * 1.5 + 4);
+});

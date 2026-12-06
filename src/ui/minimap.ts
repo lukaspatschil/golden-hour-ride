@@ -4,20 +4,19 @@
 import { $ } from './dom';
 import { st } from '../state';
 import { fitMap, toMap, type MapFit } from './minimap-math';
-import { opponents, type OpponentKind } from '../core/opponents';
-import { pacer } from './pacer';
-import { ghost } from './ghost';
+import type { Opponent } from '../core/opponents';
 import type { Route, Vec3 } from '../course/route';
 
 const SIZE = 140, PAD = 10;
 let cv: HTMLCanvasElement, ctx: CanvasRenderingContext2D, road: HTMLCanvasElement, fit: MapFit, route: Route<Vec3>, dpr = 1;
-let colour: Record<OpponentKind | 'me' | 'ring' | 'road', string>;
+let colour: Record<'pacer' | 'ghost' | 'me' | 'ring' | 'road', string>, jerseys: string[];
 const pose = { p: { x: 0, y: 0, z: 0 }, t: { x: 0, y: 0, z: 0 }, r: { x: 0, y: 0, z: 0 } };
 
 export function initMinimap(r: Route<Vec3>): void {
   route = r; cv = $<HTMLCanvasElement>('minimap'); ctx = cv.getContext('2d')!;
   const css = getComputedStyle(document.documentElement), v = (n: string) => css.getPropertyValue(n).trim();
   colour = { me: v('--c-white'), pacer: v('--c-warn'), ghost: v('--c-ghost'), ring: v('--panel-bg-80'), road: v('--white-60') };
+  jerseys = [1, 2, 3, 4, 5, 6].map(j => v('--jersey-' + j));
   fit = fitMap(r.P, SIZE, PAD);
   road = document.createElement('canvas');
   setup();
@@ -42,10 +41,14 @@ const dot = (s: number, c: string, rad: number) => {
 };
 
 /** Draw the dots; skipped while the map is hidden. */
-export function updateMinimap(): void {
+export function updateMinimap(list: readonly Opponent[]): void {
   if (!cv.checkVisibility()) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(road, 0, 0);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dot(st.s, colour.me, 5);                                  // you underneath, so a rider level with you shows as a ringed dot inside yours
-  for (const o of opponents(st.s, pacer, ghost)) dot(o.s, colour[o.kind], 3.5);
+  for (const o of list) {
+    ctx.globalAlpha = o.opacity;
+    dot(o.s, o.kind === 'peer' ? jerseys[o.jersey! - 1]! : colour[o.kind], 3.5);
+  }
+  ctx.globalAlpha = 1;
 }

@@ -88,7 +88,7 @@ canvas#c { display: block; width: 100vw; height: 100vh; }
 #log td:last-child { text-align: right; }
 #log .muted { opacity: .65; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap { display: none; }
+body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags { display: none; }
 body.clean { cursor: none; }
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 46vw; text-align: right; }
 /* minimap: a panel bottom left, above the HUD; too cramped below 700 × 500, so gone there (phones included) */
@@ -121,3 +121,18 @@ body.clean { cursor: none; }
 #title button.primary:hover { background: var(--c-accent-light); }
 #title button:disabled { opacity: .55; cursor: default; }
 body.clean #title { display: none; }
+
+/* name tags over live riders (DESIGN.md: Jerseys) */
+#tags { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#tags .tag { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: var(--panel-bg-80); border: 1px solid;
+  font-size: 11px; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; color: var(--c-white); }
+#tags .tag[hidden] { display: none; }
+#online .rider { display: flex; align-items: center; gap: 8px; }
+#online .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+#online .why { font-size: 11px; }
+#tags .j1 { border-color: var(--jersey-1); } #online .j1 { background: var(--jersey-1); }
+#tags .j2 { border-color: var(--jersey-2); } #online .j2 { background: var(--jersey-2); }
+#tags .j3 { border-color: var(--jersey-3); } #online .j3 { background: var(--jersey-3); }
+#tags .j4 { border-color: var(--jersey-4); } #online .j4 { background: var(--jersey-4); }
+#tags .j5 { border-color: var(--jersey-5); } #online .j5 { background: var(--jersey-5); }
+#tags .j6 { border-color: var(--jersey-6); } #online .j6 { background: var(--jersey-6); }

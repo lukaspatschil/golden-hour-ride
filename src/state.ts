@@ -57,6 +57,8 @@ export interface RideState {
   sleigh?: () => string;
   church?: () => string;
   audio?: () => unknown;
+  /** how long the last frame took on the main thread, ms */ frameMs?: number;
+  /** live riders heard and not yet gone (net/live.ts), read-only */ readonly peers?: unknown[];
 }
 
 declare global { interface Window { ride: RideState } }
