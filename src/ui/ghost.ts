@@ -9,7 +9,7 @@ import { GHOST_MAX, ghostKmh, shouldKeep, replay, ghostResult, type GhostRide } 
 import { gapSecs } from '../core/gap-text';
 import { loadGhost, saveGhost } from '../storage/ghost';
 import { client } from '../net/client';
-import { signedIn } from '../net/auth';
+import { signedIn, buffering } from '../net/auth';
 import { bestGhost } from '../net/rides';
 import { place, type Rider } from '../scene/riders';
 import { pacer } from './pacer';
@@ -35,7 +35,7 @@ const label = () => {
 const keepGhost = () => {
   if (!shouldKeep(trace, best, !!best && best.t === traceId)) return false;   // same ride: keep the longer trace of it
   best = { t: traceId, d: trace.slice() };
-  if (!signedIn()) saveGhost(course, best);           // signed in, the ride itself is kept, and the ghost comes from it
+  if (!buffering()) saveGhost(course, best);           // signed in, the ride itself is kept, and the ghost comes from it
   label(); return true;
 };
 export function setGhost(on: boolean): string {

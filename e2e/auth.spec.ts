@@ -1,6 +1,6 @@
 // Project `net`: against the real local Supabase (npm run verify:net).
 import { test, expect, waitForFirstFrame } from './fixtures/test';
-import { API, ANON_KEY, createUser, serviceGet, login } from './fixtures/supabase';
+import { API, ANON_KEY, createUser, serviceGet, login, tokenFor } from './fixtures/supabase';
 
 test.use({ session: false });
 const PASSWORD = 'a-long-test-password';
@@ -60,4 +60,31 @@ test('Eine Fahrt kommt in Storage und in rides an', async ({ page }) => {
   // the next ride on this course races it (7 m/s is 25.2 km/h), read back through RLS and Storage
   await page.goto('/?course=valley');
   await expect(page.locator('#ghost')).toHaveText('Ghost: 25.2 km/h');
+});
+
+// What the app relies on, over HTTP as two riders: uploads repeat, rows are sent once, and nobody reads another's track.
+test('Wiederholbar und getrennt: Spur überschreiben, Zeile doppelt, fremde Spur', async () => {
+  const a = await createUser(PASSWORD), b = await createUser(PASSWORD);
+  const ta = await tokenFor(a.email, PASSWORD), tb = await tokenFor(b.email, PASSWORD);
+  const as = (t: string, extra: Record<string, string> = {}) => ({ apikey: ANON_KEY, Authorization: `Bearer ${t}`, ...extra });
+  const id = crypto.randomUUID(), path = `${a.id}/${id}.json.gz`;
+  for (const body of ['first', 'second']) {
+    const up = await fetch(`${API}/storage/v1/object/tracks/${path}`, { method: 'POST', headers: as(ta, { 'x-upsert': 'true', 'Content-Type': 'application/gzip' }), body });
+    expect(up.status, await up.text()).toBe(200);
+  }
+  const row = { id, course_id: 'valley', course_version: 1, started_at: new Date().toISOString(), duration_s: 400, distance_m: 2800, work_kj: 80, climb_m: 10, track_path: path };
+  for (const distance_m of [2800, 9999]) {
+    const ins = await fetch(`${API}/rest/v1/rides?on_conflict=id`, { method: 'POST',
+      headers: as(ta, { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates' }), body: JSON.stringify({ ...row, distance_m }) });
+    expect(ins.status, await ins.text()).toBe(201);
+  }
+  expect(await (await serviceGet(`/rest/v1/rides?id=eq.${id}&select=distance_m`)).json()).toEqual([{ distance_m: 2800 }]);
+  expect(await (await fetch(`${API}/storage/v1/object/tracks/${path}`, { headers: as(ta) })).text()).toBe('second');
+
+  const stolen = await fetch(`${API}/storage/v1/object/tracks/${path}`, { headers: as(tb) });
+  expect(stolen.status).not.toBe(200);
+  expect(await (await fetch(`${API}/rest/v1/rides?id=eq.${id}`, { headers: as(tb) })).json()).toEqual([]);
+  const planted = await fetch(`${API}/storage/v1/object/tracks/${path}`, { method: 'POST', headers: as(tb, { 'x-upsert': 'true' }), body: 'evil' });
+  expect(planted.status).not.toBe(200);
+  expect(await (await fetch(`${API}/storage/v1/object/tracks/${path}`, { headers: as(ta) })).text()).toBe('second');
 });

@@ -96,7 +96,7 @@ body.clean { cursor: none; }
   border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-6)); pointer-events: none; }
 @media (max-width: 699px), (max-height: 499px) { #minimap { display: none; } }
 #done #d-save { margin: -6px 0 18px; font-size: 13px; opacity: .75; }
-#ctl #netdot { margin: 0 2px 0 0; }
+#ctl #netdot { margin: 0 2px 0 0; } #ctl #netdot[hidden] { display: none; }
 /* title screen and sign-in: a centred dialog like the ride summary, over the standing scene */
 #title { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 36px)); max-height: calc(100vh - 120px); overflow: auto;
   box-sizing: border-box; padding: 22px 24px; border-radius: 18px; background: var(--panel-bg-80); border: 1px solid var(--white-30);

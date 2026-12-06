@@ -67,11 +67,10 @@ export async function bestGhost(db: SupabaseClient, courseId: string): Promise<G
     ...((data ?? []) as RideRecord[]).map(r => ({ ...r, track: () => loadTrack(db, r) })),
     ...(await allPending()).filter(p => p.row.course_id === courseId).map(p => ({ ...p.row, track: async () => p.track })),
   ];
-  for (let tries = 0; tries < 3; tries++) {
+  for (;;) {                                    // shortcut: one download per track-less ride faster than the ghost; fine for old logs
     const b = pickBest(cands);
     if (!b) return null;
     try { const g = ghostFrom(await b.track()); if (g) return g; } catch (err) { report('upload', err); }
     cands = cands.filter(c => c !== b);
   }
-  return null;
 }

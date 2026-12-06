@@ -49,7 +49,7 @@ export async function migrateLegacy(): Promise<boolean> {
   const rides = log.map(r => ({ c: r.c, t: r.t, m: r.m, s: r.s, rows: [] as TrackPoint[] }));
   for (const { c, g } of ghosts) {
     const t0 = Date.parse(g.t), rows = g.d.map((d, i): TrackPoint => [t0 + i * 1000, 0, 0, 0, d, (g.d[i + 1] ?? d) - d, 0]);
-    const same = rides.find(r => r.c === c && r.t === g.t);
+    const same = rides.find(r => r.c === c && Math.abs(Date.parse(r.t) - t0) < 60_000);   // log and ghost stamp the same ride a moment apart
     const m = g.d[g.d.length - 1]! - g.d[0]!, s = g.d.length - 1;
     if (same) { same.rows = rows; same.m = Math.max(same.m, m); same.s = Math.max(same.s, s); }
     else rides.push({ c, t: g.t, m, s, rows });

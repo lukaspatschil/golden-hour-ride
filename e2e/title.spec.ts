@@ -7,6 +7,11 @@ test.describe('abgemeldet', () => {
   test('/ zeigt das Login; falsches Passwort, dann richtig', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#login-email')).toBeVisible();
+    // typing is not a shortcut: H would hide the screen, M open the menu, 1 change the weather
+    await page.locator('#login-email').pressSequentially('hm1');
+    await expect(page.locator('#title')).toBeVisible();
+    await expect(page.locator('#menu')).toBeHidden();
+    await expect(page.locator('#wx .on')).toHaveText('Golden');
     await page.locator('#login-email').fill(USER.email);
     await page.locator('#login-pw').fill('wrong');
     await page.locator('#login-go').click();

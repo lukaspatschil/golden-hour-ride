@@ -86,6 +86,7 @@ async function render(): Promise<void> {
 export function initAccount(title: boolean): void {
   if (!online()) return;
   box = $('title');
+  box.addEventListener('keydown', e => e.stopPropagation());   // typing a name is not a shortcut (H, M, 1–4)
   onSignedOut(hideStatus);
   if (signedIn()) void afterSignIn();
   if (title) { st.stopped = true; void render(); }

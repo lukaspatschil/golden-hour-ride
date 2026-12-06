@@ -47,6 +47,7 @@ test.describe('erster Besuch, leerer Speicher, abgemeldet', () => {
   test('/?course=valley lädt, zeichnet und fährt', async ({ page, pageErrors }) => {
     await ridesAndDraws(page, '/?course=valley', pageErrors);
     await expect(page.locator('#login-email')).toBeVisible();
+    await expect(page.locator('#netdot')).toBeHidden();
   });
 });
 

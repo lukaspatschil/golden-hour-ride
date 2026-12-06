@@ -28,3 +28,9 @@ export async function login(page: Page, email: string, password: string): Promis
   await page.locator('#login-pw').fill(password);
   await page.locator('#login-go').click();
 }
+
+/** A rider's access token, for calling the API as them. */
+export async function tokenFor(email: string, password: string): Promise<string> {
+  const res = await fetch(`${API}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+  return ((await res.json()) as { access_token: string }).access_token;
+}

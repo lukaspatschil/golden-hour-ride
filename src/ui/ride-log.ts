@@ -4,7 +4,7 @@ import { st } from '../state';
 import { loadLog, saveLogRide, clearLog, LOG_MIN, type LogRide } from '../storage/log';
 import { putPending, allPending, type Pending } from '../storage/pending';
 import { client } from '../net/client';
-import { signedIn } from '../net/auth';
+import { buffering } from '../net/auth';
 import { flush, recent } from '../net/rides';
 import { setStatus } from './status-dot';
 import { report } from '../diag/ring';
@@ -32,7 +32,7 @@ function entry(): Pending | null {
 /** Signed in: buffer this ride, then send what waits; a ride still going stays back.
  *  'sent', 'waiting' or '' (nothing to keep, or signed out). */
 export async function sync(): Promise<'sent' | 'waiting' | ''> {
-  if (!client || !signedIn()) return '';
+  if (!client || !buffering()) return '';
   const e = entry(), stopped = st.stopped, at = mark(), mine = id;
   if (e && !await putPending(e)) return 'waiting';
   const r = await flush(client, stopped ? undefined : mine);
@@ -52,11 +52,11 @@ export function initRideLog(entryOf: CourseEntry): void {
     const now = performance.now();
     if (!document.hidden && !st.stopped) ride.s += Math.min(10, (now - last) / 1000);
     last = now; ride.m = Math.round(st.dist);
-    if (ride.m < LOG_MIN || signedIn()) return;
+    if (ride.m < LOG_MIN || buffering()) return;
     ok = saveLogRide(ride);
   };
   st.saveRide = async () => {
-    if (!signedIn()) { save(); return ''; }
+    if (!buffering()) { save(); return ''; }
     const r = await sync();
     return r === 'sent' ? 'Saved' : r === 'waiting' ? 'Will upload when online' : '';
   };
@@ -79,7 +79,7 @@ export function initRideLog(entryOf: CourseEntry): void {
       .filter(r => r.id !== id).sort((a, b) => a.t.localeCompare(b.t));
   };
   const draw = async () => {
-    const net = signedIn(), all = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
+    const net = buffering(), all = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
     const now = net ? { t: new Date(st.track[base.n]?.[0] ?? Date.now()).toISOString(), m: Math.round(st.dist - base.dist), s: st.time - base.time }
       : { t: ride.t, m: Math.round(st.dist), s: ride.s };
     if (now.m >= LOG_MIN) all.push({ ...now, c: course.id });
@@ -104,7 +104,7 @@ export function initRideLog(entryOf: CourseEntry): void {
   };
   btn.onclick = () => { box.hidden = !box.hidden; btn.classList.toggle('on', !box.hidden); if (!box.hidden) void draw(); };
   setInterval(() => { save(); if (!box.hidden) void draw(); }, 5000);
-  setInterval(() => { if (signedIn()) void sync(); }, 30_000);   // also retries what waits (the spec asks for 60 s)
+  setInterval(() => { if (buffering()) void sync(); }, 30_000);   // also retries what waits (the spec asks for 60 s)
   addEventListener('online', () => void sync());
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', save);

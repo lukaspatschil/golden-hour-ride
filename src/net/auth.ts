@@ -57,3 +57,8 @@ export async function saveProfile(p: Pick<Profile, 'display_name' | 'jersey'>): 
 }
 
 export const signedIn = (): boolean => storedUserId() !== null;
+
+let seen = false;
+/** Rides go to the upload buffer once this page has seen a session, even after it ends (signed out, or the server
+ *  refused to renew it): they wait there for the next sign-in instead of falling back to the local log. */
+export const buffering = (): boolean => (seen ||= signedIn());
