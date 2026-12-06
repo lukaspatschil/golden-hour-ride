@@ -1,6 +1,8 @@
 import { $ } from './dom';
 import { st } from '../state';
 import { setMenu, setClean, isClean } from './menu';
+import { lastSaved } from './ride-log';
+import { stravaStatus, stravaButton } from '../strava/strava';
 
 /** h:mm:ss, or m:ss under an hour. */
 const clockTime = (t: number) => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = String(t % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s; };
@@ -21,21 +23,30 @@ export function stopRide(): void {
   $('done').hidden = false; $('resume').focus();
   // under the summary: what became of the ride ("Saved", "Will upload when online"), once it is known
   const line = $('d-save'); line.hidden = true;
-  void st.saveRide?.().then(text => { line.textContent = text; line.hidden = !text; });
+  const strava = $('d-strava'); strava.replaceChildren();
+  void st.saveRide?.().then(async text => {
+    line.textContent = text; line.hidden = !text;
+    // on the server: "Upload to Strava", if connected (without, the summary keeps only "Download .tcx")
+    const saved = lastSaved;
+    if (text !== 'Saved' || !saved || !(await stravaStatus()).connected || !st.stopped) return;
+    strava.replaceChildren(stravaButton(saved.id, () => st.rideFile!(saved), null, 'strava'));
+  });
 }
 export function resumeRide(): void { st.stopped = false; $('done').hidden = true; if (st.v < 3) st.v = 3; }
 
+/** Save a ride file that started at t0 (ms). */
+export function downloadTcx(xml: string, t0: number): void {
+  const d = new Date(t0), two = (n: number) => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([xml], { type: 'application/vnd.garmin.tcx+xml' }));
+  a.download = `golden-hour-ride-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.tcx`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
 /** The summary's buttons. rideFile: the ride as TCX, for "Download .tcx". */
-export function initDone(rideFile: () => string): void {
+export function initDone(rideFile: NonNullable<typeof st.rideFile>): void {
   st.rideFile = rideFile;                                    // for testing
-  $('tcx').addEventListener('click', () => {
-    if (st.track.length < 2) return;
-    const d = new Date(st.track[0]![0]), two = (n: number) => String(n).padStart(2, '0');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rideFile()], { type: 'application/vnd.garmin.tcx+xml' }));
-    a.download = `golden-hour-ride-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.tcx`;
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  });
+  $('tcx').addEventListener('click', () => { if (st.track.length >= 2) downloadTcx(rideFile(), st.track[0]![0]); });
   $('stop').addEventListener('click', stopRide);
   $('resume').addEventListener('click', resumeRide);
   $('again').addEventListener('click', () => {

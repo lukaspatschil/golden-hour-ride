@@ -53,7 +53,7 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M7 title screen:** the scene behind it is the default course (no "last course" key), per-ride "Download .tcx" and the Strava tick wait for M9, and the first-visit Devices panel still opens on its own (the top bar stays above the title). The place menu now always links `?course=<id>`, as bare `/` is the title.
 - **M7 gate build:** `playwright.config.ts` sets `VITE_SUPABASE_URL=http://fake-supabase.invalid` for `gate` (process env beats `.env.local`); `net` (`NET=1`) builds with `--mode e2e`. Realtime (`routeWebSocket`) in the fake comes with M8, the first user of the channel. `supabase-js` retries are off (`db.retry: false`); the buffer retries.
 - **M7 review fixes:** buffered rides carry their rider's `uid` (signed-out rides are claimed by the next sign-in, other riders' rides wait); a ride the server refuses for good (4xx other than 401/408/429, or an id that does not read back as yours) is kept aside as `held` and the rest go on; flushes take a Web Lock and each tab locks the rides it is riding (without `navigator.locks`, tabs are not kept apart); the ride going on at sign-in is not moved from the old log; new profiles are named "Rider <jersey>"; test builds go to `build-e2e/` and `build-e2e-offline/` (the latter, with no Supabase settings, serves `e2e/offline.spec.ts` on port 8793). Held rides are not shown or retried anywhere yet.
-- **M7 `verify:net`:** no `deno test` step yet; the edge functions come with Strava (M9).
+- **M7 `verify:net`:** no `deno test` step yet; the edge functions come with Strava (M9, now added).
 - **M8 `verify:net`:** adds `e2e/multiplayer.spec.ts` (CUJ 2 and 3 in two browser contexts, real timers and clock; A goes offline with `context.setOffline`) and a raw-socket check that a rider cannot send positions as another.
 
 - **M8 topics:** presence stays on the private `riders`, but each rider's `pos` goes on `riders:<uid>`, where the policy (migration 0002) lets only that rider send; receivers also require the payload `uid` to equal the topic's. Checked live: Realtime silently drops a send on someone else's topic. The spec's single topic and its "forging is not prevented" are superseded.
@@ -69,6 +69,15 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M8 sign-out then sign-in:** connecting waits for the old channels to be removed, as supabase-js hands back a channel of the same topic while it is still leaving.
 - **M8 status dot:** Realtime channel states go to diag only; the dot still shows the server and uploads.
 - **M8 frame time:** `window.ride.frameMs` is the main-thread time of the last frame; `multiplayer-gate.spec.ts` measures 300 frames solo and with 5 riders (on this Mac: median 0.5 → 0.8 ms, p95 0.7 → 1.0 ms; rAF stays at 16.7 ms).
+
+- **M9 TCX on the client:** the client builds and gzips the TCX (`export/tcx.ts`, as the spec says); the functions do not port it. Title-screen rides load their course for the positions; a ride of an invented course has none.
+- **M9 state:** the server signs `state` (HMAC over rider id and time with the client secret, 15 min), the client also keeps it in `sessionStorage` and compares; no table.
+- **M9 status:** `strava-connect` also answers `{ action: 'status' }` (connected, and whether the server has a Strava app); unset secrets hide "Connect Strava". No "Disconnect" (revoke at strava.com).
+- **M9 upload errors:** 401 none/bad session, 403 foreign ride, 409 not connected or revoked, 413 over 5 MB, 422 Strava's processing error (the upload id is cleared so the next click starts over), 429 Strava's rate limit, 502 Strava down, 202 still processing after 30 s (the next click resumes via `strava_upload_id`). Nothing retries by itself.
+- **M9 summary:** "Upload to Strava" shows only once the ride reads "Saved" (a buffered ride is not on the server yet); its TCX is the saved segment, not the whole page's track.
+- **M9 sport type:** set with `PUT /activities/{id} { sport_type: 'VirtualRide' }` after processing; if that call fails the ride stays a "Ride". A duplicate is taken as done without changing its type.
+- **M9 deno tests:** run against the real local database and a fake Strava (not a mocked `fetch`), called as handlers; the edge runtime stays off locally. Function calls get a 45 s client timeout (others 10 s).
+- **M9 title screen:** each ride has ".tcx" and, once connected, "Upload to Strava" or the tick (a link to the activity); the ride log has a ✓ column. M7's deferred per-ride download and tick are done.
 
 ## Problems
 

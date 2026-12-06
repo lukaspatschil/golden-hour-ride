@@ -17,6 +17,9 @@ import { sync, currentLogRide } from './ride-log';
 import { toast } from './toast';
 import { onlineRiders, reconnectLive } from '../net/live';
 import { joinCheck, joinLink } from '../net/join';
+import { finishConnect, stravaStatus, stravaButton, stravaProfile, tcxOfRecord } from '../strava/strava';
+import { downloadTcx } from './done';
+import { report } from '../diag/ring';
 
 let box: HTMLElement;
 const ride = () => { box.hidden = true; st.stopped = false; };
@@ -54,11 +57,25 @@ async function render(): Promise<void> {
   }
   setStatus(true, waiting);
   const parts: HTMLElement[] = [el('h3', 'Golden Hour Ride')];
+  const back = await finishConnect();                       // back from Strava's consent page
+  if (back) toast(back);
+  const strava = stravaStatus();                            // not awaited: Strava never holds up the title
 
   const lines = formatRides(rows);
   if (lines.length) {
     const table = el('table'); table.id = 't-rides';
-    for (const r of lines) { const tr = el('tr'); tr.append(el('td', r.day), el('td', r.course, 'muted'), el('td', r.time, 'muted'), el('td', r.km), el('td', r.kmh, 'muted')); table.append(tr); }
+    lines.forEach((r, i) => {
+      const row = rows[i]!, tr = el('tr'), file = () => tcxOfRecord(row);
+      const dl = button('.tcx', 't-tcx-' + r.id, () => void file().then(x => downloadTcx(x, Date.parse(row.started_at)), err => { report('strava', err); toast("Couldn't load the ride"); }));
+      dl.title = 'Download .tcx';
+      const up = el('td');
+      // the tick when it is on Strava; "Upload to Strava" only when connected
+      const add = () => up.append(stravaButton(r.id, file, row.strava_activity_id, 't-strava-' + r.id));
+      if (row.strava_activity_id) add(); else void strava.then(s => { if (s.connected) add(); });
+      const dtd = el('td'); dtd.append(dl);
+      tr.append(el('td', r.day), el('td', r.course, 'muted'), el('td', r.time, 'muted'), el('td', r.km), el('td', r.kmh, 'muted'), up, dtd);
+      table.append(tr);
+    });
     parts.push(table);
   } else parts.push(el('div', 'Your rides appear here.', 'muted'));
   if (waiting) parts.push(el('div', plural(waiting, 'ride') + ' waiting to upload', 'msg'));
@@ -81,7 +98,9 @@ async function render(): Promise<void> {
     if (!n) { toast('Your name cannot be empty'); return; }
     void saveProfile({ display_name: n, jersey: +jersey.value }).then(ok => toast(ok ? 'Saved' : "Couldn't save"));
   }), button('Sign out', 't-out', () => void signOut().then(render)));
-  parts.push(el('div', 'You', 'lab'), me);
+  const sbox = el('div', undefined, 'acts'); sbox.id = 't-strava-box';
+  stravaProfile(sbox);
+  parts.push(el('div', 'You', 'lab'), me, sbox);
   box.replaceChildren(...parts);
   const p = await loadProfile();
   if (p) { name.value = p.display_name; jersey.value = String(p.jersey); }

@@ -93,6 +93,8 @@ The server dot (`#netdot`) stands alone at the left of the top bar while signed 
 
 `#title` is a centred dialog like the ride summary (radius 18px, padding `22px 24px`, width up to 360px, `--panel-bg-80`, border `--white-30`, `--blur-10`), over the standing scene; the top bar stays usable. Heading as the summary's. Section labels as the menu's. Rides as the log's table. Inputs and the jersey select are pills: `--white-10`, border `1px solid var(--white-40)`, padding `8px 14px` (`6px 12px` in a row). Buttons are panel buttons (`6px 12px`); the main action (Sign in, Ride again, Retry) is primary (`--c-accent`, padding `8px 16px`). Errors and "waiting to upload" are `--c-warn`. "Ride without signing in" and "Ride offline" are always there: signing in never stands between anyone and a ride.
 
+Strava (M9): each ride row ends in small buttons (`2px 8px`, 11px): "Upload to Strava" (only when connected) and ".tcx" (download). Once on Strava the upload button becomes the link "On Strava ✓" in `--c-accent`, 12px; the ride log shows a ✓ column. "Connect Strava" sits under the profile, a panel button. The summary puts "Upload to Strava" beside "Download .tcx" once the ride is saved.
+
 ## Toast
 
 Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, border `1px solid var(--c-accent)`, 13px. Fades in and out over `.25s`, no pointer events.

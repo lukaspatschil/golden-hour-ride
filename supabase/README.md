@@ -12,7 +12,7 @@ Needs Docker. The CLI is a pinned dev dependency (`npx supabase …`).
 | `npm run db:start` | starts the local stack (API `http://127.0.0.1:55421`, Studio `http://127.0.0.1:55423`) |
 | `npm run db:reset` | rebuilds the database from `migrations/` |
 | `npm run db:test` | runs the pgTAP tests in `tests/` (RLS) |
-| `npm run verify:net` | start, reset, test, build with `.env.e2e`, Playwright project `net`, stop |
+| `npm run verify:net` | start, reset, RLS tests, `deno test supabase/functions`, build with `.env.e2e`, Playwright project `net`, stop |
 
 The ports are 554xx, not the CLI's 543xx, so another project's local Supabase can run beside this one.
 `SITE_URL` (used for `auth.site_url` and the redirect list in `config.jsonc`) defaults to `http://localhost:8791` in the
@@ -40,6 +40,37 @@ for Strava). Analytics and vector are not needed.
    against a newer database.
 6. **App:** build with `VITE_SUPABASE_URL=https://<supabase domain>` and `VITE_SUPABASE_ANON_KEY=<anon key>` in
    `.env.local` (gitignored). The Supabase domain is open question 4.
+
+## Strava (M9)
+
+Two edge functions in `functions/`: `strava-connect` (status, OAuth start, callback with the token exchange) and
+`strava-upload` (the ride as gzipped TCX, polled until Strava has made the activity, then set to `VirtualRide`). The
+logic is in `functions/_shared/strava.ts`; tokens stay in `strava_tokens`, which only the service role reads, and no
+answer ever contains one. The OAuth `state` is an HMAC (keyed with the client secret) over the rider's id and the time,
+so it only works for the rider who started it, within 15 minutes.
+
+**Tests:** `deno test --allow-net=127.0.0.1 --allow-env supabase/functions` against the local stack and a fake Strava
+the test serves itself (`STRAVA_API_BASE`); `verify:net` runs it with the keys from `supabase status`. Deno 2 must be on
+`PATH` or in `~/.deno/bin` (`curl -fsSL https://deno.land/install.sh | sh`), or set `DENO=/path/to/deno`. The local
+stack keeps `edge_runtime` off: the tests call the handlers directly, which needs no container.
+
+**Set up for real (once):**
+
+1. At https://www.strava.com/settings/api create an app. "Authorization Callback Domain" is the app's host on the
+   Hetzner server (only the host, no scheme or path). A new app connects only its owner's athlete until Strava
+   approves more (open question 2).
+2. Set the secrets for the functions (self-hosted: in the compose `.env` passed to the `functions` container; with the
+   CLI against a linked project: `npx supabase secrets set ...`):
+   `STRAVA_CLIENT_ID=<id> STRAVA_CLIENT_SECRET=<secret> STRAVA_REDIRECT_URI=https://<app host>/?strava=callback`.
+   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are given to the functions by the runtime. `STRAVA_API_BASE` is
+   only for tests.
+3. Deploy: copy `functions/` into the compose's `volumes/functions/` (self-hosted) or
+   `npx supabase functions deploy strava-connect strava-upload`. Restart the `functions` container.
+4. Without the three `STRAVA_*` values the functions answer `available: false` and the app shows no "Connect Strava".
+
+**Limits:** Strava allows 200 requests per 15 minutes and 2,000 a day per app (read: 100 / 1,000). One upload costs
+at most 18 calls (upload, up to 15 status reads, type, refresh). A 429 from Strava is passed on as 429 and the rider is
+told to try later; nothing retries on its own.
 
 ## Backups and checks
 

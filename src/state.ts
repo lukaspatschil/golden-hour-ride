@@ -42,7 +42,7 @@ export interface RideState {
   pad?: (bytes: number[]) => void;
   zpad?: (bytes: number[]) => void;
   sendGrade?: () => void;
-  rideFile?: () => string;
+  /** a ride (this one unless given) as TCX */ rideFile?: (ride?: { track: TrackPoint[]; time: number; dist: number }) => string;
   /** the lens uniforms the last frame set, read-only */
   lens?: () => { time: number; speed: number; sunUv: number[] };
   haze?: unknown;

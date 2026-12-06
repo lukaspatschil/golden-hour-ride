@@ -137,3 +137,7 @@ body.clean #title { display: none; }
 #tags .j4 { border-color: var(--jersey-4); } #online .j4 { background: var(--jersey-4); }
 #tags .j5 { border-color: var(--jersey-5); } #online .j5 { background: var(--jersey-5); }
 #tags .j6 { border-color: var(--jersey-6); } #online .j6 { background: var(--jersey-6); }
+/* Strava (M9): the per-ride buttons in the title's table are small; "On Strava ✓" is an accent link */
+#title td button { padding: 2px 8px; font-size: 11px; }
+.strava-done { color: var(--c-accent); text-decoration: none; font-size: 12px; white-space: nowrap; }
+.strava-done:hover { text-decoration: underline; }

@@ -8,6 +8,7 @@ import { buffering, storedUserId } from '../net/auth';
 import { flush, recent, holdRide, releaseRide } from '../net/rides';
 import { setStatus } from './status-dot';
 import { report } from '../diag/ring';
+import type { TrackPoint } from '../export/tcx';
 
 /* The ride, kept. Signed in, it goes into the upload buffer every 30 s and at Stop, and from there to the server.
    Signed out (or with no server), it goes into this browser's ride log as before M7. Rides under 100 m are not kept. */
@@ -17,6 +18,8 @@ import { report } from '../diag/ring';
 let id = crypto.randomUUID(), course: CourseEntry, logRide: LogRide | null = null;
 /** Start time of this ride's entry in the local log (signed out), which the buffer takes over at sign-in. */
 export const currentLogRide = (): string | undefined => logRide?.t;
+/** The ride last saved to the server from this page, for "Upload to Strava" on the summary. */
+export let lastSaved: { id: string; track: TrackPoint[]; time: number; dist: number } | null = null;
 let base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
 const mark = () => ({ time: st.time, dist: st.dist, work: st.work, climb: st.climb, n: st.track.length });
 
@@ -42,6 +45,7 @@ export async function sync(): Promise<'sent' | 'waiting' | ''> {
   setStatus(r.ok, r.left);
   if (!e || !stopped) return '';
   if ((await allPending()).some(p => p.id === mine)) return 'waiting';
+  lastSaved = { id: mine, track: e.track.rows as TrackPoint[], time: e.row.duration_s, dist: e.row.distance_m };
   if (id === mine) { id = crypto.randomUUID(); base = at; holdRide(id); }
   return 'sent';
 }
@@ -73,9 +77,9 @@ export function initRideLog(entryOf: CourseEntry): void {
   const mins = (s: number) => s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min';
   const total = (n: string, what: string) => { const d = el('div'); d.append(el('b', n), el('span', what)); return d; };
   // signed in: the rides on the server and those waiting, oldest first, without this one
-  const kept = async (): Promise<LogRide[]> => {
-    const asLog = (r: { id: string; started_at: string; course_id: string; distance_m: number; duration_s: number }) =>
-      ({ id: r.id, t: r.started_at, c: r.course_id, m: r.distance_m, s: r.duration_s });
+  const kept = async (): Promise<(LogRide & { strava?: boolean })[]> => {
+    const asLog = (r: { id: string; started_at: string; course_id: string; distance_m: number; duration_s: number; strava_activity_id?: number | null }) =>
+      ({ id: r.id, t: r.started_at, c: r.course_id, m: r.distance_m, s: r.duration_s, strava: !!r.strava_activity_id });
     const waiting = (await allPending()).map(p => asLog(p.row));
     let server: ReturnType<typeof asLog>[] = [];
     try { server = (await recent(client!, 300)).map(asLog); } catch (err) { report('upload', err); }
@@ -83,7 +87,7 @@ export function initRideLog(entryOf: CourseEntry): void {
       .filter(r => r.id !== id).sort((a, b) => a.t.localeCompare(b.t));
   };
   const draw = async () => {
-    const net = buffering(), all = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
+    const net = buffering(), all: (LogRide & { strava?: boolean })[] = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
     const now = net ? { t: new Date(st.track[base.n]?.[0] ?? Date.now()).toISOString(), m: Math.round(st.dist - base.dist), s: st.time - base.time }
       : { t: ride.t, m: Math.round(st.dist), s: ride.s };
     if (now.m >= LOG_MIN) all.push({ ...now, c: course.id });
@@ -93,7 +97,8 @@ export function initRideLog(entryOf: CourseEntry): void {
     const parts: HTMLElement[] = [el('h3', 'Ride log'), tot];
     const rows = all.slice(-10).reverse().map(r => {
       const tr = el('tr');
-      tr.append(el('td', day(r.t)), el('td', courseById(r.c).region, 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'));
+      tr.append(el('td', day(r.t)), el('td', courseById(r.c).region, 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'), el('td', r.strava ? '✓' : '', 'muted'));
+      if (r.strava) tr.title = 'On Strava';
       return tr;
     });
     if (rows.length) { const table = el('table'); table.append(...rows); parts.push(table); }
