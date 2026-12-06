@@ -15,3 +15,7 @@ export function write(key: string, value: string): boolean {
 export function remove(key: string): void {
   try { localStorage.removeItem(key); } catch (err) { report('storage', err); }
 }
+/** Every key that starts with prefix. */
+export function keysFrom(prefix: string): string[] {
+  try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch (err) { report('storage', err); return []; }
+}

@@ -3,7 +3,7 @@ import { test, expect } from './fixtures/test';
 test.describe('FTMS', () => {
   test.use({ bt: 'ftms' });
   test('verbindet, liest Leistung, sendet Steigung, verbindet neu', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?course=valley');
     await page.evaluate(() => (window as any).ride.setDevices(true));
     await page.locator('#bt').click();
     await expect(page.locator('#ds-trainer')).toHaveText('Power and gradient');
@@ -22,7 +22,7 @@ test.describe('FTMS', () => {
 test.describe('nur Cycling Power', () => {
   test.use({ bt: 'power' });
   test('zeigt power only', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?course=valley');
     await page.evaluate(() => (window as any).ride.setDevices(true));
     await page.locator('#bt').click();
     await expect(page.locator('#devlabel')).toHaveText('Bike: power only');

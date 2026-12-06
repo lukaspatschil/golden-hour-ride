@@ -42,6 +42,17 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M6d `close_loop`:** a track that runs past its start is cut at the tail point (second half) nearest the start; the 50 m gap check comes after the cut.
 - **M6d `npm run verify`:** gains `npm run test:tools` (`python3 -m unittest discover tools`) after the unit tests.
 
+- **M7 login never blocks riding:** the task's rule beats the spec. Without `VITE_SUPABASE_*` there is no client, no login and no title screen (the app is as before M7). Signed out, the sign-in shows over the ride with "Ride without signing in"; a server that is down shows "Server not reachable" with Retry and "Ride offline" (the spec says riding is then impossible).
+- **M7 signed out keeps the local log and ghost:** `storage/log.ts` and `ghost.ts` stay (the spec deletes them) as the store for riders without an account; signed in, rides go to the buffer and the server, and the log panel and ghost read from there.
+- **M7 legacy data:** at sign-in the old log entries and ghosts are queued in the pending buffer as rides (a ghost becomes its ride's track; ids are derived from course and start, so a repeat is harmless), and the old keys are deleted only after every entry is in IndexedDB. Old rides have `work_kj = 0`, `climb_m = 0`; log-only rides have an empty track and are skipped as ghosts.
+- **M7 ride segments:** a stopped ride on the server cannot change (no update policy), so "Keep riding" after "Saved" starts a new ride from the stop; before the upload it carries on the same ride.
+- **M7 sync every 30 s:** the buffer write and the retry share one 30 s timer (the spec has 60 s for retries); with nothing to send it asks the server once, which drives the status dot. The ride being ridden is never sent before Stop.
+- **M7 config:** the CLI (3.5) writes `supabase/config.jsonc`, not `config.toml`. Ports are 554xx so another local Supabase on 543xx keeps running. `site_url` is `env(SITE_URL)`, default `http://localhost:8791` in the npm scripts; the redirect list adds the dev ports.
+- **M7 columns:** `rides` inserts are limited to the client's columns (no Strava ids), `track_path` must be `<uid>/<id>.json.gz`, and `profiles` updates only `display_name` and `jersey`. Storage has select, insert and update policies on the rider's folder (upsert needs all three).
+- **M7 title screen:** the scene behind it is the default course (no "last course" key), per-ride "Download .tcx" and the Strava tick wait for M9, and the first-visit Devices panel still opens on its own (the top bar stays above the title). The place menu now always links `?course=<id>`, as bare `/` is the title.
+- **M7 gate build:** `playwright.config.ts` sets `VITE_SUPABASE_URL=http://fake-supabase.invalid` for `gate` (process env beats `.env.local`); `net` (`NET=1`) builds with `--mode e2e`. Realtime (`routeWebSocket`) in the fake comes with M8, the first user of the channel. `supabase-js` retries are off (`db.retry: false`); the buffer retries.
+- **M7 `verify:net`:** no `deno test` step yet; the edge functions come with Strava (M9).
+
 ## Problems
 
 - **Credit over the HUD:** at about 720 × 520 the wrapped map credit (bottom right, 46vw) runs into the KM tile. Needs a layout decision (move or shorten the credit), not a one-line fix.
@@ -50,3 +61,4 @@ Problems and decisions taken without asking during the autonomous run through th
 
 - **BEV attribution wording unconfirmed:** the catalogue only states CC BY 4.0; the exact text BEV wants was not found online. Check before publishing.
 - **Wienerwald horizon:** the pale band on the skyline is the sky and haze showing past the grid edge 600 m beyond the road, where real hills should be. Needs a coarse outer ring of terrain (e.g. 100 m cells a few km out), not a one-line fix.
+- **Supabase domain (open question 4):** still open; the app reads `VITE_SUPABASE_URL`, Supabase reads `SITE_URL`.

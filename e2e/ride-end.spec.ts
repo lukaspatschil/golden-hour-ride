@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixtures/test';
+import { test, expect, waitForFirstFrame } from './fixtures/test';
 
-test('Stop zeigt Zusammenfassung, TCX und Log-Eintrag', async ({ page }) => {
-  await page.goto('/');
+test('Stop zeigt Zusammenfassung und TCX, die Fahrt landet auf dem Server und ist der nächste Ghost', async ({ page, server }) => {
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
   // a 400 s ride of 2.8 km, set through the test hook instead of riding it for real
   await page.evaluate(() => {
     const r = (window as any).ride;
@@ -17,6 +18,7 @@ test('Stop zeigt Zusammenfassung, TCX und Log-Eintrag', async ({ page }) => {
   await expect(page.locator('#done')).toBeVisible();
   await expect(page.locator('#d-km')).toHaveText(/^2\.8/);
   await expect(page.locator('#d-ghost')).toContainText('Your fastest ride here');
+  await expect(page.locator('#d-save')).toHaveText('Saved');
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#tcx').click()]);
   expect(download.suggestedFilename()).toMatch(/^golden-hour-ride-\d{4}-\d{2}-\d{2}-\d{4}\.tcx$/);
@@ -28,8 +30,14 @@ test('Stop zeigt Zusammenfassung, TCX und Log-Eintrag', async ({ page }) => {
   expect(parsed.broken).toBe(0);
   expect(parsed.points).toBe(await page.evaluate(() => (window as any).ride.track.length));
 
-  const log = await page.evaluate(() => JSON.parse(localStorage.getItem('golden-hour-ride-log') ?? '[]'));
-  expect(log.some((r: any) => r.c === 'valley' && r.m >= 2800)).toBe(true);
-  const ghost = await page.evaluate(() => JSON.parse(localStorage.getItem('golden-hour-ride-ghost-valley') ?? 'null'));
-  expect(ghost.d.length).toBeGreaterThanOrEqual(400);
+  expect(server.rides).toHaveLength(1);
+  expect(server.rides[0]).toMatchObject({ course_id: 'valley', course_version: 1 });
+  expect(server.rides[0]!.distance_m).toBeGreaterThanOrEqual(2800);
+  expect(server.rides[0]!.duration_s).toBeGreaterThanOrEqual(400);
+  expect(server.tracks.has(server.rides[0]!.track_path)).toBe(true);
+  expect(await page.evaluate(() => localStorage.getItem('golden-hour-ride-log'))).toBeNull();
+
+  // the next ride races it: 7 m/s is 25.2 km/h
+  await page.goto('/?course=valley');
+  await expect(page.locator('#ghost')).toHaveText('Ghost: 25.2 km/h');
 });

@@ -9,6 +9,11 @@ const GL_ARGS = process.platform === 'darwin'
 // The server builds first, so the tests always see the code as it is now.
 const PORT = 8792;
 const baseURL = `http://localhost:${PORT}`;
+// `gate` builds against a fake Supabase address that e2e/fixtures/fake-supabase.ts answers (environment variables beat any
+// .env.local). `net` (npm run verify:net, NET=1) builds with .env.e2e, the CLI's local Supabase.
+const NET = !!process.env['NET'];
+const FAKE = { VITE_SUPABASE_URL: 'http://fake-supabase.invalid', VITE_SUPABASE_ANON_KEY: 'gate-anon-key' };
+const NET_ONLY = /auth\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -16,9 +21,10 @@ export default defineConfig({
   retries: 1,
   reporter: [['list']],
   use: { baseURL, trace: 'retain-on-failure' },
-  projects: [{
-    name: 'gate',
-    use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } },
-  }],
-  webServer: { command: `npx vite build --logLevel error && npx vite preview --port ${PORT} --strictPort`, url: baseURL, timeout: 120_000, reuseExistingServer: false, stderr: 'ignore' },
+  projects: [
+    { name: 'gate', testIgnore: NET_ONLY, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
+    { name: 'net', testMatch: NET_ONLY, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
+  ],
+  webServer: { command: `npx vite build --logLevel error${NET ? ' --mode e2e' : ''} && npx vite preview --port ${PORT} --strictPort`,
+    env: NET ? {} : FAKE, url: baseURL, timeout: 120_000, reuseExistingServer: false, stderr: 'ignore' },
 });

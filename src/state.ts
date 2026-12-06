@@ -52,7 +52,7 @@ export interface RideState {
   ghostResult?: () => string;
   pacerReset?: () => void;
   pacerResult?: () => string;
-  saveRide?: () => void;
+  /** keep the ride; resolves to the summary line about it ("Saved", "Will upload when online") or "" */ saveRide?: () => Promise<string>;
   newRide?: () => void;
   sleigh?: () => string;
   church?: () => string;

@@ -87,6 +87,12 @@ All buttons are pills: `border-radius: 999px`, `1px` border, `font: inherit`, no
 
 `.dd`: 7px circle, `1px solid var(--white-60)`, 5px gap to the right. `.dd.ok` fills with `--c-ok`, `.dd.warn` with `--c-warn`.
 
+The server dot (`#netdot`) stands alone at the left of the top bar while signed in: `ok` when the server answers and nothing waits to upload, `warn` when it does not answer or rides wait. Its title says which.
+
+## Title screen and sign-in
+
+`#title` is a centred dialog like the ride summary (radius 18px, padding `22px 24px`, width up to 360px, `--panel-bg-80`, border `--white-30`, `--blur-10`), over the standing scene; the top bar stays usable. Heading as the summary's. Section labels as the menu's. Rides as the log's table. Inputs and the jersey select are pills: `--white-10`, border `1px solid var(--white-40)`, padding `8px 14px` (`6px 12px` in a row). Buttons are panel buttons (`6px 12px`); the main action (Sign in, Ride again, Retry) is primary (`--c-accent`, padding `8px 16px`). Errors and "waiting to upload" are `--c-warn`. "Ride without signing in" and "Ride offline" are always there: signing in never stands between anyone and a ride.
+
 ## Toast
 
 Pill at the top centre (`top: 22px`), padding `8px 16px`, `--panel-bg-80`, border `1px solid var(--c-accent)`, 13px. Fades in and out over `.25s`, no pointer events.

@@ -2,7 +2,7 @@ import { test, expect, waitForFirstFrame } from './fixtures/test';
 
 // Every frame sets the lens; if the wiring breaks, the picture freezes while the ride state still moves.
 test('frames move the lens', async ({ page, pageErrors }) => {
-  await page.goto('/');
+  await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   const lens = () => page.evaluate(() => (window as any).ride.lens());
   const a = await lens();

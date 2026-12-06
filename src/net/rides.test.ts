@@ -8,7 +8,7 @@ import type { SupabaseClient } from './client';
 
 /** A server in memory: a track store and a rides table. fail: what the next calls should fail on. */
 function fakeServer() {
-  const s = { tracks: new Map<string, Blob>(), rides: [] as RideRecord[], uploads: 0, fail: '' as '' | 'net' | 'row', user: 'u1' as string | null };
+  const s = { tracks: new Map<string, ArrayBuffer>(), rides: [] as RideRecord[], uploads: 0, fail: '' as '' | 'net' | 'row', user: 'u1' as string | null };
   const err = (what: string) => ({ data: null, error: new Error(what) });
   const query = (filter: (r: RideRecord) => boolean = () => true) => {
     const q = {
@@ -23,8 +23,8 @@ function fakeServer() {
   const db = {
     auth: { getSession: async () => ({ data: { session: s.user ? { user: { id: s.user } } : null } }) },
     storage: { from: () => ({
-      upload: async (path: string, b: Blob) => { if (s.fail === 'net') return err('503'); s.uploads++; s.tracks.set(path, b); return { data: {}, error: null }; },
-      download: async (path: string) => s.tracks.has(path) ? { data: s.tracks.get(path), error: null } : err('404'),
+      upload: async (path: string, b: ArrayBuffer) => { if (s.fail === 'net') return err('503'); s.uploads++; s.tracks.set(path, b); return { data: {}, error: null }; },
+      download: async (path: string) => s.tracks.has(path) ? { data: new Blob([s.tracks.get(path)!]), error: null } : err('404'),
     }) },
     from: () => ({
       ...query(),

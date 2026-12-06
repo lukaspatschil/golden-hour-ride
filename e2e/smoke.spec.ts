@@ -4,7 +4,7 @@ import { lumaStdDev } from './fixtures/pixels';
 import type { Page } from '@playwright/test';
 
 // Every course and look.
-const URLS = ['/', '/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?theme=christmas', '/?scenery'];
+const URLS = ['/?course=valley', '/?course=leckhampton', '/?course=wienerwald', '/?theme=christmas', '/?scenery'];
 
 async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await page.goto(url);
@@ -31,9 +31,23 @@ for (const url of URLS) {
   test(`${url} lädt, zeichnet und fährt`, async ({ page, pageErrors }) => ridesAndDraws(page, url, pageErrors));
 }
 
-test.describe('erster Besuch, leerer Speicher', () => {
-  test.use({ storage: null });
-  test('/ lädt, zeichnet und fährt', async ({ page, pageErrors }) => ridesAndDraws(page, '/', pageErrors));
+// / is the title screen over the standing scene (title.spec.ts); the scene is drawn behind it
+test('/ zeichnet die Szene hinter dem Titelbildschirm', async ({ page, pageErrors }) => {
+  await page.goto('/');
+  await waitForFirstFrame(page);
+  await expect(page.locator('#title')).toBeVisible();
+  await expect(page.locator('#loading')).toHaveCount(0);
+  expect(await lumaStdDev(page, await page.locator('#c').screenshot())).toBeGreaterThan(8);
+  expect(pageErrors).toEqual([]);
+});
+
+// a first visit, signed out: the sign-in is offered, and the ride goes on behind it
+test.describe('erster Besuch, leerer Speicher, abgemeldet', () => {
+  test.use({ storage: null, session: false });
+  test('/?course=valley lädt, zeichnet und fährt', async ({ page, pageErrors }) => {
+    await ridesAndDraws(page, '/?course=valley', pageErrors);
+    await expect(page.locator('#login-email')).toBeVisible();
+  });
 });
 
 test('first frame', async ({ page }) => {

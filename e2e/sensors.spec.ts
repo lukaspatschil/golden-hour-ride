@@ -3,7 +3,7 @@ import { test, expect } from './fixtures/test';
 // CUJ 4: a trainer with FTMS and a heart-rate strap
 test.use({ bt: 'ftms' });
 test('zeigt Puls und Trittfrequenz, schreibt sie in die TCX-Datei, verbindet neu', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?course=valley');
   await expect(page.locator('#h-hrt')).toBeHidden();
   await expect(page.locator('#h-cadt')).toBeHidden();
   await page.evaluate(() => (window as any).ride.setDevices(true));
@@ -40,7 +40,7 @@ test('zeigt Puls und Trittfrequenz, schreibt sie in die TCX-Datei, verbindet neu
 });
 
 test('ein abgeschalteter Trainer lässt den gekoppelten Gurt in Ruhe', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?course=valley');
   await page.evaluate(() => { (window as any).ride.setDevices(true); (window as any).__bt.off = true; });
   await page.locator('#hrbt').click();
   await expect(page.locator('#ds-hr')).toHaveText('Connected');
@@ -53,7 +53,7 @@ test('ein abgeschalteter Trainer lässt den gekoppelten Gurt in Ruhe', async ({ 
 test.describe('auf dem Telefon', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   test('bricht die HUD-Kacheln um, der Puls bleibt im Bild', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/?course=valley');
     await page.evaluate(() => (window as any).ride.setDevices(true));
     await page.locator('#bt').click();
     await page.locator('#hrbt').click();

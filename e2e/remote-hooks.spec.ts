@@ -7,7 +7,7 @@ test('Schalthebel steuert Gang und Wetter', async ({ page }) => {
   await page.route('**/api/remote/state', route => route.fulfill({ json: {} }));
   const tap = (action: string) => queue.push({ at: Date.now(), action });
 
-  await page.goto('/');
+  await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.evaluate(() => (window as any).ride.setDevices(true));
   await page.locator('#rm-btn').click();                           // polling starts only once the phone is paired

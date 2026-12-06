@@ -95,3 +95,29 @@ body.clean { cursor: none; }
 #minimap { position: fixed; left: 30px; bottom: 96px; width: 140px; height: 140px; border-radius: 14px; background: var(--panel-bg-45);
   border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-6)); pointer-events: none; }
 @media (max-width: 699px), (max-height: 499px) { #minimap { display: none; } }
+#done #d-save { margin: -6px 0 18px; font-size: 13px; opacity: .75; }
+#ctl #netdot { margin: 0 2px 0 0; }
+/* title screen and sign-in: a centred dialog like the ride summary, over the standing scene */
+#title { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 36px)); max-height: calc(100vh - 120px); overflow: auto;
+  box-sizing: border-box; padding: 22px 24px; border-radius: 18px; background: var(--panel-bg-80); border: 1px solid var(--white-30);
+  backdrop-filter: blur(var(--blur-10)); color: var(--c-white); font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+#title[hidden] { display: none; }
+#title form { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+#title h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; opacity: .75; text-align: center; }
+#title .lab { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; margin: 6px 0 -4px; }
+#title .muted { opacity: .65; }
+#title .msg { color: var(--c-warn); }
+#title .msg:empty { display: none; }
+#title .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#title table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#title td { padding: 4px 0; border-top: 1px solid var(--white-14); }
+#title td + td { padding-left: 8px; } #title td:nth-child(n+4) { text-align: right; }
+#title input, #title select { font: inherit; color: var(--c-white); background: var(--white-10); border: 1px solid var(--white-40); border-radius: 999px; padding: 8px 14px; min-width: 0; }
+#title .acts input { flex: 1; padding: 6px 12px; }
+#title select { padding: 6px 12px; } #title option { color: var(--c-on-accent); }
+#title button { font: inherit; font-size: 12px; letter-spacing: .06em; color: var(--c-white); background: var(--white-12); border: 1px solid var(--white-40); border-radius: 999px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+#title button:hover { background: var(--white-25); }
+#title button.primary { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 600; padding: 8px 16px; }
+#title button.primary:hover { background: var(--c-accent-light); }
+#title button:disabled { opacity: .55; cursor: default; }
+body.clean #title { display: none; }

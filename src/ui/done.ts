@@ -19,11 +19,13 @@ export function stopRide(): void {
   const gtext = [spooked, best ? 'Your fastest ride here: it is your ghost now' : ''].filter(Boolean).join('. ');
   $('d-ghost').hidden = !gtext; $('d-ghost').textContent = gtext;
   $('done').hidden = false; $('resume').focus();
-  if (st.saveRide) st.saveRide();
+  // under the summary: what became of the ride ("Saved", "Will upload when online"), once it is known
+  const line = $('d-save'); line.hidden = true;
+  void st.saveRide?.().then(text => { line.textContent = text; line.hidden = !text; });
 }
 export function resumeRide(): void { st.stopped = false; $('done').hidden = true; if (st.v < 3) st.v = 3; }
 
-/** The summary's buttons. rideFile: the ride as TCX, for "Download for Strava". */
+/** The summary's buttons. rideFile: the ride as TCX, for "Download .tcx". */
 export function initDone(rideFile: () => string): void {
   st.rideFile = rideFile;                                    // for testing
   $('tcx').addEventListener('click', () => {

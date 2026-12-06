@@ -38,7 +38,7 @@ for (const course of ['valley', 'leckhampton']) test(`Minimap auf ${course}: sic
 
 test('Minimap fehlt auf dem Handy', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?course=valley');
   await expect(page.locator('#minimap')).toHaveCount(1);
   await expect(page.locator('#minimap')).toBeHidden();
 });

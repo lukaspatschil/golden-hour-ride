@@ -10,7 +10,7 @@ import { setGear, gear } from '../devices/trainer';
 export function initPlaces(courseId: string, xmas: boolean): void {
   const PLACE = courseId, SEASON = xmas ? 'christmas' : 'summer', list = $('places');
   const go = (place: string | undefined, season: string | undefined) => {
-    location.search = place !== 'valley' ? '?course=' + place : season === 'christmas' ? '?theme=christmas' : '';
+    location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place;   // never bare /, which is the title screen
   };
   for (const b of [...list.children] as HTMLElement[]) {
     if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }

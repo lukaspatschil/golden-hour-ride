@@ -15,5 +15,6 @@ const timedFetch: typeof fetch = (input, init) => {
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined, key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const client: SupabaseClient | null = url && key
-  ? createClient(url, key, { auth: { storageKey: KEYS.auth, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }, global: { fetch: timedFetch } })
+  // no retries inside supabase-js: a ride that cannot be sent waits in the pending buffer and is tried again from there
+  ? createClient(url, key, { auth: { storageKey: KEYS.auth, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }, global: { fetch: timedFetch }, db: { retry: false } })
   : null;

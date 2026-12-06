@@ -1,0 +1,84 @@
+// A Supabase in the test, for the `gate` project: the gate build points at FAKE_URL, and page.route answers it from a
+// store the test can read and change. No network, no Docker. The `net` project uses the real one (fixtures/supabase.ts).
+import { gzipSync } from 'node:zlib';
+import type { Page, Route } from '@playwright/test';
+
+export const FAKE_URL = 'http://fake-supabase.invalid';
+export const AUTH_KEY = 'golden-hour-ride-auth';
+export const USER = { id: '00000000-0000-4000-8000-0000000000a1', email: 'anna@example.com' };
+export const PASSWORD = 'pedal-hard';
+
+export interface FakeRide { id: string; course_id: string; started_at: string; duration_s: number; distance_m: number; track_path: string; [k: string]: unknown }
+export interface FakeServer {
+  rides: FakeRide[];
+  tracks: Map<string, Buffer>;
+  profile: { id: string; display_name: string; jersey: number };
+  /** every call answers 503 */
+  down: boolean;
+}
+
+export const newFakeServer = (): FakeServer => ({ rides: [], tracks: new Map(), profile: { id: USER.id, display_name: 'anna', jersey: 1 }, down: false });
+
+const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function session() {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const user = { id: USER.id, email: USER.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
+  const access_token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: USER.id, role: 'authenticated', aud: 'authenticated', exp })}.fake`;
+  return { access_token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'fake-refresh', user };
+}
+/** localStorage holding a signed-in session, as supabase-js keeps it: login(page) without the round trip. */
+export const sessionStorageItems = (): Record<string, string> => ({ [AUTH_KEY]: JSON.stringify(session()) });
+
+// the app is on another origin, so every answer carries CORS headers, as Kong's do
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+const reply = (route: Route, status: number, body?: string | Buffer, contentType?: string) => route.fulfill({ status, headers: CORS, body, contentType });
+const json = (route: Route, body: unknown, status = 200) => reply(route, status, JSON.stringify(body), 'application/json');
+
+/** Answer every request to FAKE_URL from the store. */
+export async function routeFakeSupabase(page: Page, s: FakeServer): Promise<void> {
+  await page.route(FAKE_URL + '/**', async route => {
+    const req = route.request(), url = new URL(req.url()), path = url.pathname, method = req.method();
+    if (method === 'OPTIONS') return reply(route, 204);
+    if (s.down) return json(route, { message: 'Service Unavailable' }, 503);
+    if (path === '/auth/v1/token') {
+      if (url.searchParams.get('grant_type') === 'refresh_token') return json(route, session());
+      const { email, password } = req.postDataJSON() as { email: string; password: string };
+      return email === USER.email && password === PASSWORD ? json(route, session())
+        : json(route, { code: 'invalid_credentials', error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400);
+    }
+    if (path === '/auth/v1/user') return json(route, session().user);
+    if (path === '/auth/v1/logout') return reply(route, 204);
+    if (path === '/rest/v1/profiles') {
+      if (method === 'PATCH') { Object.assign(s.profile, req.postDataJSON()); return reply(route, 204); }
+      const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+      return json(route, single ? s.profile : [s.profile]);
+    }
+    if (path === '/rest/v1/rides') {
+      if (method === 'POST') {
+        const row = req.postDataJSON() as FakeRide;
+        if (!s.rides.some(r => r.id === row.id)) s.rides.push({ ...row, avg_mps: row.distance_m / row.duration_s, strava_activity_id: null });
+        return reply(route, 201);
+      }
+      const course = url.searchParams.get('course_id')?.replace(/^eq\./, ''), limit = +(url.searchParams.get('limit') ?? 1000);
+      const rows = s.rides.filter(r => !course || r.course_id === course).sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, limit);
+      return json(route, rows);
+    }
+    const obj = path.match(/^\/storage\/v1\/object\/(?:authenticated\/)?tracks\/(.+)$/);
+    if (obj) {
+      const key = decodeURIComponent(obj[1]!);
+      if (method === 'GET') return s.tracks.has(key) ? reply(route, 200, s.tracks.get(key)!, 'application/gzip') : json(route, { message: 'not found' }, 400);
+      s.tracks.set(key, req.postDataBuffer() ?? Buffer.alloc(0));
+      return json(route, { Key: 'tracks/' + key });
+    }
+    return json(route, { message: 'not faked: ' + method + ' ' + path }, 404);
+  });
+}
+
+/** A finished ride on the fake server, with its track, as the app would have uploaded it. */
+export function addRide(s: FakeServer, id: string, course: string, startedAt: string, seconds: number, mps: number): void {
+  const t0 = Date.parse(startedAt), rows = Array.from({ length: seconds + 1 }, (_, i) => [t0 + i * 1000, 0, 0, 0, i * mps, mps, 200, i * mps, null, null]);
+  const path = `${USER.id}/${id}.json.gz`;
+  s.tracks.set(path, gzipSync(JSON.stringify({ v: 1, rows })));
+  s.rides.push({ id, course_id: course, course_version: 1, started_at: startedAt, duration_s: seconds, distance_m: seconds * mps, work_kj: 0, climb_m: 0,
+    avg_w: 200, has_hr: false, has_cadence: false, track_path: path, avg_mps: mps, strava_activity_id: null });
+}

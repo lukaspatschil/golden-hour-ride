@@ -38,6 +38,9 @@ import { initPacer, updatePacer } from './ui/pacer';
 import { initGhost, updateGhost } from './ui/ghost';
 import { updateHud } from './ui/hud';
 import { initMinimap, updateMinimap } from './ui/minimap';
+import { initAccount } from './ui/title';
+import { shouldShowTitle } from './ui/title-logic';
+import { online } from './net/auth';
 import { initTrainer, cadence } from './devices/trainer';
 import { initHeartRate, heartRate } from './devices/heart-rate';
 import { initController } from './devices/controller';
@@ -114,13 +117,15 @@ initHelp();
 initTrainer();
 initHeartRate();
 initController(setWeather);
-initRideLog(COURSE);
+initRideLog(ENTRY);
 initVoice(setWeather, XMAS);
 initAudio(XMAS);
 placeChristmasSound(chalets, camera);
 initPacer(buildRider(scene, false));
 initGhost(buildRider(scene, true), COURSE);
 initMinimap(road);
+// a bare / with a server shows the title screen over the standing scene; any ride parameter rides straight away
+if (!scenery) initAccount(online() && shouldShowTitle(location.search));
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
 if (scenery) { setClean(true); st.target = st.power = 90; if (SCENERY === 'nobars') bars.rig.visible = false; }

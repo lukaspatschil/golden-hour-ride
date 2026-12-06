@@ -8,6 +8,9 @@ import { st } from '../state';
 import { GHOST_MAX, ghostKmh, shouldKeep, replay, ghostResult, type GhostRide } from '../core/ghost-rules';
 import { gapSecs } from '../core/gap-text';
 import { loadGhost, saveGhost } from '../storage/ghost';
+import { client } from '../net/client';
+import { signedIn } from '../net/auth';
+import { bestGhost } from '../net/rides';
 import { place, type Rider } from '../scene/riders';
 import { pacer } from './pacer';
 import type { Route } from '../course/route';
@@ -32,7 +35,7 @@ const label = () => {
 const keepGhost = () => {
   if (!shouldKeep(trace, best, !!best && best.t === traceId)) return false;   // same ride: keep the longer trace of it
   best = { t: traceId, d: trace.slice() };
-  saveGhost(course, best);
+  if (!signedIn()) saveGhost(course, best);           // signed in, the ride itself is kept, and the ghost comes from it
   label(); return true;
 };
 export function setGhost(on: boolean): string {
@@ -43,8 +46,15 @@ export function setGhost(on: boolean): string {
   return ghost.on ? 'Ghost on' : 'Ghost off';
 }
 
+/** The ghost to race: signed in, the best ride on the server or waiting to upload; otherwise the one kept here. */
+export async function reloadGhost(): Promise<void> {
+  const g = client && signedIn() ? await bestGhost(client, course) : loadGhost(course);
+  if (g) best = g;
+  label();
+}
+
 export function initGhost(r: Rider, courseId: string): void {
-  rider = r; course = courseId; best = loadGhost(course);
+  rider = r; course = courseId; best = signedIn() ? null : loadGhost(course);
   addEventListener('pagehide', keepGhost);
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepGhost(); });
   $('ghost').addEventListener('click', () => setGhost(!ghost.on));

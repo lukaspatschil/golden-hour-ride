@@ -55,3 +55,5 @@ export async function saveProfile(p: Pick<Profile, 'display_name' | 'jersey'>): 
   if (error) report('auth', error);
   return !error;
 }
+
+export const signedIn = (): boolean => storedUserId() !== null;

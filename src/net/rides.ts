@@ -9,7 +9,8 @@ export interface RideRecord extends RideRow { track_path: string; avg_mps: numbe
 /** ok: the server answered; left: rides still waiting (not counting the one skipped). */
 export interface FlushResult { ok: boolean; left: number }
 
-const gzip = (t: Track): Promise<Blob> => new Response(new Blob([JSON.stringify(t)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+// bytes, not a Blob: storage-js would send a Blob as a multipart form
+const gzip = (t: Track): Promise<ArrayBuffer> => new Response(new Blob([JSON.stringify(t)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
 const gunzip = async (b: Blob): Promise<Track> => JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text()) as Track;
 
 /** Track first (overwriting), then the row (a second send of the same id is ignored): either step can be repeated. */
