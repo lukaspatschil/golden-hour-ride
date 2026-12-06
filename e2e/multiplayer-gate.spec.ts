@@ -113,3 +113,34 @@ test('Bildzeit mit 5 Mitfahrern', async ({ page, server }) => {
   console.log(`frame time (main thread) ms, solo median ${solo.median.toFixed(1)} p95 ${solo.p95.toFixed(1)}; 5 riders median ${five.median.toFixed(1)} p95 ${five.p95.toFixed(1)}`);
   expect(five.median).toBeLessThan(solo.median * 1.5 + 4);
 });
+
+test('Presence ist nicht vertrauenswürdig: Name und Trikot aus profiles, Schlüssel ohne Profil zählen nicht', async ({ page, server }) => {
+  await page.goto('/');
+  fakeJoin(server, BEN, { name: 'Ben', jersey: 2, course: null, cv: null, build: 'x' });
+  // under Ben's key someone announces "Boss" in jersey 6, and nine keys nobody owns try to fill the list
+  fakeJoin(server, BEN, { name: 'Boss', jersey: 6, course: null, cv: null, build: 'x' });
+  for (let i = 0; i < 9; i++) fakeJoin(server, `00000000-0000-4000-8000-00000000f00${i}`, { name: 'Fake', jersey: 1, course: null, cv: null, build: 'x' }, false);
+  await expect(page.locator('#online')).toContainText('Start with Ben');
+  await expect(page.locator('#online .rider')).toHaveCount(1);
+  await expect(page.locator('#online .dot')).toHaveClass(/\bj2\b/);
+});
+
+test('Wienerwald, 1280 × 720: die Mitfahrer-Kachel überdeckt den Kartennachweis nicht', async ({ page, server }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?course=wienerwald');
+  await waitForFirstFrame(page);
+  const uids = [1, 2, 3, 4, 5].map(i => `00000000-0000-4000-8000-00000000000${i}`);
+  const stops = uids.map((uid, i) => { fakeJoin(server, uid, { name: 'R' + i, jersey: i + 1, course: 'wienerwald', cv: 1, build: 'x' }); return benRides(page, server, uid, 'wienerwald'); });
+  const behind = '00000000-0000-4000-8000-000000000009';
+  fakeJoin(server, behind, { name: 'Late', jersey: 6, course: 'wienerwald', cv: 1, build: 'x' });
+  let seq = 1;
+  const t = setInterval(() => void page.evaluate(() => (window as any).ride.s as number).then(s =>
+    fakePos(server, behind, { v: 1, uid: behind, c: 'wienerwald', cv: 1, s: Math.max(0, s - 8), spd: 6, w: 200, src: 'slider', seq: seq++ })).catch(() => {}), 500);
+  await expect(page.locator('#h-pg')).toContainText('behind');
+  expect(await page.locator('#tags .tag:not([hidden])').count()).toBeLessThanOrEqual(3);   // only the nearest 3 tagged
+  const [a, b] = [await page.locator('#h-peers').boundingBox(), await page.locator('#credit').boundingBox()];
+  clearInterval(t); stops.forEach(s => s());
+  expect(a && b).toBeTruthy();
+  const overlap = a!.x < b!.x + b!.width && b!.x < a!.x + a!.width && a!.y < b!.y + b!.height && b!.y < a!.y + a!.height;
+  expect(overlap, JSON.stringify({ a, b })).toBe(false);
+});

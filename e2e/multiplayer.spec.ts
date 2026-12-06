@@ -82,7 +82,8 @@ test('Positionen nur auf dem eigenen Kanal: niemand sendet als ein anderer', asy
     sock.push('riders:' + m.id, 'broadcast', pos(m.id, i));             // as herself: arrives
     await b.page.waitForTimeout(500);
   }
-  await expect(a.page.locator('#online')).toContainText('Start with Mallory');
+  await expect(a.page.locator('#t-join-' + m.id)).toBeVisible();
+  await expect(a.page.locator('#online')).not.toContainText('Mallory');   // she announced that name; her profile says otherwise
   expect((await peers(b.page)).map(p => p.uid)).toEqual([m.id]);
   sock.close(); open.close(); await a.context.close(); await b.context.close();
 });

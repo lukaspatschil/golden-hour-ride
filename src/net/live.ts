@@ -6,7 +6,7 @@ import { client, type RealtimeChannel } from './client';
 import { storedUserId, loadProfile, onSignedOut } from './auth';
 import { report } from '../diag/ring';
 import { st } from '../state';
-import { decodeMeta, decodePos, encodePos, ingest, sAt, status, type Meta, type Peer, type Source } from './peers';
+import { isUuid, decodeMeta, decodePos, encodePos, ingest, sAt, status, type Meta, type Peer, type Source } from './peers';
 import type { LiveRider } from '../core/opponents';
 import { signedGap } from '../core/loop';
 
@@ -33,21 +33,37 @@ function listen(uid: string): void {
   subs.set(uid, ch);
 }
 
+// Name and jersey come from `profiles` (only their owner can change them), never from presence, which anyone signed
+// in can write under any key. A key with no profile is nobody and is dropped. null: looked up, no profile.
+const profiles = new Map<string, { name: string; jersey: number } | null>();
+let asking = '';
 function sync(): void {
-  if (!shared) return;
-  online.clear();
-  for (const [key, entries] of Object.entries(shared.presenceState())) {
-    if (key === me || online.size >= MAX_RIDERS) continue;
-    const meta = decodeMeta(key, entries[0]);
-    if (!meta) continue;
-    online.add(key); metas.set(key, meta); listen(key);
+  if (!shared || !client) return;
+  const state = shared.presenceState(), keys = Object.keys(state).filter(k => k !== me && isUuid(k));
+  const missing = keys.filter(k => !profiles.has(k)).slice(0, 50);
+  if (missing.length && asking !== missing.join()) {
+    asking = missing.join();
+    void client.from('profiles').select('id, display_name, jersey').in('id', missing).then(({ data, error }) => {
+      asking = '';
+      if (error) { report('live', error); return; }
+      for (const k of missing) profiles.set(k, null);
+      for (const p of (data ?? []) as { id: string; display_name: string; jersey: number }[]) profiles.set(p.id, { name: p.display_name, jersey: p.jersey });
+      sync();
+    });
   }
+  online.clear();
+  for (const key of keys) {
+    const prof = profiles.get(key), meta = prof && decodeMeta(key, state[key]![0]);
+    if (!prof || !meta || online.size >= MAX_RIDERS) continue;
+    online.add(key); metas.set(key, { ...meta, name: prof.name, jersey: prof.jersey }); listen(key);
+  }
+  for (const [uid, ch] of subs) if (!online.has(uid) && !peers.has(uid)) { void ch.unsubscribe(); subs.delete(uid); }   // left without riding
 }
 
 /** Join the riders. course is null on the title screen; len is the loop length. Safe to call again. */
 export function startLive(c: { id: string; version: number; len: number } | null, buildId: string): void {
   course = c; build = buildId;
-  connect();
+  void stopping.then(connect);
 }
 
 function connect(): void {
@@ -66,16 +82,19 @@ function connect(): void {
 }
 
 /** Leave every channel and forget everyone (signed out). */
+let stopping: Promise<unknown> = Promise.resolve();
 export function stopLive(): void {
-  if (client) void client.removeAllChannels();
+  // connect waits for this: until it is done, client.channel('riders') would hand back the old channel being torn down
+  if (client) stopping = client.removeAllChannels().catch((e: unknown) => report('live', e));
   shared = mine = null; mineReady = false; me = null;
-  metas.clear(); online.clear(); peers.clear(); subs.clear();
+  metas.clear(); online.clear(); peers.clear(); subs.clear(); profiles.clear();
 }
 onSignedOut(stopLive);
 /** After a sign-in on this page. */
-export const reconnectLive = (): void => connect();
+export const reconnectLive = (): void => void stopping.then(connect);
 
-/** Send where I am: called once a second while riding (never stopped, in the background or in scenery mode). */
+/** Send where I am: called from the frame loop once a second while riding, so never when stopped, in a background tab
+ *  (no frames run there) or in scenery mode (live is never started). */
 export function sendPos(src: Source): void {
   if (!mine || !mineReady || !course || !me) return;
   void mine.send({ type: 'broadcast', event: 'pos', payload: encodePos({ uid: me, c: course.id, cv: course.version, s: st.s, spd: st.v, w: st.power, src, seq: ++seq }) });

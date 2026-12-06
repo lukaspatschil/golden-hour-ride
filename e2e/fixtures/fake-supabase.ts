@@ -18,11 +18,13 @@ export interface FakeServer {
   /** Realtime: the page's sockets, who is on `riders` (presence entries by uid), and the positions the page sent */
   sockets: Set<WebSocketRoute & { topics: Map<string, string> }>;
   presence: Record<string, object>;
+  /** other riders' profiles, as `profiles` holds them */
+  others: { id: string; display_name: string; jersey: number }[];
   sent: Record<string, unknown>[];
 }
 
 export const newFakeServer = (): FakeServer => ({ rides: [], tracks: new Map(), profile: { id: USER.id, display_name: 'anna', jersey: 1 }, down: false,
-  sockets: new Set(), presence: {}, sent: [] });
+  sockets: new Set(), presence: {}, sent: [], others: [] });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function session() {
@@ -55,6 +57,8 @@ export async function routeFakeSupabase(page: Page, s: FakeServer): Promise<void
     if (path === '/auth/v1/logout') return reply(route, 204);
     if (path === '/rest/v1/profiles') {
       if (method === 'PATCH') { Object.assign(s.profile, req.postDataJSON()); return reply(route, 204); }
+      const ids = url.searchParams.get('id')?.match(/^in\.\((.*)\)$/)?.[1]?.split(',');
+      if (ids) return json(route, [s.profile, ...s.others].filter(p => ids.includes(p.id)));
       const single = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
       return json(route, single ? s.profile : [s.profile]);
     }
@@ -119,9 +123,11 @@ export async function routeFakeRealtime(page: Page, s: FakeServer): Promise<void
   });
 }
 
-/** Someone comes online (or changes what they announce). */
-export function fakeJoin(s: FakeServer, uid: string, meta: object): void {
+/** Someone comes online (or changes what they announce). Their profile matches the announced name and jersey, unless
+ *  profile is false (a key nobody has) or names another. */
+export function fakeJoin(s: FakeServer, uid: string, meta: { name: string; jersey: number } & object, profile: { display_name: string; jersey: number } | false = { display_name: meta.name, jersey: meta.jersey }): void {
   s.presence[uid] = { uid, ...meta };
+  if (profile && !s.others.some(p => p.id === uid)) s.others.push({ id: uid, ...profile });
   for (const ws of s.sockets) if (ws.topics.has('realtime:riders')) push(ws, [null, null, 'realtime:riders', 'presence_diff', { joins: metas(s, [uid]), leaves: {} }]);
 }
 

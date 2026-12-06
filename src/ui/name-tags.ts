@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { $, el } from './dom';
 
-const FAR_M = 150, at = new THREE.Vector3();
+const FAR_M = 150, MAX_TAGS = 3, at = new THREE.Vector3();
 const tags: HTMLElement[] = [];
 
-/** One tag per rider, at p (the rider's place on the road), faded like the rider. */
-export function updateNameTags(camera: THREE.Camera, riders: readonly { name: string; jersey: number; opacity: number; p: THREE.Vector3 }[]): void {
-  const box = $('tags');
+/** One tag per rider (the nearest 3; the list comes nearest first), at p (the rider's place on the road), faded like the rider. */
+export function updateNameTags(camera: THREE.Camera, all: readonly { name: string; jersey: number; opacity: number; p: THREE.Vector3 }[]): void {
+  const box = $('tags'), riders = all.slice(0, MAX_TAGS);   // nearest first: more tags only stack up in the distance
   while (tags.length < riders.length) { const t = el('div', '', 'tag'); tags.push(t); box.append(t); }
   tags.forEach((t, i) => {
     const r = riders[i];

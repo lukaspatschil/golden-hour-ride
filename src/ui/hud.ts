@@ -28,7 +28,7 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   $('h-peers').hidden = !riders;
   if (riders) {                                          // live riders: how many, and the gap to the nearest in front and behind
     $('h-pn').textContent = String(riders);
-    $('h-pg').textContent = ['riders', ahead !== null && `ahead ${Math.round(ahead)} m`, behind !== null && `behind ${Math.round(-behind)} m`].filter(Boolean).join(' · ');
+    $('h-pg').textContent = ['riders', ahead !== null && `ahead ${Math.round(ahead)} m`, behind !== null && `behind ${Math.round(-behind)} m`].filter(Boolean).join('\n');   // one per line, so the tile stays narrow
   }
   $('pwrrow').hidden = !!bike.dev;                        // and the power slider only while there is no trainer to read
   // say when the watts are not the rider's: no trainer at all, or one that has sent no power yet
