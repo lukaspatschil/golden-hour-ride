@@ -109,7 +109,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (const [bx, bz, w] of real.osm.buildings) for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz));
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
   }
-  for (let n = 0; n < (real ? 320000 : 70000) && spots.length < (real ? 26000 : 7000); n++) {
+  const per = real ? Math.max(1, road.len / 12000) : 1;      // a longer real loop gets as many trees per km as Leckhampton
+  for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
     // on a real course most tries go within 300 m of the road, so mapped forest reads as forest where you ride
     const by = real && rnd() < 0.7 ? road.P[rnd() * road.n | 0]! : null;
     const x = by ? by.x + (rnd() - 0.5) * 600 : (X0 + X1) / 2 + (rnd() - 0.5) * (X1 - X0) * 0.78;

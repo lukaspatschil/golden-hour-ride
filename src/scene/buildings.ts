@@ -6,10 +6,11 @@ import type { Terrain } from './terrain';
 
 const V3 = THREE.Vector3;
 
-/** Buildings, hedges and dry-stone walls from the map (real courses). The modern town is left out for now. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse) {
+/** Buildings, hedges and dry-stone walls from the map (real courses). Leckhampton leaves its modern town out;
+ *  a course with the 'town' scenery (Wienerwald) draws every mapped house, in plaster under red-brown tiles. */
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false) {
   if (!real.osm.buildings.length) return;
-  const { P, n: N } = road, { meshH } = terrain;
+  const { meshH } = terrain;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const speck = (g: CanvasRenderingContext2D, w: number, h: number, base: number, spread: number, n: number) => {
     for (let i = 0; i < n; i++) { const l = base + (rnd() - 0.5) * spread | 0; g.fillStyle = `rgba(${l},${l - 4},${l - 14},0.5)`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 1 + rnd() * 2); }
@@ -39,20 +40,19 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   let np = 0, nf = 0, nw = 0;
-  const SHOW_TOWN = false as boolean;     // 19th-century Leckhampton: a village among fields, so the modern town is left out
-  const KEEP_OUT = 150;        // simple house shapes only hold up at a distance, so none are drawn near the road
-  const farFromRoad = (x: number, z: number) => { for (let k = 0; k < N; k += 8) { const ex = P[k]!.x - x, ez = P[k]!.z - z; if (ex * ex + ez * ez < KEEP_OUT * KEEP_OUT) return false; } return true; };
   B.forEach(([x, z, w, d, ang, h, roof]) => {
-    if (!SHOW_TOWN || !farFromRoad(x, z)) return;
+    if (!town) return;                     // 19th-century Leckhampton: a village among fields, so the modern town is left out
+    const nr = road.nearRoad(x, z); if (nr && nr.d < Math.hypot(w, d) / 2 + 5) return;       // never on the road
     const i = nw++;
     const c = Math.cos(ang), sn = Math.sin(ang);
     let lo = 1e9, hi = -1e9;
     for (const [u, v] of [[0, 0], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]] as const) { const y = meshH(x + u * c - v * sn, z + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    hi = Math.min(hi, lo + 3);        // on a steep slope the uphill side sinks into the hill instead of the house growing storeys
     q.setFromAxisAngle(up, -ang);
     walls.setMatrixAt(i, m4.compose(ps.set(x, lo - 0.4, z), q, sc.set(w, h + hi - lo + 0.4, d)));
-    walls.setColorAt(i, col.setHSL(0.1, 0.2, 0.56 + rnd() * 0.08));                // one muted stone, so the town reads as a single mass
-    const slate = col.setHSL(0.6, 0.06, 0.2 + rnd() * 0.06);
-    if (roof) { pitched.setMatrixAt(np, m4.compose(ps.set(x, hi + h, z), q, sc.set(w + 0.8, Math.min(3.4, d * 0.34), d + 0.8))); pitched.setColorAt(np++, slate); }
+    walls.setColorAt(i, col.setHSL(0.11, 0.25, 0.72 + rnd() * 0.12));               // light plaster
+    const slate = col.setHSL(0.015 + rnd() * 0.035, 0.5 + rnd() * 0.2, 0.16 + rnd() * 0.08);   // red-brown tiles
+    if (roof || (town && w * d < 500)) { pitched.setMatrixAt(np, m4.compose(ps.set(x, hi + h, z), q, sc.set(w + 0.8, Math.min(3.4, d * 0.34), d + 0.8))); pitched.setColorAt(np++, slate); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, hi + h, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, slate); }
   });
   walls.count = nw; pitched.count = np; flat.count = nf;

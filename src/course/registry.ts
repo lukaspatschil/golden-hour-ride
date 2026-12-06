@@ -5,7 +5,7 @@ export interface CourseEntry {
   /** must equal `version` in course.json */ version: number;
   /** where course.json lives, relative to the page */ dataUrl: string;
   /** the side of the road you ride on */ side: 'left' | 'right' | 'middle';
-  /** what the scene adds: sheep (and hay stooks), quarry-smoke, chalets (the Christmas look), seasons (each lap one season), coast (the headland in a storm) */ scenery: string[];
+  /** what the scene adds: sheep (and hay stooks), quarry-smoke, chalets (the Christmas look), seasons (each lap one season), coast (the headland in a storm), town (every mapped house) */ scenery: string[];
   /** text for the ride log */ region: string;
 }
 
@@ -14,7 +14,7 @@ export const COURSES: readonly CourseEntry[] = [
   { id: 'coast', name: 'the Atlantic Coast', version: 1, dataUrl: 'courses/coast/course.json', side: 'middle', scenery: ['coast'], region: 'Atlantic Coast' },
   { id: 'leckhampton', name: 'Leckhampton Hill', version: 1, dataUrl: 'courses/leckhampton/course.json', side: 'left',
     scenery: ['sheep', 'quarry-smoke'], region: 'Leckhampton' },
-  { id: 'wienerwald', name: 'Wienerwald', version: 1, dataUrl: 'courses/wienerwald/course.json', side: 'right', scenery: [], region: 'Wienerwald' },
+  { id: 'wienerwald', name: 'Wienerwald', version: 1, dataUrl: 'courses/wienerwald/course.json', side: 'right', scenery: ['town'], region: 'Wienerwald' },
   { id: 'seasons', name: 'The Four Seasons', version: 1, dataUrl: 'courses/seasons/course.json', side: 'left', scenery: ['seasons'], region: 'The Four Seasons' },
 ];
 

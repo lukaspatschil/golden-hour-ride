@@ -107,7 +107,7 @@ const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl,
 const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
-if (real) buildings.build(scene, road, ground, real);
+if (real) buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'));
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
