@@ -40,6 +40,10 @@ export const falloff = (d: number, range: number): number => Math.max(0, 1 - d /
 export const panFor = (dx: number, dz: number, rx: number, rz: number): number =>
   Math.max(-0.85, Math.min(0.85, (rx * dx + rz * dz) / (Math.hypot(dx, dz) || 1)));
 
+/** How long a time round of music fades in and out, s: six seconds, but never more than a third of the piece so the two
+ *  curves never meet; 0 for a piece under a second, which is not played. */
+export const musicFade = (dur: number, want = 6): number => dur < 1 ? 0 : Math.min(want, dur / 3);
+
 /** The list of files dropped into public/audio/: names only (no ".mp3"), anything else ignored. */
 export function parseFiles(raw: unknown): Set<string> {
   return new Set(Array.isArray(raw) ? raw.filter((n): n is string => typeof n === 'string' && /^[a-z0-9-]+$/.test(n)) : []);

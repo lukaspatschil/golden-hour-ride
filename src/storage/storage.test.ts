@@ -33,6 +33,7 @@ describe('sound', () => {
     expect(loadSound()).toEqual({ world: true, music: false, wv: 0.6, mv: 0.5 });
     localStorage.setItem(KEYS.sound, '{"world":false,"music":"yes","wv":0.3}');
     expect(loadSound()).toEqual({ world: false, music: false, wv: 0.3, mv: 0.5 });
+    localStorage.setItem(KEYS.sound, '{"wv":7,"mv":-1}'); expect(loadSound()).toMatchObject({ wv: 1, mv: 0 });
     saveSound({ world: true, music: true, wv: 0.2, mv: 0.9 }); expect(loadSound()).toEqual({ world: true, music: true, wv: 0.2, mv: 0.9 });
   });
 });

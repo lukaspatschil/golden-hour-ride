@@ -47,8 +47,8 @@ export function update(dt: number, rain: number): void {
 
 /** A soft bell as you cross the lap line (silent until a click or key has started the sound). */
 export function lapBell(): void {
-  if (!audio || !snd.world) return;
-  const ac = audio.ac, t = ac.currentTime + 0.03, g = ac.createGain(); g.gain.value = 0.54; g.connect(ac.destination);
+  if (!audio) return;
+  const ac = audio.ac, t = ac.currentTime + 0.03, g = ac.createGain(); g.gain.value = 0.54; g.connect(audio.amb);   // through the World slider
   strike(ac, t, 659.3, [[1, 1, 3.2], [2.01, 0.3, 1.8], [3.02, 0.1, 1.1], [4.2, 0.04, 0.6]], 0.085, g);
   strike(ac, t + 0.012, 987.8, [[1, 1, 2.4], [2.01, 0.2, 1.2]], 0.026, g);
   setTimeout(() => g.disconnect(), 4500);

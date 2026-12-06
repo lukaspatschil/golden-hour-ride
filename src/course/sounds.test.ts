@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SOUNDS, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor } from './sounds';
+import { SOUNDS, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor, musicFade } from './sounds';
 
 const straight = (s: number) => ({ p: { x: s, z: 0 }, r: { x: 0, z: 1 } });
 
@@ -26,5 +26,10 @@ describe('sounds', () => {
     expect(parseFiles({}).size).toBe(0);
     expect(musicFor(true)).toBe('music-christmas');
     expect(musicFor(false)).toBe('music-golden');
+  });
+  it('keeps the music fades apart, and skips a piece too short to loop', () => {
+    expect(musicFade(140)).toBe(6);
+    expect(musicFade(9)).toBe(3);
+    expect(musicFade(0.5)).toBe(0);
   });
 });

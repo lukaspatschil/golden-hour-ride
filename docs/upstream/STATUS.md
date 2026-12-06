@@ -21,6 +21,6 @@ Standing decisions for this run:
 | 11 | Devices survive course change | done | 3c27cba |
 | 13 | Christmas extras | done | d4e55cd |
 | 12 | World sounds and music | done (no recordings, see OPEN_ISSUES) | e98e417 |
-| 10 | Settings panel | done | see git log |
+| 10 | Settings panel | done | f169a19 |
 | 14 | Four Seasons course | todo | |
 | 15 | Atlantic Coast course | todo | |

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GEAR_SAID, UP, DOWN, gearNumber, waitForMore } from './words';
+import { GEAR_SAID, UP, DOWN, gearNumber, waitForMore, MUSIC_OFF, MUSIC_ON } from './words';
 
 const said = (s: string) => gearNumber(s.match(GEAR_SAID), 12);
 
@@ -38,5 +38,14 @@ describe('voice gear words', () => {
     for (const s of ['gears down', 'previous gear', 'down']) expect(DOWN.test(s), s).toBe(true);
     expect(UP.test('upstairs')).toBe(false);
     expect(UP.test('pick it up now')).toBe(false);
+  });
+});
+
+describe('music words', () => {
+  const which = (h: string) => MUSIC_OFF.test(h) ? 'off' : MUSIC_ON.test(h) ? 'on' : null;
+  it('hears off before on, and on only when meant', () => {
+    for (const h of ['music off', 'turn off the music', 'turn the music off', 'stop the music', 'no music', 'less music', 'music down', 'mute music']) expect(which(h)).toBe('off');
+    for (const h of ['music', 'music on', 'play music', 'play some music', 'turn on the music']) expect(which(h)).toBe('on');
+    for (const h of ['i like this music a lot', 'harder']) expect(which(h)).toBeNull();
   });
 });

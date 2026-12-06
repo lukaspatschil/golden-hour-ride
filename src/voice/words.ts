@@ -11,6 +11,10 @@ export const GEAR_SAID = new RegExp('\\bgears? (?:number |to |too |into )?(\\d{1
 export const DOWN = /\b(gears? down|geared down|shift(?:ing)? down|change down|(?:lower|easier|smaller|previous) gear|down a gear|down one)\b|^\s*down[.!]?\s*$/;
 export const UP = /\b(gears? up|geared up|gear app|shift(?:ing)? up|change up|(?:higher|harder|bigger|next) gear|up a gear|up one)\b|^\s*up[.!]?\s*$/;
 
+/** Music: off first ("turn off the music", "stop the music", "no music", "music down"…), then on ("music", "music on", "play music"). */
+export const MUSIC_OFF = /\b(music (off|down|quieter|stop)|(turn|switch|shut) (off )?(the )?music( off)?|(stop|kill|mute|pause|no|less) (the )?music)\b/;
+export const MUSIC_ON = /^\s*(music|(play|start|turn on|switch on|more) (the |some )?music|music (on|up|please|louder))[.!]?\s*$/;
+
 /** The gear a GEAR_SAID match names, or null when it is not 1 to gears. */
 export function gearNumber(m: RegExpMatchArray | null, gears: number): number | null {
   const w = m && (m[1] || m[2] || m[3] || m[4]);

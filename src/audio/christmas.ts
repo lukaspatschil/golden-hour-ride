@@ -22,10 +22,10 @@ export function startChristmas(a: Audio): void {
   // one shared hall: a long, soft echo made from decaying noise, for things heard across the valley
   const ir = ac.createBuffer(2, ac.sampleRate * 3.5, ac.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
-  const hall = ac.createConvolver(); hall.buffer = ir; hall.connect(ac.destination);
+  const hall = ac.createConvolver(); hall.buffer = ir; hall.connect(a.amb);
   const bus = (wet: number, dry = 1): Bus => {                          // a gain that feeds the speakers and some of the hall
     const g = ac.createGain(), p = ac.createStereoPanner(), w = ac.createGain(), o = ac.createGain();
-    g.connect(p); p.connect(o).connect(ac.destination); p.connect(w).connect(hall); o.gain.value = dry; w.gain.value = wet;
+    g.connect(p); p.connect(o).connect(a.amb); p.connect(w).connect(hall); o.gain.value = dry; w.gain.value = wet;
     return { g, p };
   };
   const x: Christmas = xmas = {
@@ -35,7 +35,7 @@ export function startChristmas(a: Audio): void {
   };
   const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;   // the church is far away: no sparkle left
   x.church.p.disconnect(); x.church.p.connect(lp);
-  for (const n of [ac.destination, hall]) { const g = ac.createGain(); g.gain.value = n === hall ? 0.9 : 0.25; lp.connect(g).connect(n); }
+  for (const n of [a.amb, hall]) { const g = ac.createGain(); g.gain.value = n === hall ? 0.9 : 0.25; lp.connect(g).connect(n); }
   x.house.g.gain.value = 0;
 }
 
@@ -109,7 +109,7 @@ export function stepChristmas(dt: number): void {
   let best = 1e9, cx = 0, cz = 0;
   for (const c of chalets) { const d = (c[0] - camera.position.x) ** 2 + (c[1] - camera.position.z) ** 2; if (d < best) { best = d; cx = c[0]; cz = c[1]; } }
   const dist = Math.sqrt(best), near = Math.max(0, 1 - dist / 110) ** 2;
-  x.house.g.gain.setTargetAtTime(snd.world ? near * 0.9 * Math.min(1.5, snd.wv / 0.6) : 0, t, 0.3);
+  x.house.g.gain.setTargetAtTime(near * 0.9, t, 0.3);   // the World slider turns it on the shared bus
   if (near > 0) {
     const e = camera.matrixWorld.elements, dx = cx - camera.position.x, dz = cz - camera.position.z;
     x.house.p.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, (e[0]! * dx + e[2]! * dz) / (dist || 1))), t, 0.2);

@@ -25,6 +25,9 @@ export function initPlaces(courseId: string, xmas: boolean): void {
   $('seasonrow').hidden = $('season').children.length < 2;     // one season only: nothing to choose
 }
 
+/** A key pressed in a form field belongs to the field. */
+const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable);
+
 /** Weather buttons and the number keys, which follow the buttons left to right. Each season has its own weathers: snow
  *  only falls at Christmas, and rain on deep snow looks wrong, so Christmas has none. */
 export function initWeather(setWeather: (name: string, instant?: boolean) => void, xmas: boolean): void {
@@ -32,7 +35,7 @@ export function initWeather(setWeather: (name: string, instant?: boolean) => voi
   buttons().forEach(b => b.addEventListener('click', () => setWeather(b.dataset['w'] ?? '')));
   document.querySelector(`#wx [data-w="${xmas ? 'rain' : 'snow'}"]`)?.remove();
   if (xmas) setWeather('snow', true);
-  addEventListener('keydown', e => { const b = buttons()[+e.key - 1]; if (b) setWeather(b.dataset['w'] ?? ''); });
+  addEventListener('keydown', e => { if (typing(e)) return; const b = buttons()[+e.key - 1]; if (b) setWeather(b.dataset['w'] ?? ''); });
 }
 
 let LEN = 1;
@@ -54,6 +57,7 @@ export const isClean = (): boolean => document.body.classList.contains('clean');
 export function initInput(roadLength: number): void {
   LEN = roadLength;
   addEventListener('keydown', e => {
+    if (typing(e)) return;                                          // arrows on a slider move the slider, not the ride
     if (e.key === 'ArrowUp') setTarget(st.target + 10);
     if (e.key === 'ArrowDown') setTarget(st.target - 10);
     if (e.key === 'ArrowRight') skip(250);
@@ -65,7 +69,7 @@ export function initInput(roadLength: number): void {
   $('pwless').addEventListener('click', () => setTarget(st.target - 10)); $('pwmore').addEventListener('click', () => setTarget(st.target + 10));
   $('clean').addEventListener('click', e => { e.stopPropagation(); setClean(true); });
   addEventListener('click', () => { if (isClean()) setClean(false); });
-  addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey) setClean(!isClean()); });
+  addEventListener('keydown', e => { if (!typing(e) && (e.key === 'h' || e.key === 'H') && !e.metaKey && !e.ctrlKey && !e.altKey) setClean(!isClean()); });
   $('skip').addEventListener('click', () => skip(250));
 }
 
@@ -109,6 +113,6 @@ export function initMenu(): void {
   $('connrow').addEventListener('click', () => setDevices(true));
   $('menubtn').addEventListener('click', () => setMenu(!!$('menu').hidden));
   $('c').addEventListener('click', () => { setMenu(false); setDevices(false); $('help').hidden = true; $('places').hidden = true; if (!$('log').hidden) $('logbtn').click(); });
-  addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu(!!$('menu').hidden); });
+  addEventListener('keydown', e => { if (!typing(e) && (e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey) setMenu(!!$('menu').hidden); });
   $('logbtn').addEventListener('click', () => setTimeout(() => { if (!$('log').hidden) { setMenu(false); setDevices(false); $('help').hidden = true; } }, 0));   // after the log has opened
 }

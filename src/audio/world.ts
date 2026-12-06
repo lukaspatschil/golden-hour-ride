@@ -5,7 +5,8 @@
 import files from './files.json';
 import { st } from '../state';
 import { loadSound, saveSound, type SoundPrefs } from '../storage/prefs';
-import { SOUNDS, SHEEP, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor, type Placed } from '../course/sounds';
+import { report } from '../diag/ring';
+import { musicFade, SOUNDS, SHEEP, placeSounds, biggestFlocks, falloff, panFor, parseFiles, musicFor, type Placed } from '../course/sounds';
 
 type Kind = 'world' | 'music';
 interface Emit extends Placed { g: GainNode; pan: StereoPannerNode }
@@ -70,12 +71,15 @@ export function stepSound(a: AudioContext, rain: number): void {
   mus.bus.gain.setTargetAtTime(snd.music ? snd.mv * 0.8 : 0, t, 0.5);
   mus.lp.frequency.setTargetAtTime(18000 - 14500 * rain, t, 1);                         // softer and duller in the rain
   if (snd.music && mus.buf && t >= mus.last) {             // this time round has begun: queue the next, crossfading over it
-    const first = !mus.next || mus.next < t, when = first ? t + 0.1 : mus.next, dur = mus.buf.duration;
-    const src = a.createBufferSource(), g = a.createGain(); src.buffer = mus.buf; src.connect(g).connect(mus.bus);
-    g.gain.setValueAtTime(0, when); g.gain.setValueCurveAtTime(fadeIn, when, first ? 3 : MUSIC_X);
-    g.gain.setValueCurveAtTime(fadeOut, when + dur - MUSIC_X, MUSIC_X);
-    src.start(when); src.stop(when + dur + 0.1); mus.live.push(src); if (mus.live.length > 3) mus.live.shift();
-    mus.last = when; mus.next = when + dur - MUSIC_X;
+    const first = !mus.next || mus.next < t, when = first ? t + 0.1 : mus.next, dur = mus.buf.duration, x = musicFade(dur, MUSIC_X);
+    try {
+      if (!x) throw new Error('music file too short');
+      const src = a.createBufferSource(), g = a.createGain(); src.buffer = mus.buf; src.connect(g).connect(mus.bus);
+      g.gain.setValueCurveAtTime(fadeIn, when, first ? Math.min(3, x) : x);
+      g.gain.setValueCurveAtTime(fadeOut, when + dur - x, x);
+      src.start(when); src.stop(when + dur + 0.1); mus.live.push(src); if (mus.live.length > 3) mus.live.shift();
+      mus.last = when; mus.next = when + dur - x;
+    } catch (err) { report('music', err); mus.buf = null; }     // once: a file that cannot be scheduled is dropped, not retried each frame
   }
   if (!snd.music && mus.next && t > mus.off) { for (const s of mus.live) try { s.stop(); } catch { /* already stopped */ } mus.live = []; mus.next = 0; mus.last = -1; }
 }

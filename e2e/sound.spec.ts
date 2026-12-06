@@ -12,12 +12,17 @@ test('World slider is kept and turns the wind down; with no files listed nothing
   await expect(page.locator('#wvo')).toHaveText('60');
   await expect(page.locator('#mvrow')).toBeHidden();                  // nothing to play
   await page.locator('#wv').fill('30');
+  const t0 = await page.evaluate(() => (window as any).ride.target);
+  await page.locator('#wv').press('ArrowUp');                          // the slider's key, not the ride's power
+  expect(await page.evaluate(() => (window as any).ride.target)).toBe(t0);
+  await page.locator('#wv').fill('30');
   await page.locator('#wv').fill('0');
   await expect(page.locator('#wvo')).toHaveText('Off');
   expect(await page.evaluate(() => (window as any).ride.snd.world)).toBe(false);
   await page.locator('#c').click();                                     // starts the sound
   await expect.poll(() => page.evaluate(() => ((window as any).ride.audio().audio?.amb.gain.value ?? 1) < 0.05)).toBe(true);
   expect(await page.evaluate(() => (window as any).ride.say('music on'))).toBe('No music yet');
+  expect(await page.evaluate(() => (window as any).ride.say('less music'))).toBe('Music off');
   expect(await page.evaluate(() => (window as any).ride.setSound('world', true))).toBe('World sounds on');
   await page.reload();
   await waitForFirstFrame(page);

@@ -40,6 +40,7 @@ export interface SoundPrefs { world: boolean; music: boolean; wv: number; mv: nu
 export function loadSound(): SoundPrefs {
   const v: SoundPrefs = { world: true, music: false, wv: 0.6, mv: 0.5 }, k = readJson(KEYS.sound) as Record<string, unknown> | null;
   if (k) for (const f of ['world', 'music', 'wv', 'mv'] as const) if (typeof k[f] === typeof v[f]) (v as unknown as Record<string, unknown>)[f] = k[f];
+  v.wv = Math.max(0, Math.min(1, v.wv)) || 0; v.mv = Math.max(0, Math.min(1, v.mv)) || 0;
   return v;
 }
 export const saveSound = (v: SoundPrefs): boolean => write(KEYS.sound, JSON.stringify(v));
