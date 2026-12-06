@@ -14,22 +14,22 @@ type Pair = { taps: Tap[]; state: string | null; stateAt: number; seen: number }
 
 export function newRelay(now: () => number = Date.now) {
   const pairs = new Map<string, Pair>();
-  const pair = (code: string): Pair | null => {
-    let p = pairs.get(code);
-    if (!p) {
-      if (pairs.size >= MAX_CODES) return null;
-      pairs.set(code, p = { taps: [], state: null, stateAt: 0, seen: 0 });
-    }
+  // a used pair moves to the end of the Map, so the first one is the least recently used
+  const pair = (code: string): Pair => {
+    const p = pairs.get(code) ?? { taps: [], state: null, stateAt: 0, seen: 0 };
+    pairs.delete(code);
+    if (pairs.size >= MAX_CODES) pairs.delete(pairs.keys().next().value!);
+    pairs.set(code, p);
     p.seen = now();
     return p;
   };
   const fresh = (p: Pair) => { const t = now(); p.taps = p.taps.filter(x => t - x.at <= KEEP_MS); return p.taps; };
 
   return {
-    /** forget pairs with no fresh tap and no recent state */
+    /** forget pairs with no fresh tap: without a state after a minute idle, with one after an hour */
     sweep() {
       const t = now();
-      for (const [code, p] of pairs) if (!fresh(p).length && t - p.seen > STATE_KEEP_MS) pairs.delete(code);
+      for (const [code, p] of pairs) if (!fresh(p).length && t - p.seen > (p.state ? STATE_KEEP_MS : KEEP_MS)) pairs.delete(code);
     },
     size: () => pairs.size,
     /** one request; returns the JSON answer, or null for an unknown route */
@@ -37,7 +37,7 @@ export function newRelay(now: () => number = Date.now) {
       const b = (body && typeof body === 'object' ? body : {}) as { code?: unknown; action?: unknown; state?: unknown };
       if (method === 'POST' && path === '/api/remote/tap') {
         if (typeof b.code !== 'string' || !CODE.test(b.code) || typeof b.action !== 'string' || !ACTION.test(b.action)) return { ok: false };
-        const p = pair(b.code); if (!p) return { ok: false };
+        const p = pair(b.code);
         const taps = fresh(p), t = now();
         taps.push({ action: b.action, at: t });
         if (taps.length > MAX_TAPS) taps.splice(0, taps.length - MAX_TAPS);
@@ -46,7 +46,7 @@ export function newRelay(now: () => number = Date.now) {
       if (method === 'POST' && path === '/api/remote/state') {
         const data = JSON.stringify(b.state ?? {});
         if (typeof b.code !== 'string' || !CODE.test(b.code) || data.length > 600) return { ok: false };
-        const p = pair(b.code); if (!p) return { ok: false };
+        const p = pair(b.code);
         p.state = data; p.stateAt = now();
         return { ok: true };
       }
@@ -76,7 +76,7 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
 
 export function serve(port: number) {
   const relay = newRelay();
-  setInterval(() => relay.sweep(), KEEP_MS).unref();
+  setInterval(() => relay.sweep(), 10_000).unref();
   const send = (res: ServerResponse, status: number, body: unknown) => {
     res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
   };

@@ -32,6 +32,22 @@ describe('remote relay', () => {
     expect((r.handle('GET', '/api/remote/poll', q('code=abc123'), null) as { taps: unknown[] }).taps).toHaveLength(100);
   });
 
+  it('evicts the least recently used code when full and forgets idle codes after a minute', () => {
+    let t = 1;
+    const r = newRelay(() => t);
+    r.handle('POST', '/api/remote/tap', q(), { code: 'keep00', action: 'hello' });
+    for (let i = 0; i < 10_000; i++) {
+      r.handle('POST', '/api/remote/tap', q(), { code: 'f' + String(i).padStart(6, '0'), action: 'hello' });
+      if (i === 5000) r.handle('POST', '/api/remote/tap', q(), { code: 'keep00', action: 'gear+' });
+    }
+    expect(r.size()).toBe(10_000);
+    expect(r.handle('POST', '/api/remote/tap', q(), { code: 'newone', action: 'hello' })).toMatchObject({ ok: true });
+    expect((r.handle('GET', '/api/remote/poll', q('code=keep00'), null) as { taps: unknown[] }).taps).toHaveLength(2);
+    expect((r.handle('GET', '/api/remote/poll', q('code=f000000'), null) as { taps: unknown[] }).taps).toHaveLength(0);
+    t = 60_002; r.sweep();
+    expect(r.size()).toBe(0);
+  });
+
   it('passes the laptop state to the phone and sweeps idle pairs', () => {
     let t = 5;
     const r = newRelay(() => t);
