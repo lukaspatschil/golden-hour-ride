@@ -25,6 +25,9 @@ test('Strava verbinden, Fahrt hochladen, zweiter Klick lädt nicht doppelt', asy
   await expect(page.locator('#t-tcx-00000000-0000-4000-8000-00000000b001')).toBeVisible();
   await expect(page.locator('#t-strava-00000000-0000-4000-8000-00000000b001')).toHaveCount(0);   // not connected yet
   await page.locator('#t-strava').click();
+  // the callback is handled once the page has built the scene and drawn the title, which under load takes longer than an expect
+  await page.waitForURL(/strava=callback/);
+  await waitForFirstFrame(page);
   await expect(page).toHaveURL(baseURL + '/');                    // back, and the code is gone from the address
   expect(new URL(authorize).searchParams.get('scope')).toBe('activity:write,activity:read');
   expect(server.strava.connected).toBe(true);

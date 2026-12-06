@@ -21,7 +21,8 @@ export function initLoading(params: URLSearchParams): void {
   $('loadbar').querySelector('b')!.style.animationDuration = Math.round(until - performance.now()) + 'ms';
   addEventListener('pointerdown', () => { until = 0; }, { once: true });
   // the key that skips the quote is not also a shortcut (h, m, 1–4)
-  const key = (e: KeyboardEvent) => { if (performance.now() < until) e.stopImmediatePropagation(); until = 0; removeEventListener('keydown', key, true); };
+  const key = (e: KeyboardEvent) => { if (document.getElementById('loading')) e.stopImmediatePropagation();   // still up, held or fading: the key only dismisses it
+    until = 0; removeEventListener('keydown', key, true); };
   addEventListener('keydown', key, true);
 }
 
