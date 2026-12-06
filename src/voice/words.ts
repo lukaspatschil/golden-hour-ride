@@ -5,7 +5,7 @@ const NUM: Record<string, number> = { one: 1, two: 2, to: 2, too: 2, three: 3, f
   first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 };
 
 /** A gear by number: "gear four", "gears to 5", "fourth gear", "gear for" at the end, or just "four" or "4" said alone. */
-export const GEAR_SAID = new RegExp('\\bgears? (?:number |to |too |into )?(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\b|\\bgear (to|too|for)\\s*$'
+export const GEAR_SAID = new RegExp('\\bgears? (?:number |to |too |into )?(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\b|\\bgears? (to|too|for)\\s*$'
   + '|\\b(\\d{1,2}(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth) gear\\b'
   + '|^\\s*(\\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[.!]?\\s*$');
 export const DOWN = /\b(gears? down|geared down|shift(?:ing)? down|change down|(?:lower|easier|smaller|previous) gear|down a gear|down one)\b|^\s*down[.!]?\s*$/;
@@ -19,5 +19,7 @@ export function gearNumber(m: RegExpMatchArray | null, gears: number): number | 
   return n >= 1 && n <= gears ? n : null;
 }
 
-/** "gear to…" still being heard may yet become "gear to five": wait for the end before acting. */
-export const waitForMore = (heard: string, isFinal: boolean): boolean => !isFinal && /\b(gears?|to|too|for|into|number)\s*$/.test(heard);
+/** Something still being heard that may yet grow into another command ("gear to…" into "gear to five", "start" into
+ *  "start over", "harder" into "harder gear"): wait for more, or the end, before acting. */
+export const waitForMore = (heard: string, isFinal: boolean): boolean =>
+  !isFinal && /\b(gears?|to|too|for|into|number|start|harder|easier|lower|higher|next|previous|bigger|smaller)[.!]?\s*$/.test(heard);

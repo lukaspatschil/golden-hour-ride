@@ -22,6 +22,16 @@ describe('voice gear words', () => {
     expect(waitForMore('gear to', false)).toBe(true);
     expect(waitForMore('gear to', true)).toBe(false);
     expect(waitForMore('gear up', false)).toBe(false);
+    expect(said('gears to')).toBe(2);
+  });
+  it('acts on a partial only once it cannot grow into another command', () => {
+    // what the browser hears bit by bit: only the last, longer phrase is acted on
+    for (const [parts, act] of [[['start', 'start over'], 'start over'], [['harder', 'harder gear'], 'harder gear'], [['easier', 'easier gear'], 'easier gear']] as const) {
+      const acted = [...parts.map(p => [p, false] as const), [parts[parts.length - 1]!, true] as const].find(([h, fin]) => !waitForMore(h, fin))![0];
+      expect(acted).toBe(act);
+    }
+    expect(waitForMore('rain', false)).toBe(false);
+    expect(waitForMore('start', true)).toBe(false);
   });
   it('hears up and down, also misheard, but not inside other words', () => {
     for (const s of ['geared up', 'gear app', 'up one', 'up.', 'next gear']) expect(UP.test(s), s).toBe(true);

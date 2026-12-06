@@ -52,20 +52,20 @@ function resetNumbers(): void {
   if (st.ghostReset) st.ghostReset();
 }
 
-let start0 = 0, restarting = false;
-/** Restart: back to the start with the numbers at zero, without loading the page, so the trainer stays connected. The
- *  ride so far is kept as Stop keeps it (ride log, or the server buffer when signed in) and may become the ghost; only
- *  the summary is skipped, so Strava is uploaded later from the ride log on the title screen. */
-export async function restartRide(): Promise<void> {
-  if (restarting) return;
-  restarting = true; setMenu(false);
-  const wasStopped = st.stopped;
-  st.stopped = true;                                         // saved as finished, not held back as a ride still going
-  if (!wasStopped) { if (st.keepGhost) st.keepGhost(); await st.saveRide?.(); }   // a stopped ride was kept by Stop already
+let start0 = 0;
+/** Restart: back to the course start with the numbers at zero, without loading the page, so the trainer stays connected.
+ *  The ride so far is kept as Stop keeps it (ride log, or the server buffer when signed in; both take the ride before the
+ *  first await, so the reset after does not touch it) and may become the ghost. The summary is skipped, so Strava is
+ *  uploaded later from the ride log on the title screen. */
+export function restartRide(): void {
+  setMenu(false);
+  if (!st.stopped) {                                         // a stopped ride was kept by Stop already
+    st.stopped = true;                                       // saved as finished, not held back as a ride still going
+    try { if (st.keepGhost) st.keepGhost(); void st.saveRide?.(); } finally { st.stopped = false; }
+  }
   resetNumbers();
   st.s = start0; st.v = 6;
   resumeRide(); toast('Back to the start');
-  restarting = false;
 }
 
 /** The summary's buttons, and Restart in the menu. rideFile: the ride as TCX, for "Download .tcx". */
@@ -79,6 +79,6 @@ export function initDone(rideFile: NonNullable<typeof st.rideFile>): void {
   // the button asks once, so a stray tap mid-ride costs nothing
   const b = $('restart'); let t: ReturnType<typeof setTimeout> | undefined;
   const calm = () => { clearTimeout(t); b.textContent = 'Restart'; b.classList.remove('sure'); };
-  b.addEventListener('click', () => { if (b.classList.contains('sure')) { calm(); void restartRide(); } else { b.textContent = 'Restart now?'; b.classList.add('sure'); t = setTimeout(calm, 3500); } });
-  st.restart = () => void restartRide();                     // for the phone and the tests
+  b.addEventListener('click', () => { if (b.classList.contains('sure')) { calm(); restartRide(); } else { b.textContent = 'Restart now?'; b.classList.add('sure'); t = setTimeout(calm, 3500); } });
+  st.restart = restartRide;                     // for the phone and the tests
 }

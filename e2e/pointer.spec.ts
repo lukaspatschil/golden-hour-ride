@@ -7,7 +7,9 @@ test('the pointer hides after 3 s still while riding, and comes back on a move',
   await expect(page.locator('body')).toHaveClass(/nocursor/, { timeout: 6_000 });
   await page.mouse.move(200, 200);
   await expect(page.locator('body')).not.toHaveClass(/nocursor/);
-  await page.locator('#menubtn').click();
+  await expect(page.locator('body')).toHaveClass(/nocursor/, { timeout: 6_000 });
+  await page.keyboard.press('m');                                    // opened without the mouse: the pointer comes back
+  await expect(page.locator('body')).not.toHaveClass(/nocursor/);
   await page.waitForTimeout(4_000);
   await expect(page.locator('body')).not.toHaveClass(/nocursor/);
 });

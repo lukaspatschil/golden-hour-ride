@@ -49,7 +49,7 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
     [/\b(golden|sun|sunny|sunshine|sunset|clear|evening)\b/, NOW, () => setWeather('golden')],
     [/\bghost off\b/, () => setGhost(false), () => {}],
     [/\bghost\b/, () => hasGhost() ? setGhost(true) : 'No ghost yet', () => {}],
-    [/\b(restart|start again|start over|new ride|from the start)\b/, 'Back to the start', () => void restartRide()],
+    [/\b(restart|start again|start over|new ride|from the start)\b/, 'Back to the start', () => restartRide()],
     [/\b(stop|pause|finish)\b/, 'Stopped', () => stopRide()],
     [/\b(keep riding|carry on|resume|continue|start)\b/, 'Riding', () => resumeRide()],
     [/\b(skip|forward|ahead)\b/, 'Skip ahead', () => skip(250)],
@@ -73,7 +73,7 @@ export function initVoice(setWeather: (name: string) => void, xmas: boolean): vo
       for (let i = e.resultIndex; i < e.results.length; i++) {
         if (done.has(i)) continue;
         const res = e.results[i]!, heard = res[0]!.transcript.toLowerCase(), hit = WORDS.find(w => w[0].test(heard));
-        if (hit && hit[0] === GEAR_SAID && waitForMore(heard, res.isFinal)) continue;
+        if (hit && waitForMore(heard, res.isFinal)) continue;
         if (hit) { done.add(i); hit[2](heard.match(hit[0])); label('Voice: ' + reply(hit)); }
       }
     };
