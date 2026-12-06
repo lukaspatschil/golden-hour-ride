@@ -9,7 +9,11 @@ function assert(ok: unknown, msg = 'assertion failed'): asserts ok { if (!ok) th
 function eq(a: unknown, b: unknown) { assert(JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} !== ${JSON.stringify(b)}`); }
 
 /** The fake Strava: what it was asked, and how it answers. */
-const fake = { calls: [] as string[], polls: 0, readyAfter: 1, error: '' as string, down: false, refreshed: 0, sport: '' };
+// Like Strava: a refresh hands out a new refresh token and the old one stops working; revoked refuses every access token.
+const fake = { calls: [] as string[], polls: 0, readyAfter: 1, error: '' as string, down: false, refreshed: 0, sport: '',
+  refreshOk: new Set(['ref']), revoked: false, limited: 0, dupOnUpload: false };
+const busy = (s: { id: number; error: string | null; activity_id: number | null; status?: string }) =>
+  ({ id_str: String(s.id), external_id: 'x.tcx.gz', status: s.error ? 'There was an error processing your activity.' : s.activity_id ? 'Your activity is ready.' : 'Your activity is still being processed.', ...s });
 const server = Deno.serve({ port: 0, hostname: '127.0.0.1', onListen() {} }, async req => {
   const p = new URL(req.url).pathname, j = (b: unknown, s = 200) => Response.json(b, { status: s });
   fake.calls.push(req.method + ' ' + p);
@@ -17,19 +21,28 @@ const server = Deno.serve({ port: 0, hostname: '127.0.0.1', onListen() {} }, asy
   if (p === '/oauth/token') {
     const f = await req.formData(), exp = Math.floor(Date.now() / 1000) + 21600;
     if (f.get('client_secret') !== 'secret') return j({ message: 'Bad Request' }, 400);
-    if (f.get('grant_type') === 'refresh_token') { fake.refreshed++; return j({ access_token: 'fresh-access', refresh_token: 'fresh-refresh', expires_at: exp }); }
+    if (f.get('grant_type') === 'refresh_token') {
+      const old = String(f.get('refresh_token'));
+      if (!fake.refreshOk.delete(old)) return j({ message: 'Bad Request', errors: [{ resource: 'RefreshToken', code: 'invalid' }] }, 400);
+      const n = ++fake.refreshed;
+      await new Promise(r => setTimeout(r, 30));                        // long enough for a second refresh to overlap
+      fake.refreshOk.add('ref-' + n);
+      return j({ access_token: 'acc-' + n, refresh_token: 'ref-' + n, expires_at: exp });
+    }
     return f.get('code') === 'good-code' ? j({ access_token: 'acc', refresh_token: 'ref', expires_at: exp, athlete: { id: 4242 } }) : j({ message: 'Bad Request' }, 400);
   }
-  if (!['Bearer acc', 'Bearer fresh-access'].includes(req.headers.get('authorization') ?? '')) return j({ message: 'Authorization Error' }, 401);
+  if (fake.revoked || !(req.headers.get('authorization') ?? '').startsWith('Bearer acc')) return j({ message: 'Authorization Error' }, 401);
+  if (fake.limited > 0) { fake.limited--; return j({ message: 'Rate Limit Exceeded' }, 429); }
   if (p === '/api/v3/uploads' && req.method === 'POST') {
     const f = await req.formData();
     assert(f.get('data_type') === 'tcx.gz' && f.get('external_id') && f.get('file') instanceof File, 'upload form');
-    return j({ id: 777, status: 'Your activity is still being processed.', error: null, activity_id: null }, 201);
+    if (fake.dupOnUpload) return j(busy({ id: 777, error: 'x.tcx.gz duplicate of <a href=\'/activities/9001\' target=\'_blank\'>9001</a>', activity_id: null }), 201);
+    return j(busy({ id: 777, error: null, activity_id: null }), 201);
   }
   if (p === '/api/v3/uploads/777') {
     fake.polls++;
-    if (fake.error) return j({ id: 777, status: 'There was an error processing your activity.', error: fake.error, activity_id: null });
-    return j({ id: 777, error: null, activity_id: fake.polls >= fake.readyAfter ? 9001 : null });
+    if (fake.error) return j(busy({ id: 777, error: fake.error, activity_id: null }));
+    return j(busy({ id: 777, error: null, activity_id: fake.polls >= fake.readyAfter ? 9001 : null }));
   }
   if (p === '/api/v3/activities/9001' && req.method === 'PUT') { fake.sport = ((await req.json()) as { sport_type: string }).sport_type; return j({ id: 9001 }); }
   return j({ message: 'not faked' }, 404);
@@ -39,7 +52,8 @@ const env: Env = { SUPABASE_URL: URL_, SUPABASE_SERVICE_ROLE_KEY: SERVICE, STRAV
 const fast: Timing = { pollMs: 2000, maxMs: 30_000, sleep: () => Promise.resolve() };
 // the fake server lives across tests, and status-only checks leave bodies unread
 const test = (name: string, fn: () => Promise<void>) => Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
-const reset = () => Object.assign(fake, { calls: [], polls: 0, readyAfter: 1, error: '', down: false, refreshed: 0, sport: '' });
+const reset = () => Object.assign(fake, { calls: [], polls: 0, readyAfter: 1, error: '', down: false, refreshed: 0, sport: '',
+  refreshOk: new Set(['ref']), revoked: false, limited: 0, dupOnUpload: false });
 
 async function rider(): Promise<{ id: string; token: string }> {
   const email = `strava-${crypto.randomUUID()}@example.com`, password = 'a-long-test-password';
@@ -77,7 +91,7 @@ test('connect: status, start, a forged or foreign state, the callback; no token 
   const start = await (await connectAs(a.token, { action: 'start' })).json() as { url: string; state: string };
   const q = new URL(start.url).searchParams;
   assert(start.url.startsWith(env.STRAVA_API_BASE + '/oauth/authorize?'), start.url);
-  eq([q.get('scope'), q.get('redirect_uri'), q.get('state')], ['activity:write', env.STRAVA_REDIRECT_URI, start.state]);
+  eq([q.get('scope'), q.get('redirect_uri'), q.get('state')], ['activity:write,activity:read', env.STRAVA_REDIRECT_URI, start.state]);
   // B cannot finish A's connection, nor A with a changed state or an old one
   eq((await connectAs(b.token, { action: 'callback', code: 'good-code', state: start.state, scope: 'read,activity:write' })).status, 403);
   eq((await connectAs(a.token, { action: 'callback', code: 'good-code', state: start.state + '0', scope: 'read,activity:write' })).status, 403);
@@ -122,7 +136,57 @@ test('upload: an expired token is refreshed and stored', async () => {
   const a = await rider(); await setTokens(a.id, new Date(Date.now() - 1000));
   eq((await uploadAs(a.token, form(await ride(a.id)))).status, 200);
   eq(fake.refreshed, 1);
-  eq((await tokensOf(a.id)).access_token, 'fresh-access');
+  eq([(await tokensOf(a.id)).access_token, (await tokensOf(a.id)).refresh_token], ['acc-1', 'ref-1']);
+});
+
+test('upload: a token with 10 minutes left is refreshed first', async () => {
+  reset();
+  const a = await rider(); await setTokens(a.id, new Date(Date.now() + 9 * 60_000));
+  eq((await uploadAs(a.token, form(await ride(a.id)))).status, 200);
+  eq(fake.refreshed, 1);
+});
+
+test('upload: two uploads refresh at once; the old refresh token dies, both go through on the new one', async () => {
+  reset();
+  const a = await rider(); await setTokens(a.id, new Date(Date.now() - 1000));
+  const [r1, r2] = await Promise.all([uploadAs(a.token, form(await ride(a.id))), uploadAs(a.token, form(await ride(a.id)))]);
+  eq([r1.status, r2.status, fake.refreshed], [200, 200, 1]);
+  eq((await tokensOf(a.id)).refresh_token, 'ref-1');
+});
+
+test('upload: revoked at Strava, or a refresh refused, forgets the connection', async () => {
+  reset(); fake.revoked = true;
+  const a = await rider(); await setTokens(a.id, new Date(Date.now() + 3600_000));
+  const r = await uploadAs(a.token, form(await ride(a.id)));
+  eq([r.status, (await r.json()).error], [409, 'Strava access was revoked, connect again']);
+  eq(await tokensOf(a.id), undefined);
+  eq(await (await connectAs(a.token, { action: 'status' })).json(), { connected: false, available: true });
+  reset(); fake.refreshOk.clear();
+  await setTokens(a.id, new Date(Date.now() - 1000));
+  eq((await uploadAs(a.token, form(await ride(a.id)))).status, 409);
+  eq(await tokensOf(a.id), undefined);
+});
+
+test('upload: Strava\'s rate limit is passed on with its message, and the next click works', async () => {
+  reset(); fake.limited = 1;
+  const a = await rider(); await setTokens(a.id, new Date(Date.now() + 3600_000));
+  const id = await ride(a.id), r = await uploadAs(a.token, form(id));
+  eq([r.status, (await r.json()).error], [429, 'Strava rate limit, try again later']);
+  eq((await uploadAs(a.token, form(id))).status, 200);
+});
+
+test('upload: a duplicate on the upload itself is done at once', async () => {
+  reset(); fake.dupOnUpload = true;
+  const a = await rider(); await setTokens(a.id, new Date(Date.now() + 3600_000));
+  eq(await (await uploadAs(a.token, form(await ride(a.id)))).json(), { status: 'done', activity_id: 9001 });
+  eq(fake.polls, 0);
+});
+
+test('upload: a body over 5 MB is refused while reading, whatever content-length says', async () => {
+  const a = await rider(), big = new Uint8Array(6 * 1024 * 1024);
+  const body = new ReadableStream({ start(c) { c.enqueue(big); c.close(); } });
+  const r = await upload(new Request('http://fn/', { method: 'POST', headers: { authorization: 'Bearer ' + a.token, 'content-type': 'multipart/form-data; boundary=x' }, body }), env, fast);
+  eq(r.status, 413);
 });
 
 test('upload: "duplicate" counts as done', async () => {

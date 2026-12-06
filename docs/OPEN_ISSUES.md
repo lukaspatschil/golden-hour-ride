@@ -80,7 +80,8 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M9 rate limits:** the spec names none beyond polling every 2 s for 30 s; a 429 is passed on, nothing retries.
 - **M9 unchecked against real Strava:** the fake's shapes (upload answer, "duplicate of activity N", `PUT sport_type`) follow Strava's docs from memory; the functions never ran in the edge runtime behind Kong. Check on the first real upload.
 - **M9 state replay:** a `state` is not single-use; within 15 min only the same signed-in rider can use it again, with a fresh code.
-- **M9 segment TCX:** a segment saved after "Keep riding" has the lap's distance of the segment but trackpoint `DistanceMeters` counted from the page's start.
+- **M9 segment TCX:** fixed; trackpoint distances count from the segment's first point, and the lap has `<Calories>0</Calories>`.
+- **M9 review fixes:** a Strava 401 or a refused refresh deletes the `strava_tokens` row (409, "Connect Strava" again); refresh at 10 min left, saved only over the refresh token it replaced, a loser waits up to 3 s for the winner's row; scope `activity:write,activity:read`; database errors are logged, not sent; state compared in constant time; 5 MB enforced while reading the body.
 - **M9 title screen:** each ride has ".tcx" and, once connected, "Upload to Strava" or the tick (a link to the activity); the ride log has a ✓ column. M7's deferred per-ride download and tick are done.
 
 ## Problems

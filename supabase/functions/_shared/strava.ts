@@ -23,6 +23,8 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 class Fail extends Error { constructor(public status: number, msg: string) { super(msg); } }
+/** Strava no longer accepts this rider's tokens: the row is deleted, so the app offers "Connect Strava" again. */
+class Revoked extends Fail { constructor() { super(409, 'Strava access was revoked, connect again'); } }
 
 const base = (env: Env) => (env.STRAVA_API_BASE || 'https://www.strava.com').replace(/\/$/, '');
 const admin = (env: Env) => ({ apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'content-type': 'application/json' });
@@ -40,7 +42,7 @@ async function userOf(req: Request, env: Env): Promise<string> {
 /** PostgREST as the service role. */
 async function rest(env: Env, path: string, init: RequestInit = {}): Promise<unknown> {
   const res = await fetch(env.SUPABASE_URL + '/rest/v1/' + path, { ...init, headers: { ...admin(env), ...init.headers as Record<string, string> } });
-  if (!res.ok) throw new Fail(500, `database ${res.status}: ${await res.text()}`);
+  if (!res.ok) { console.error('database', res.status, await res.text()); throw new Fail(500, 'database error'); }
   return res.status === 204 || res.status === 201 ? null : res.json();
 }
 
@@ -51,7 +53,7 @@ async function strava(env: Env, path: string, init: RequestInit = {}): Promise<R
   if (res.status === 429) throw new Fail(429, 'Strava rate limit, try again later');
   if (res.status >= 500) throw new Fail(502, 'Strava not reachable');
   const body = await res.json().catch(() => ({})) as Record<string, unknown>;
-  if (res.status === 401) throw new Fail(409, 'Strava access was revoked, connect again');
+  if (res.status === 401) throw new Revoked();
   if (!res.ok && !(path.startsWith('/api/v3/uploads') && body['error'])) throw new Fail(400, `Strava refused (${res.status})`);
   return body;
 }
@@ -69,31 +71,50 @@ export async function makeState(env: Env, uid: string, now = Date.now()): Promis
 export async function checkState(env: Env, uid: string, state: string, now = Date.now()): Promise<boolean> {
   const [at, nonce, mac] = state.split('.');
   if (!at || !nonce || !mac || !(now - +at >= 0 && now - +at < STATE_TTL_MS)) return false;
-  return mac === await sign(env, `${uid}.${at}.${nonce}`);
+  const want = await sign(env, `${uid}.${at}.${nonce}`);
+  let diff = mac.length ^ want.length;                               // constant time
+  for (let i = 0; i < want.length; i++) diff |= (mac.charCodeAt(i) || 0) ^ want.charCodeAt(i);
+  return diff === 0;
 }
 
 interface Tokens { access_token: string; refresh_token: string; expires_at: number; athlete?: { id: number } }
-/** A new connection (with the athlete) replaces any old one; a refresh (without) updates the row. */
-async function saveTokens(env: Env, uid: string, t: Tokens, athleteId?: number): Promise<void> {
-  const row = { access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(t.expires_at * 1000).toISOString() };
-  if (athleteId === undefined) await rest(env, `strava_tokens?user_id=eq.${uid}`, { method: 'PATCH', body: JSON.stringify(row) });
-  else await rest(env, 'strava_tokens?on_conflict=user_id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates' },
-    body: JSON.stringify({ ...row, user_id: uid, athlete_id: athleteId }) });
+const tokenRow = (t: Tokens) => ({ access_token: t.access_token, refresh_token: t.refresh_token, expires_at: new Date(t.expires_at * 1000).toISOString() });
+/** A new connection replaces any old one. */
+async function saveTokens(env: Env, uid: string, t: Tokens, athleteId: number): Promise<void> {
+  await rest(env, 'strava_tokens?on_conflict=user_id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ ...tokenRow(t), user_id: uid, athlete_id: athleteId }) });
 }
+const dropTokens = (env: Env, uid: string) => rest(env, `strava_tokens?user_id=eq.${uid}`, { method: 'DELETE' });
+type Row = { access_token: string; refresh_token: string; expires_at: string };
+const readTokens = async (env: Env, uid: string) =>
+  (await rest(env, `strava_tokens?user_id=eq.${uid}&select=access_token,refresh_token,expires_at`) as Row[])[0];
 const tokenCall = (env: Env, fields: Record<string, string>) => strava(env, '/oauth/token', { method: 'POST',
   body: new URLSearchParams({ client_id: env.STRAVA_CLIENT_ID ?? '', client_secret: env.STRAVA_CLIENT_SECRET ?? '', ...fields }) });
 
 /** A valid access token for the rider, refreshed when it ends within a minute; null when not connected. */
+/** A valid access token for the rider, refreshed once 10 minutes or less remain; null when not connected.
+ *  Two uploads may refresh at once and Strava then refuses the older refresh token: the save only matches the token it
+ *  refreshed, and the loser takes what the winner stored. */
 async function accessToken(env: Env, uid: string): Promise<string | null> {
-  const rows = await rest(env, `strava_tokens?user_id=eq.${uid}&select=access_token,refresh_token,expires_at`) as { access_token: string; refresh_token: string; expires_at: string }[];
-  const t = rows[0];
+  const t = await readTokens(env, uid);
   if (!t) return null;
-  if (Date.parse(t.expires_at) > Date.now() + 60_000) return t.access_token;
+  if (Date.parse(t.expires_at) > Date.now() + 10 * 60_000) return t.access_token;
   const fresh = await tokenCall(env, { grant_type: 'refresh_token', refresh_token: t.refresh_token })
     .catch(err => { if (err instanceof Fail && err.status === 400) return {}; throw err; }) as unknown as Tokens;
-  if (!fresh.access_token) throw new Fail(409, 'Strava access was revoked, connect again');
-  await saveTokens(env, uid, fresh);
-  return fresh.access_token;
+  if (fresh.access_token) {
+    const saved = await rest(env, `strava_tokens?user_id=eq.${uid}&refresh_token=eq.${encodeURIComponent(t.refresh_token)}`,
+      { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify(tokenRow(fresh)) }) as unknown[];
+    if (saved.length) return fresh.access_token;
+  }
+  // someone else may be refreshing: Strava has already dropped the old token, the new one may not be stored yet
+  for (let i = 0; i < 6; i++) {
+    const now = await readTokens(env, uid);
+    if (!now) throw new Fail(409, 'Strava not connected');
+    if (now.refresh_token !== t.refresh_token) return now.access_token;
+    if (fresh.access_token) break;
+    await new Promise(r => setTimeout(r, 500));
+  }
+  throw new Revoked();
 }
 
 const configured = (env: Env) => !!(env.STRAVA_CLIENT_ID && env.STRAVA_CLIENT_SECRET && env.STRAVA_REDIRECT_URI);
@@ -122,7 +143,7 @@ export function connect(req: Request, env: Env): Promise<Response> {
     if (body.action === 'start') {
       const state = await makeState(env, uid);
       const q = new URLSearchParams({ client_id: env.STRAVA_CLIENT_ID!, redirect_uri: env.STRAVA_REDIRECT_URI!, response_type: 'code',
-        approval_prompt: 'auto', scope: 'activity:write', state });
+        approval_prompt: 'auto', scope: 'activity:write,activity:read', state });
       return json({ url: `${base(env)}/oauth/authorize?${q}`, state });
     }
     if (body.action === 'callback') {
@@ -137,6 +158,19 @@ export function connect(req: Request, env: Env): Promise<Response> {
   });
 }
 
+/** The body, refused with 413 as soon as it passes 5 MB (and some room for the form), whatever content-length said. */
+async function capped(req: Request): Promise<Uint8Array> {
+  const parts: Uint8Array[] = []; let n = 0;
+  for await (const c of req.body ?? new ReadableStream<Uint8Array>()) {
+    n += c.length;
+    if (n > MAX_BYTES + 4096) { await req.body?.cancel().catch(() => {}); throw new Fail(413, 'ride file over 5 MB'); }
+    parts.push(c);
+  }
+  const out = new Uint8Array(n); let at = 0;
+  for (const c of parts) { out.set(c, at); at += c.length; }
+  return out;
+}
+
 interface RideIds { user_id: string; strava_upload_id: number | null; strava_activity_id: number | null }
 type Result = { status: 'done'; activity_id: number } | { status: 'processing' };
 
@@ -146,13 +180,16 @@ export function upload(req: Request, env: Env, timing: Timing = TIMING): Promise
   return guard(req, async () => {
     if (+(req.headers.get('content-length') ?? 0) > MAX_BYTES + 4096) throw new Fail(413, 'ride file over 5 MB');
     const uid = await userOf(req, env);
-    const form = await req.formData().catch(() => { throw new Fail(400, 'expected a form'); });
+    const form = await new Response(await capped(req), { headers: { 'content-type': req.headers.get('content-type') ?? '' } }).formData()
+      .catch(() => { throw new Fail(400, 'expected a form'); });
     const id = String(form.get('ride_id') ?? ''), file = form.get('file');
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new Fail(400, 'bad ride_id');
     if (file instanceof File && file.size > MAX_BYTES) throw new Fail(413, 'ride file over 5 MB');
     const ride = (await rest(env, `rides?id=eq.${id}&select=user_id,strava_upload_id,strava_activity_id`) as RideIds[])[0];
     if (!ride || ride.user_id !== uid) throw new Fail(403, 'not your ride');
     if (ride.strava_activity_id) return json({ status: 'done', activity_id: ride.strava_activity_id });
+    try { return await send(); } catch (err) { if (err instanceof Revoked) await dropTokens(env, uid); throw err; }
+  async function send(): Promise<Response> {
     const token = await accessToken(env, uid);
     if (!token) throw new Fail(409, 'Strava not connected');
     const auth = { authorization: 'Bearer ' + token };
@@ -194,6 +231,7 @@ export function upload(req: Request, env: Env, timing: Timing = TIMING): Promise
       await setRide({ strava_activity_id: act });
       return json({ status: 'done', activity_id: act } satisfies Result);
     }
+  }
   });
 }
 

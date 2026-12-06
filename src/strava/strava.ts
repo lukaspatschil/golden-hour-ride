@@ -11,6 +11,7 @@ import { loadCourse, type CourseFile } from '../course/format';
 import { courseById } from '../course/registry';
 import { line, type Road } from '../scene/road';
 import { el } from '../ui/dom';
+import { toast } from '../ui/toast';
 
 const STATE_KEY = 'golden-hour-ride-strava-state';
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -97,7 +98,11 @@ export function stravaButton(rideId: string, tcx: () => Promise<string> | string
       const r = await uploadRide(rideId, await tcx());
       if (r.status === 'done') { b.replaceWith(done(r.activity_id)); return; }
       b.textContent = 'Strava is busy, check again';
-    } catch (err) { report('strava', err); b.textContent = 'Upload failed, try again'; b.title = (err as Error).message; }
+    } catch (err) {
+      report('strava', err); toast((err as Error).message);             // e.g. "Strava rate limit, try again later"
+      b.textContent = 'Upload failed, try again'; b.title = (err as Error).message;
+      if (/connect again|not connected/.test((err as Error).message)) status = null;
+    }
     b.disabled = false;
   };
   return b;

@@ -26,7 +26,7 @@ test('Strava verbinden, Fahrt hochladen, zweiter Klick lädt nicht doppelt', asy
   await expect(page.locator('#t-strava-00000000-0000-4000-8000-00000000b001')).toHaveCount(0);   // not connected yet
   await page.locator('#t-strava').click();
   await expect(page).toHaveURL(baseURL + '/');                    // back, and the code is gone from the address
-  expect(new URL(authorize).searchParams.get('scope')).toBe('activity:write');
+  expect(new URL(authorize).searchParams.get('scope')).toBe('activity:write,activity:read');
   expect(server.strava.connected).toBe(true);
   await expect(page.locator('#t-strava-box')).toHaveText('Strava connected ✓');
 
@@ -43,6 +43,10 @@ test('Strava verbinden, Fahrt hochladen, zweiter Klick lädt nicht doppelt', asy
   await expect(page.locator('#d-save')).toHaveText('Saved');
   const up = page.locator('#strava');
   await expect(up).toHaveText('Upload to Strava');
+  server.strava.limited = 1;                                     // Strava's rate limit once: told, and the next click works
+  await up.click();
+  await expect(page.locator('#toast')).toHaveText('Strava rate limit, try again later');
+  await expect(up).toHaveText('Upload failed, try again');
   await up.click();
   await expect(page.locator('#d-strava .strava-done')).toHaveAttribute('href', /strava\.com\/activities\/9002$/);
   expect(server.strava.uploads).toHaveLength(2);

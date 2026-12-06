@@ -23,11 +23,11 @@ export interface FakeServer {
   others: { id: string; display_name: string; jersey: number }[];
   sent: Record<string, unknown>[];
   /** the edge functions strava-connect and strava-upload: connected or not, the state handed out, the rides uploaded */
-  strava: { connected: boolean; state: string; uploads: string[] };
+  strava: { connected: boolean; state: string; uploads: string[]; limited: number };
 }
 
 export const newFakeServer = (): FakeServer => ({ rides: [], tracks: new Map(), profile: { id: USER.id, display_name: 'anna', jersey: 1 }, down: false,
-  sockets: new Set(), presence: {}, sent: [], others: [], strava: { connected: false, state: '', uploads: [] } });
+  sockets: new Set(), presence: {}, sent: [], others: [], strava: { connected: false, state: '', uploads: [], limited: 0 } });
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 function session() {
@@ -81,7 +81,7 @@ export async function routeFakeSupabase(page: Page, s: FakeServer): Promise<void
       if (b.action === 'status') return json(route, { connected: s.strava.connected, available: true });
       if (b.action === 'start') {
         s.strava.state = 'state-' + Date.now();
-        return json(route, { url: `${STRAVA_URL}/oauth/authorize?scope=activity:write&state=${s.strava.state}`, state: s.strava.state });
+        return json(route, { url: `${STRAVA_URL}/oauth/authorize?scope=activity:write,activity:read&state=${s.strava.state}`, state: s.strava.state });
       }
       if (b.state !== s.strava.state || b.code !== 'fake-code') return json(route, { error: 'bad state' }, 403);
       s.strava.connected = true; return json(route, { connected: true });
@@ -91,6 +91,7 @@ export async function routeFakeSupabase(page: Page, s: FakeServer): Promise<void
       const ride = s.rides.find(r => r.id === id);
       if (!ride) return json(route, { error: 'not your ride' }, 403);
       if (!s.strava.connected) return json(route, { error: 'Strava not connected' }, 409);
+      if (s.strava.limited > 0) { s.strava.limited--; return json(route, { error: 'Strava rate limit, try again later' }, 429); }
       if (!ride['strava_activity_id']) { s.strava.uploads.push(ride.id); ride['strava_activity_id'] = 9000 + s.strava.uploads.length; }
       return json(route, { status: 'done', activity_id: ride['strava_activity_id'] });
     }

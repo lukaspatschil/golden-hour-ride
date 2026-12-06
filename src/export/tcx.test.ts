@@ -26,6 +26,12 @@ describe('rideToTcx', () => {
       expect(xml).toContain(tag);
     expect(xml.match(/<Trackpoint>/g)).toHaveLength(5);
   });
+  it('counts a segment\'s distances from its first point, like its lap', () => {
+    const seg: TrackPoint[] = [[0, 0, 0, 0, 5000, 5, 150, 0], [1000, 0, 0, 0, 5005, 5, 150, 5]];
+    const xml = rideToTcx({ track: seg, time: 1, dist: 5 }, { name: 'x' });
+    expect(xml.match(/<DistanceMeters>[\d.]+</g)).toEqual(['<DistanceMeters>5.0<', '<DistanceMeters>0.0<', '<DistanceMeters>5.0<']);
+    expect(xml).toContain('<Calories>0</Calories>');
+  });
   it('writes heart rate and cadence only where they were measured', () => {
     const rows: TrackPoint[] = [[0, 0, 0, 0, 0, 5, 150, 0, 141.6, 88.2], [1000, 0, 0, 0, 5, 5, 150, 5, null, null]];
     const xml = rideToTcx({ track: rows, time: 1, dist: 5 }, { name: 'the valley' });
