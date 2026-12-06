@@ -9,6 +9,8 @@ const URLS = ['/', '/?course=valley', '/?course=leckhampton', '/?course=wienerwa
 async function ridesAndDraws(page: Page, url: string, pageErrors: Error[]) {
   await page.goto(url);
   await waitForFirstFrame(page);
+  // the loading cover fades over the canvas for 900 ms and is in the screenshot until it is removed
+  await expect(page.locator('#loading')).toHaveCount(0);
   expect(await lumaStdDev(page, await page.locator('#c').screenshot())).toBeGreaterThan(8);
   // the slider lives in the closed settings menu, so set it the way the input event would
   await page.locator('#pwr').evaluate((el: HTMLInputElement) => { el.value = '200'; el.dispatchEvent(new Event('input')); });
