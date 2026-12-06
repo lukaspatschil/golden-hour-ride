@@ -23,6 +23,16 @@ test('die Ladezeile nennt den Kurs', async ({ page }) => {
   await expect(page.locator('#loadmsg')).toHaveText('Building Leckhampton Hill…');
 });
 
+test('ein Kurswechsel (neu laden) hält das Zitat nicht noch einmal', async ({ page }) => {
+  await page.goto('/?course=valley&quote=2');
+  await expect(page.locator('#loading')).toHaveClass(/hint/);
+  await page.keyboard.press('h');                                      // skips the quote, and is not the clean-screen shortcut
+  await expect(page.locator('#loading')).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveClass(/clean/);
+  await page.goto('/?course=leckhampton&quote=2');
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 4_000 });   // quote 2 alone would hold for 5.6 s
+});
+
 test('?quote=0 hält nicht', async ({ page }) => {
   await page.goto('/?course=valley&quote=0');
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 30_000 });

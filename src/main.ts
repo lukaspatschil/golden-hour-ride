@@ -70,7 +70,7 @@ const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 initLoading(params);
 setLoadMsg(`Building ${ENTRY.name}${XMAS ? ' under snow' : ''}…`);
 // fetched alongside the images; on failure say why instead of leaving a black screen
-const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY).catch((err: Error) => { loadingFailed(err.message); throw err; })]);
+const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY)]).catch((err: Error) => { loadingFailed(err.message); throw err; });
 const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c'));
 const S = sky.build(gl, scene, XMAS);
 const real = realCourse(course);
