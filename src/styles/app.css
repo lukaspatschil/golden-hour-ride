@@ -185,3 +185,13 @@ body.clean #title { display: none; }
 #lapgap span { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
 #lapgap small { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .5; margin-top: 3px; }
 body:has(#title:not([hidden])) :is(#lapbar, #lapgap, #lapsay) { display: none; }
+/* Streaming view: the numbers in one strip, the bottom corners clear (the right one for the rider's camera), the buttons
+   fading with the idle pointer while riding. */
+#streambar { position: fixed; left: 0; top: 64px; padding: 10px 18px 11px 27px; background: var(--panel-bg-72); border-left: 3px solid var(--c-accent); border-radius: 0 12px 12px 0;
+  text-shadow: 0 1px 8px var(--shadow-55); font-variant-numeric: tabular-nums; pointer-events: none; }
+#streambar[hidden], body.clean #streambar, body:has(#loading) #streambar, body:has(#title:not([hidden])) #streambar { display: none; }
+#streambar b { display: block; font-size: 20px; font-weight: 400; } #streambar span { display: block; font-size: 13px; opacity: .88; margin-top: 3px; letter-spacing: .02em; }
+body.stream :is(#hud, #lapgap, #minimap) { display: none; }
+body.stream #place, body.stream #ctl { transition: opacity .6s; } body.stream.nocursor #place, body.stream.nocursor #ctl { opacity: 0; }
+#menu #snrow[hidden] { display: none; }
+#sname { font: inherit; color: var(--c-white); background: var(--panel-bg-45); border: 1px solid var(--white-35); border-radius: 6px; padding: 4px 8px; }

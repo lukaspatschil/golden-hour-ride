@@ -17,7 +17,7 @@ Standing decisions for this run:
 | 06 | Look around | done | b25e667 |
 | 01 | Lap times and target | done | 849afc8 |
 | 08 | Ride numbers bottom left | done (A and B) | d0f8527 |
-| 09 | Streaming view | todo | |
+| 09 | Streaming view | done | (this commit) |
 | 11 | Devices survive course change | todo | |
 | 13 | Christmas extras | todo | |
 | 12 | World sounds and music | todo | |

@@ -387,7 +387,7 @@ Der Autor betreibt Supabase selbst, damit Herzfrequenz, Spuren und Positionen au
 ### Titelbildschirm
 
 *   Ein Overlay über einer stehenden Szene des zuletzt gefahrenen Kurses.
-*   Er erscheint nur bei `/` ohne einen der Parameter `course`, `theme`, `scenery`, `hills`, `join` oder `controller`. So bleiben alle bestehenden Links unverändert.
+*   Er erscheint nur bei `/` ohne einen der Parameter `course`, `theme`, `scenery`, `hills`, `join`, `controller` oder `stream`. So bleiben alle bestehenden Links unverändert.
 *   Ohne Sitzung zeigt er nur das Login. Mit Parametern in der URL erscheint ohne Sitzung ebenfalls zuerst das Login, danach startet die Fahrt direkt.
 *   Ist der Server beim Start nicht erreichbar, steht dort „Server not reachable“ mit „Retry“. Gefahren werden kann dann nicht.
 *   **Inhalt:**
@@ -1081,7 +1081,7 @@ Für jedes Modul gilt: Code aus `src/main.ts` herausschneiden, Typen ergänzen, 
 *   **Änderung:**
     *   `login.ts`: Panel laut `DESIGN.md` mit E-Mail und Passwort. Bei falschen Daten „Wrong email or password“.
     *   `status-dot.ts`: `ok` bei Verbindung und leerem Puffer, `warn` bei Verbindungsabbruch oder wenn Fahrten im Puffer warten.
-    *   `title-logic.ts`: `shouldShowTitle(url)` (keiner der Parameter `course`, `theme`, `scenery`, `hills`, `join`, `controller`) und `formatRides(rows)`.
+    *   `title-logic.ts`: `shouldShowTitle(url)` (keiner der Parameter `course`, `theme`, `scenery`, `hills`, `join`, `controller`, `stream`) und `formatRides(rows)`.
     *   `title.ts`: Overlay laut Abschnitt Titelbildschirm, mit Platzhalter für die Online-Liste. Die erste Willkommensabfrage zieht hierher um.
 
 ##### 77. `src/ui/done.ts` (Ändern)

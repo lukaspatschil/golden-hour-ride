@@ -46,6 +46,9 @@
   <div class="lab">Lap target</div>
   <span id="laptarget" title="A lap time to ride against. Four times a lap, a line of text says how you are doing, then goes. Your best lap on each course is kept in this browser."><button data-l="off" class="on">Off</button><button data-l="easy">Easy</button><button data-l="steady">Steady</button><button data-l="strong">Strong</button><button data-l="best" hidden>My best</button></span>
   <div id="lapnote"></div>
+  <div class="lab">Streaming view</div>
+  <span id="stream" title="For putting your ride on YouTube or Twitch with streaming software such as OBS. Gathers the numbers into one strip, leaves the bottom right clear for your camera, and hides the buttons while you ride."><button data-on="false" class="on">Off</button><button data-on="true">On</button></span>
+  <div class="step" id="snrow" hidden><span>Name</span><input id="sname" type="text" maxlength="24" placeholder="Shown to viewers" aria-label="Your name, shown to viewers"></div>
   <div class="acts">
     <button id="skip" title="Jump 250 m up the road (→ key; ← goes back)">Skip 250 m ›</button>
     <button id="logbtn" title="Distance you have ridden, kept in this browser">Ride log</button>
@@ -93,6 +96,8 @@
   <p>Ride a course for five minutes or more and stop, and your fastest ride there is kept. Turn on <b>Ghost</b> in Settings to race it: a see-through rider sets off beside you and rides it again.</p>
   <h3>Lap target</h3>
   <p>Choose <b>Easy</b>, <b>Steady</b> or <b>Strong</b> under Lap target in Settings, or <b>My best</b> once you have finished a lap. A lap runs from the start once round the course. At each quarter of the lap a line of text says how you are doing against that lap time, then fades. A lap you skip part of does not count.</p>
+  <h3>Streaming</h3>
+  <p>End the address with <b>?stream</b> (or <b>?stream=Your name</b>), or turn on <b>Streaming view</b> in Settings: the numbers gather into one strip at the top left for OBS. It stays on in this browser until you turn it off there.</p>
   <h3>Finishing</h3>
   <p><b>Stop ride</b> shows what you did. From there you can download the ride and upload it to Strava.</p>
   <button id="helpclose">Close</button> <button id="diagcopy" title="Copies a short report of recent errors and connections, to send with a problem">Copy diagnostics</button>
@@ -112,6 +117,7 @@
 </div>
 <div id="title" hidden role="dialog" aria-label="Golden Hour Ride"></div>
 <div id="credit"></div>
+<div id="streambar" hidden><b id="sb-a"></b><span id="sb-b"></span></div>
 <div id="loading"><div><q id="quote"></q><cite id="quoteby"></cite><small id="loadmsg">Building the ride…</small><i id="loadbar"><b></b></i></div></div>
 
 <script type="module" src="/src/main.ts"></script>

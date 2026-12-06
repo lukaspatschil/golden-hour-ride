@@ -6,6 +6,7 @@ import { bike, cadence } from '../devices/trainer';
 import { strap, heartRate } from '../devices/heart-rate';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
+import { updateStream } from './stream';
 import { nearestGaps, type Opponent } from '../core/opponents';
 
 let wait = 0, creditAt = 0, creditW = 0, avail = 150, key = '', at = 0;
@@ -38,6 +39,7 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   const mute = bike.dev && !bike.heard && performance.now() - bike.since > 5000;
   const pl = !bike.dev ? 'no trainer' : mute ? 'no reading' : '';
   if ($('h-pwn').textContent !== pl) { $('h-pwn').textContent = pl; $('h-pwn').hidden = !pl; $('h-power').classList.toggle('idle', !!pl); }
+  updateStream();
   fitHud(leftHood, gazeTurned);
 }
 

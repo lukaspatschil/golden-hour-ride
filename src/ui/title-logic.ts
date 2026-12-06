@@ -2,7 +2,7 @@
 import { courseById } from '../course/registry';
 
 /** Any of these in the URL rides straight away, so every link from before the title screen still works. */
-const RIDE_PARAMS = ['course', 'theme', 'scenery', 'hills', 'join', 'controller'];
+const RIDE_PARAMS = ['course', 'theme', 'scenery', 'hills', 'join', 'controller', 'stream'];
 export const shouldShowTitle = (search: string): boolean => {
   const p = new URLSearchParams(search);
   return !RIDE_PARAMS.some(k => p.has(k));

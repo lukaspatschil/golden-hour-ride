@@ -46,6 +46,8 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 **Minimap:** 140 × 140px bottom left, 30px in and 14px above the HUD (its height is set from `ui/hud.ts`, 96px for one full row), chip style (`--panel-bg-45`, `--blur-6`, border `--white-30`, radius 14px). Road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, each rider dot ringed in `--panel-bg-80` and drawn over yours. Hidden in `body.clean` and below 700 × 500.
 
+**Streaming strip:** `#streambar` at the top left, 64px down, `--panel-bg-72` with a 3px `--c-accent` left border and radius 0 12px 12px 0; name, place and lap in 20px 400, numbers and gap in 13px at opacity .88. With `body.stream` the HUD, `#lapgap` and the minimap hide, and `#place` and `#ctl` fade with the idle pointer.
+
 ## Type
 
 Font: `500 14px/1.2 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif`; buttons use `font: inherit`. The shifter overlay from `remote-laptop.js` still uses `11px/1.4 -apple-system, Segoe UI, sans-serif`; new UI uses the main font. Numbers use `font-variant-numeric: tabular-nums`. Weights in use: 300, 400 (the watts or time under a lap target chip, 10px), 500 and 600. Laps: the line at each quarter (`#lapsay b`) is `clamp(20px, 2.6vw, 30px)` 300, gold (`--c-accent`) when ahead, under an 11px uppercase heading at `.16em`; the gap bottom right (`#lapgap`) is a HUD number with a HUD label, and its lap time 10px uppercase at `.12em`, opacity `.5`; `#d-laps` is a summary line.

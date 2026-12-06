@@ -8,6 +8,7 @@ export const KEYS = {
   auth: 'golden-hour-ride-auth',          // the Supabase session (from M7)
   quote: 'golden-hour-ride-quote',        // the loading screen's last quote, 1–10, so the next visit shows another
   lapTarget: 'golden-hour-ride-laptarget', // off, easy, steady, strong or best
+  stream: 'golden-hour-ride-stream',      // the streaming view: { on, name }
 } as const;
 
 /** The fastest ride per course, until M7. */

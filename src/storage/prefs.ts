@@ -28,6 +28,13 @@ export const saveTrainer = (v: Remembered): boolean => write(KEYS.trainer, JSON.
 export const loadHr = (): Remembered | null => (readJson(KEYS.hr) as Remembered | null) || null;
 export const saveHr = (v: Remembered): boolean => write(KEYS.hr, JSON.stringify(v));
 
+/** The streaming view, kept in this browser. */
+export function loadStream(): { on: boolean; name: string } {
+  const v = readJson(KEYS.stream) as { on?: unknown; name?: unknown } | null;
+  return { on: v?.on === true, name: typeof v?.name === 'string' ? v.name.slice(0, 24) : '' };
+}
+export const saveStream = (v: { on: boolean; name: string }): boolean => write(KEYS.stream, JSON.stringify(v));
+
 /** True once per browser, the first time someone opens the ride. */
 export function firstVisit(): boolean {
   return !read(KEYS.welcomed) && write(KEYS.welcomed, '1');

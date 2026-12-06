@@ -7,7 +7,7 @@ import type { Pacer } from './core/pacer';
  * `window.ride` is an interface others rely on, so its names do not change:
  * - The phone shifter (public/remote-laptop.js) uses `toast`, `say`, `stopped`, `bike.point`, `pacer.on`, `pacer.wait`,
  *   `pacer.watts`, `setPacer`, `setDevices`, `restart`, `glance` and `lookTo`.
- * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap` and `setLapTarget`, and set
+ * - The end-to-end tests also use `goNear`, `mapAt`, `weather`, `trace`, `keepGhost`, `setGhost`, `useTrainer`, `pad`, `lap`, `setLapTarget`, `stream` and `setStream`, and set
  *   `time`, `dist`, `track` and `stopped` directly between frames. Code reads these fields afresh each time and never
  *   replaces `trace`, `bike` or `pacer`.
  * The hooks are filled in by the modules that own them while the page starts.
@@ -64,6 +64,8 @@ export interface RideState {
   /** a hood's outer edge on screen, CSS px (-1 left, 1 right) */ hoodX?: (side: -1 | 1) => number;
   /** the lap being ridden (ui/laps.ts), for the tests */ lap?: unknown;
   setLapTarget?: (k: import('./core/laps').LapTarget) => string;
+  /** the streaming view (ui/stream.ts), for the tests */ stream?: { on: boolean; name: string };
+  setStream?: (on: boolean, name?: string) => void;
   /** a fresh lap from here (Restart) */ lapStart?: () => void;
   /** the lap count back to 1 (New ride) */ lapReset?: () => void;
   /** the summary's lap line, or "" */ lapResult?: () => string;
