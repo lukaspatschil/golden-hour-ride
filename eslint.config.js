@@ -1,7 +1,7 @@
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['build/', 'dist/', 'coverage/', 'public/', 'node_modules/', 'test-results/', 'playwright-report/', 'remote/'] },
+  { ignores: ['build/', 'build-e2e/', 'build-e2e-offline/', 'dist/', 'coverage/', 'public/', 'node_modules/', 'test-results/', 'playwright-report/', 'remote/'] },
   ...tseslint.configs.recommended,
   {
     rules: {

@@ -5,7 +5,7 @@ import { $, el } from './dom';
 import { st } from '../state';
 import { COURSES } from '../course/registry';
 import { client } from '../net/client';
-import { online, signedIn, signOut, onSignedOut, loadProfile, saveProfile } from '../net/auth';
+import { online, signedIn, storedUserId, signOut, onSignedOut, loadProfile, saveProfile } from '../net/auth';
 import { recent } from '../net/rides';
 import { allPending } from '../storage/pending';
 import { migrateLegacy } from '../storage/prefs';
@@ -13,7 +13,7 @@ import { formatRides, lastCourse } from './title-logic';
 import { loginPanel } from './login';
 import { setStatus, hideStatus } from './status-dot';
 import { reloadGhost } from './ghost';
-import { sync } from './ride-log';
+import { sync, currentLogRide } from './ride-log';
 import { toast } from './toast';
 
 let box: HTMLElement;
@@ -24,7 +24,8 @@ const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 
 /** Signed in (now or earlier): old local rides into the buffer, the ghost from the server, then upload what waits. */
 async function afterSignIn(): Promise<void> {
-  await migrateLegacy();
+  const uid = storedUserId();
+  if (uid) await migrateLegacy(uid, currentLogRide());
   await reloadGhost();
   await sync();
 }

@@ -8,9 +8,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'anna.with.a.very.long.name.indeed@example.com'),
   ('00000000-0000-0000-0000-00000000000b', 'ben@example.com');
 
--- the trigger made both profiles: name before the @, cut to 24, jerseys 1 and 2
+-- the trigger made both profiles: the lowest free jerseys, named after them, never after the e-mail
 select results_eq($$ select display_name, jersey from profiles order by jersey $$,
-  $$ values ('anna.with.a.very.long.na'::text, 1::smallint), ('ben'::text, 2::smallint) $$, 'trigger makes profiles');
+  $$ values ('Rider 1'::text, 1::smallint), ('Rider 2'::text, 2::smallint) $$, 'trigger makes profiles');
 
 insert into rides (id, user_id, course_id, course_version, started_at, duration_s, distance_m, work_kj, climb_m, track_path) values
   ('10000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000b', 'valley', 1, now(), 600, 5000, 120, 40,
@@ -53,7 +53,7 @@ select throws_ok($$ insert into rides (id, course_id, course_version, started_at
 select lives_ok($$ update profiles set display_name = 'Anna' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A renames self');
 select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000000a'), 'Anna', 'the new name is kept');
 update profiles set display_name = 'Hacked' where id = '00000000-0000-0000-0000-00000000000b';
-select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000000b'), 'ben', 'A cannot rename B');
+select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000000b'), 'Rider 2', 'A cannot rename B');
 select throws_ok($$ insert into profiles values (gen_random_uuid(), 'x', 1) $$, '42501', null, 'A cannot add profiles');
 
 select lives_ok($$ insert into storage.objects (bucket_id, name) values ('tracks', '00000000-0000-0000-0000-00000000000a/r.json.gz') $$,

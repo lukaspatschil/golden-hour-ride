@@ -1,7 +1,7 @@
 // Rides on the server: upload from the pending buffer, the recent list, and the ghost (your best ride on a course).
 import type { SupabaseClient } from './client';
 import { report } from '../diag/ring';
-import { allPending, removePending, type RideRow, type Track, type Pending } from '../storage/pending';
+import { allPending, removePending, putPending, type RideRow, type Track, type Pending } from '../storage/pending';
 import { pickBest, ghostFrom, GHOST_MIN, GHOST_MAX, type GhostRide } from '../core/ghost-rules';
 
 /** A row of `rides` as the server sends it. */
@@ -17,30 +17,65 @@ const gunzip = async (b: Blob): Promise<Track> => JSON.parse(await new Response(
 async function send(db: SupabaseClient, uid: string, p: Pending): Promise<void> {
   const path = `${uid}/${p.id}.json.gz`;
   const up = await db.storage.from('tracks').upload(path, await gzip(p.track), { upsert: true, contentType: 'application/gzip' });
-  if (up.error) throw up.error;
+  if (up.error) throw Object.assign(up.error, { status: (up.error as { status?: number }).status });
   const ins = await db.from('rides').upsert({ ...p.row, track_path: path }, { onConflict: 'id', ignoreDuplicates: true });
-  if (ins.error) throw ins.error;
+  if (ins.error) throw Object.assign(ins.error, { status: ins.status });
+  // a duplicate id is ignored silently even when the row is someone else's: only delete our copy once the row reads as ours
+  const mine = await db.from('rides').select('id').eq('id', p.id);
+  if (mine.error) throw mine.error;
+  if (!mine.data?.length) throw Object.assign(new Error('ride id taken'), { status: 409 });
+}
+
+/** A refusal that will not change on a retry (not: signed out, rate limit, timeout, server error). */
+const final = (err: unknown) => { const s = (err as { status?: number }).status ?? 0; return s >= 400 && s < 500 && ![401, 408, 429].includes(s); };
+
+// Web Locks keep two tabs apart: one flush at a time, and a tab holds a lock per ride it is still riding.
+const RIDE_LOCK = 'golden-hour-ride-ride-';
+const locks = (): LockManager | undefined => typeof navigator !== 'undefined' ? navigator.locks : undefined;
+const released = new Map<string, () => void>();
+/** This tab is riding id: other tabs leave it alone. */
+export function holdRide(id: string): void {
+  const l = locks();
+  if (!l || released.has(id)) return;
+  l.request(RIDE_LOCK + id, () => new Promise<void>(done => released.set(id, done))).catch(err => report('upload', err));
+}
+export function releaseRide(id: string): void { released.get(id)?.(); released.delete(id); }
+async function ridden(): Promise<Set<string>> {
+  const l = locks();
+  if (!l) return new Set();
+  const q = await l.query();
+  return new Set((q.held ?? []).map(h => h.name ?? '').filter(n => n.startsWith(RIDE_LOCK)).map(n => n.slice(RIDE_LOCK.length)));
 }
 
 let running: Promise<FlushResult> | null = null;
 /** Send every waiting ride except skip (the one still being ridden), deleting each from the buffer once it is on the
  *  server. Stops at the first failure. With nothing to send it only checks that the server answers. One run at a time. */
 export function flush(db: SupabaseClient, skip?: string): Promise<FlushResult> {
-  running ??= (async () => {
-    const all = (await allPending()).filter(p => p.id !== skip);
+  const run = async (): Promise<FlushResult> => {
+    let uid: string | undefined;
+    try { uid = (await db.auth.getSession()).data.session?.user.id; } catch (err) { report('upload', err); }
+    const busy = await ridden();
+    // only this rider's rides, and those ridden signed out (claimed now); never one still being ridden here or in a tab
+    const all = (await allPending()).filter(p => !p.held && p.id !== skip && !busy.has(p.id) && (!p.uid || p.uid === uid));
     let left = all.length;
+    if (!uid) return { ok: false, left };
     try {
-      const uid = (await db.auth.getSession()).data.session?.user.id;
-      if (!uid) return { ok: false, left };
       for (const p of all) {
-        await send(db, uid, p);
+        try { await send(db, uid, p); }
+        catch (err) {
+          if (!final(err)) throw err;
+          report('upload', err);                     // refused for good: keep it aside and go on with the rest
+          await putPending({ ...p, held: true }); left--; continue;
+        }
         if (await removePending(p.id)) left--;
         report('upload', 'sent ' + p.row.course_id);
       }
       if (!all.length) { const { error } = await db.from('rides').select('id').limit(1); if (error) throw error; }
       return { ok: true, left };
     } catch (err) { report('upload', err); return { ok: false, left }; }
-  })().finally(() => { running = null; });
+  };
+  const l = locks();
+  running ??= (l ? l.request('golden-hour-ride-flush', run) : run()).finally(() => { running = null; });
   return running;
 }
 

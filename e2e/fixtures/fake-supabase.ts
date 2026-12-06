@@ -60,7 +60,8 @@ export async function routeFakeSupabase(page: Page, s: FakeServer): Promise<void
         return reply(route, 201);
       }
       const course = url.searchParams.get('course_id')?.replace(/^eq\./, ''), limit = +(url.searchParams.get('limit') ?? 1000);
-      const rows = s.rides.filter(r => !course || r.course_id === course).sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, limit);
+      const id = url.searchParams.get('id')?.replace(/^eq\./, '');
+      const rows = s.rides.filter(r => (!course || r.course_id === course) && (!id || r.id === id)).sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, limit);
       return json(route, rows);
     }
     const obj = path.match(/^\/storage\/v1\/object\/(?:authenticated\/)?tracks\/(.+)$/);

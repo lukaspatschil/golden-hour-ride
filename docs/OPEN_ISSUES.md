@@ -52,6 +52,7 @@ Problems and decisions taken without asking during the autonomous run through th
 - **M7 columns:** `rides` inserts are limited to the client's columns (no Strava ids), `track_path` must be `<uid>/<id>.json.gz`, and `profiles` updates only `display_name` and `jersey`. Storage has select, insert and update policies on the rider's folder (upsert needs all three).
 - **M7 title screen:** the scene behind it is the default course (no "last course" key), per-ride "Download .tcx" and the Strava tick wait for M9, and the first-visit Devices panel still opens on its own (the top bar stays above the title). The place menu now always links `?course=<id>`, as bare `/` is the title.
 - **M7 gate build:** `playwright.config.ts` sets `VITE_SUPABASE_URL=http://fake-supabase.invalid` for `gate` (process env beats `.env.local`); `net` (`NET=1`) builds with `--mode e2e`. Realtime (`routeWebSocket`) in the fake comes with M8, the first user of the channel. `supabase-js` retries are off (`db.retry: false`); the buffer retries.
+- **M7 review fixes:** buffered rides carry their rider's `uid` (signed-out rides are claimed by the next sign-in, other riders' rides wait); a ride the server refuses for good (4xx other than 401/408/429, or an id that does not read back as yours) is kept aside as `held` and the rest go on; flushes take a Web Lock and each tab locks the rides it is riding (without `navigator.locks`, tabs are not kept apart); the ride going on at sign-in is not moved from the old log; new profiles are named "Rider <jersey>"; test builds go to `build-e2e/` and `build-e2e-offline/` (the latter, with no Supabase settings, serves `e2e/offline.spec.ts` on port 8793). Held rides are not shown or retried anywhere yet.
 - **M7 `verify:net`:** no `deno test` step yet; the edge functions come with Strava (M9).
 
 ## Problems
@@ -63,6 +64,4 @@ Problems and decisions taken without asking during the autonomous run through th
 - **BEV attribution wording unconfirmed:** the catalogue only states CC BY 4.0; the exact text BEV wants was not found online. Check before publishing.
 - **Wienerwald horizon:** the pale band on the skyline is the sky and haze showing past the grid edge 600 m beyond the road, where real hills should be. Needs a coarse outer ring of terrain (e.g. 100 m cells a few km out), not a one-line fix.
 - **Supabase domain (open question 4):** still open; the app reads `VITE_SUPABASE_URL`, Supabase reads `SITE_URL`.
-- **M7 buffer has no owner:** waiting rides are not tied to an account, so whoever signs in next in that browser uploads them. Fine for one rider per browser.
-- **M7 two tabs:** a second tab's flush can upload the first tab's ride in progress as a partial row; later sends of that id are ignored. Needs a per-tab lock (Web Locks) if it matters.
 - **M7 summary line:** "Will upload when online" stays on the summary after a later timer upload succeeds; only the status dot turns green.

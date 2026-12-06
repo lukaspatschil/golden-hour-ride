@@ -4,6 +4,8 @@ index.v*.html
 __pycache__/
 node_modules/
 build/
+build-e2e/
+build-e2e-offline/
 coverage/
 test-results/
 playwright-report/

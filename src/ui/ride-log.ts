@@ -4,8 +4,8 @@ import { st } from '../state';
 import { loadLog, saveLogRide, clearLog, LOG_MIN, type LogRide } from '../storage/log';
 import { putPending, allPending, type Pending } from '../storage/pending';
 import { client } from '../net/client';
-import { buffering } from '../net/auth';
-import { flush, recent } from '../net/rides';
+import { buffering, storedUserId } from '../net/auth';
+import { flush, recent, holdRide, releaseRide } from '../net/rides';
 import { setStatus } from './status-dot';
 import { report } from '../diag/ring';
 
@@ -14,7 +14,9 @@ import { report } from '../diag/ring';
 
 // Signed in: this ride's id, and where it began in the ride's numbers. Once a stopped ride is on the server it cannot
 // change, so riding on after that starts a new ride from the stop.
-let id = crypto.randomUUID(), course: CourseEntry;
+let id = crypto.randomUUID(), course: CourseEntry, logRide: LogRide | null = null;
+/** Start time of this ride's entry in the local log (signed out), which the buffer takes over at sign-in. */
+export const currentLogRide = (): string | undefined => logRide?.t;
 let base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
 const mark = () => ({ time: st.time, dist: st.dist, work: st.work, climb: st.climb, n: st.track.length });
 
@@ -22,7 +24,7 @@ function entry(): Pending | null {
   const rows = st.track.slice(base.n), dist = st.dist - base.dist;
   if (dist < LOG_MIN || !rows.length) return null;
   const dur = Math.round(st.time - base.time), work = st.work - base.work;
-  return { id, track: { v: 1, rows }, row: {
+  return { id, uid: storedUserId(), track: { v: 1, rows }, row: {
     id, course_id: course.id, course_version: course.version, started_at: new Date(rows[0]![0]).toISOString(),
     duration_s: dur, distance_m: Math.round(dist), work_kj: Math.round(work) / 1000, climb_m: Math.round(st.climb - base.climb),
     avg_w: dur ? Math.round(work / dur) : null, has_hr: rows.some(r => r[8] != null), has_cadence: rows.some(r => r[9] != null),
@@ -34,12 +36,13 @@ function entry(): Pending | null {
 export async function sync(): Promise<'sent' | 'waiting' | ''> {
   if (!client || !buffering()) return '';
   const e = entry(), stopped = st.stopped, at = mark(), mine = id;
+  if (stopped) releaseRide(mine); else holdRide(mine);   // a stopped ride may go; one being ridden stays with this tab
   if (e && !await putPending(e)) return 'waiting';
   const r = await flush(client, stopped ? undefined : mine);
   setStatus(r.ok, r.left);
   if (!e || !stopped) return '';
   if ((await allPending()).some(p => p.id === mine)) return 'waiting';
-  if (id === mine) { id = crypto.randomUUID(); base = at; }
+  if (id === mine) { id = crypto.randomUUID(); base = at; holdRide(id); }
   return 'sent';
 }
 
@@ -47,6 +50,7 @@ export async function sync(): Promise<'sent' | 'waiting' | ''> {
 export function initRideLog(entryOf: CourseEntry): void {
   course = entryOf;
   const ride: LogRide = { t: new Date().toISOString(), c: course.id, m: 0, s: 0 };
+  logRide = ride; holdRide(id);
   let last = performance.now(), ok = true;
   const save = () => {                                           // signed out: the browser's ride log
     const now = performance.now();
@@ -62,7 +66,7 @@ export function initRideLog(entryOf: CourseEntry): void {
   };
   st.newRide = () => {                                           // the ride so far stays kept; a new one begins
     save(); ride.t = new Date().toISOString(); ride.s = 0; ride.m = 0; last = performance.now();
-    id = crypto.randomUUID(); base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
+    releaseRide(id); id = crypto.randomUUID(); holdRide(id); base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
   };
   const km = (m: number) => (m / 1000).toFixed(m < 99950 ? 1 : 0), box = $('log'), btn = $('logbtn');
   const day = (t: string) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });

@@ -61,17 +61,16 @@ grant insert (id, course_id, course_version, started_at, duration_s, distance_m,
 -- strava_tokens: no policy and no grants; only the service role (edge functions, M9) reaches it
 revoke all on public.strava_tokens from anon, authenticated;
 
--- A new account gets a profile: the name is the e-mail before the @ (24 characters at most), the jersey the lowest free
--- one, else 1. It must never fail, or creating the account in the Studio fails with it.
+-- A new account gets a profile: the lowest free jersey (else 1), and the name "Rider <jersey>" (not the e-mail, which
+-- other riders would see). It must never fail, or creating the account in the Studio fails with it.
 create function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
-  name text := left(coalesce(nullif(split_part(new.email, '@', 1), ''), 'rider'), 24);
   free smallint;
 begin
   select n into free from generate_series(1, 6) as n
     where n not in (select jersey from public.profiles) order by n limit 1;
-  insert into public.profiles (id, display_name, jersey) values (new.id, name, coalesce(free, 1))
+  insert into public.profiles (id, display_name, jersey) values (new.id, 'Rider ' || coalesce(free, 1), coalesce(free, 1))
     on conflict (id) do nothing;
   return new;
 exception when others then

@@ -19,7 +19,7 @@ test('Login, falsches Passwort, Anzeigename ändern, Logout', async ({ page }) =
   await expect(page.locator('#login-msg')).toHaveText('Wrong email or password');
   await login(page, user.email, PASSWORD);
   await expect(page.locator('#title')).toContainText('Your rides appear here.');
-  await expect(page.locator('#t-name')).toHaveValue(user.email.split('@')[0]!.slice(0, 24));
+  await expect(page.locator('#t-name')).toHaveValue(/^Rider [1-6]$/);
   await expect(page.locator('#netdot')).toHaveClass(/\bok\b/);
 
   await page.locator('#t-name').fill('Lukas');

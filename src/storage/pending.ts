@@ -11,7 +11,9 @@ export interface RideRow {
 }
 /** The ride file kept in Storage: one row a second. */
 export interface Track { v: 1; rows: TrackPoint[] }
-export interface Pending { id: string; row: RideRow; track: Track }
+/** uid: whose ride it is (null: ridden signed out, claimed by the next sign-in). held: the server refused it for good,
+ *  so it is kept but no longer sent. */
+export interface Pending { id: string; row: RideRow; track: Track; uid?: string | null; held?: boolean }
 
 const DB = 'golden-hour-ride', STORE = 'pending';
 let db: Promise<IDBDatabase> | null = null;
