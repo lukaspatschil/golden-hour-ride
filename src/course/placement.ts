@@ -23,3 +23,30 @@ const WALLS = [[0.11, 0.2, 0.86], [0.12, 0.35, 0.8], [0.1, 0.5, 0.7], [0.13, 0.5
 const ROOFS = [[0.02, 0.6, 0.24], [0.03, 0.5, 0.2], [0.05, 0.35, 0.18], [0.08, 0.06, 0.25]] as const;
 export const wallHSL = (r: number): [number, number, number] => [... WALLS[Math.floor(r * WALLS.length) % WALLS.length]!];
 export const roofHSL = (r: number): [number, number, number] => [... ROOFS[Math.floor(r * ROOFS.length) % ROOFS.length]!];
+
+/** A fixed number in [0, 1) for a spot, so the trees' clearing and the drawn house agree on its storeys. */
+export const spotRandom = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+/** The drawn house for an OSM building [x, z, w, d, ang, h], or null when it is skipped: on the road, or on a cliff.
+ *  roadD is the distance to the road's middle (null: far); ground(x, z) the terrain height. */
+export function houseFit([x, z, w, d, ang, h0]: readonly number[], roadD: number | null, ground: (x: number, z: number) => number) {
+  if (onRoad(roadD, w!, d!)) return null;
+  const c = Math.cos(ang!), sn = Math.sin(ang!), h = storeysHeight(h0!, spotRandom(x!, z!));
+  let lo = 1e9, hi = -1e9;
+  for (const [u, v] of [[0, 0], [w! / 2, d! / 2], [w! / 2, -d! / 2], [-w! / 2, d! / 2], [-w! / 2, -d! / 2]] as const) {
+    const y = ground(x! + u * c - v * sn, z! + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y);
+  }
+  const span = houseSpan(lo, hi, h);
+  return span && { ...span, h };
+}
+
+/** Is a point within radius m of the route? A 25 m grid stamped from every route point, so it answers far from the road too
+ *  (the road's own nearRoad lookup only sees about 64–128 m). */
+export function nearRoute(P: readonly { x: number; z: number }[], radius: number) {
+  const C = 25, cells = new Set<number>(), key = (i: number, j: number) => i * 65536 + j, r = Math.ceil(radius / C);
+  for (let k = 0; k < P.length; k += 4) {
+    const i0 = Math.floor(P[k]!.x / C), j0 = Math.floor(P[k]!.z / C);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if ((i * i + j * j) * C * C <= radius * radius) cells.add(key(i0 + i, j0 + j));
+  }
+  return (x: number, z: number) => cells.has(key(Math.floor(x / C), Math.floor(z / C)));
+}

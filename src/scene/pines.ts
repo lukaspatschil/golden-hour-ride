@@ -4,7 +4,7 @@ import { LIGHT_COLOURS, type Lights, type Chalet } from './christmas';
 import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
-import { treesPer } from '../course/placement';
+import { houseFit, nearRoute, treesPer } from '../course/placement';
 
 const V3 = THREE.Vector3;
 
@@ -111,7 +111,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const spots: [number, number, number][] = [];
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
-    for (const [bx, bz, w0, d0] of real.osm.buildings) { const w = Math.max(w0, d0); for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
+    for (const b of real.osm.buildings) { const [bx, bz, w0, d0] = b, w = Math.max(w0, d0);
+      if (forest && !houseFit(b, road.nearRoad(bx, bz)?.d ?? null, meshH)) continue;      // a skipped house leaves no clearing
+      for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
   }
   const per = forest ? treesPer(road.len) : 1;
@@ -132,7 +134,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     spots.push([x, y, z]);
   }
   // kind: 0 broadleaf, 2 conifer; +1 beyond 150 m of the road, where a tree casts no shadow (the forest's shadow pass would cost millions of triangles)
-  const kind = spots.map(([x, , z]) => forest ? (rnd() < 0.25 ? 2 : 0) + ((road.nearRoad(x, z)?.d ?? 999) > 150 ? 1 : 0) : 0);
+  const shade = forest ? nearRoute(road.P, 150) : null;
+  const kind = spots.map(([x, , z]) => shade ? (rnd() < 0.25 ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
   const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   const pineTrunk = new THREE.CylinderGeometry(0.06, 0.32, 10.8, 6).translate(0, 5.4, 0);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { houseSpan, onRoad, pitched, roofHSL, storeysHeight, treesPer, wallHSL } from './placement';
+import { houseFit, houseSpan, nearRoute, onRoad, pitched, roofHSL, storeysHeight, treesPer, wallHSL } from './placement';
 
 describe('placement', () => {
   it('keeps OSM heights and gives untagged houses one or two storeys', () => {
@@ -28,5 +28,24 @@ describe('placement', () => {
   it('picks colours from the palettes', () => {
     expect(wallHSL(0)).toHaveLength(3);
     expect(roofHSL(0.999)).toHaveLength(3);
+  });
+});
+
+describe('houseFit and nearRoute', () => {
+  const flat = () => 100;
+  it('fits a house on flat ground the same way every time, and skips one on the road or a cliff', () => {
+    const b = [10, 20, 12, 9, 0.3, 5.6];
+    const f = houseFit(b, null, flat)!;
+    expect(f).toEqual(houseFit(b, null, flat));
+    expect(f.base).toBeCloseTo(99.6);
+    expect([3.2, 6]).toContain(f.h);
+    expect(houseFit(b, 3, flat)).toBeNull();
+    expect(houseFit(b, null, (x) => x * 2)).toBeNull();
+  });
+  it('knows a point 180 m from the route, not one 400 m away', () => {
+    const P = Array.from({ length: 200 }, (_, k) => ({ x: k * 2, z: 0 }));
+    const near = nearRoute(P, 200);
+    expect(near(100, 180)).toBe(true);
+    expect(near(100, 400)).toBe(false);
   });
 });

@@ -22,9 +22,14 @@ def best_box(pts):                       # smallest rectangle around a footprint
     return best
 
 def height(t):
-    try: return max(2.5, float(str(t.get('height', '')).replace('m', '').strip()))
+    ok = lambda v: max(2.5, min(60.0, v)) if math.isfinite(v) else None      # cap towers, reject "inf"/"nan" so the JSON stays valid
+    try:
+        v = ok(float(str(t.get('height', '')).replace('m', '').strip()))
+        if v: return v
     except ValueError: pass
-    try: return max(2.5, float(t['building:levels']) * 3)
+    try:
+        v = ok(float(t['building:levels']) * 3)
+        if v: return v
     except (KeyError, ValueError): pass
     b = t.get('building')
     if b == 'church' or t.get('amenity') == 'place_of_worship': return 13

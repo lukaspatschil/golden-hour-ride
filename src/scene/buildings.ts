@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
-import { houseSpan, onRoad, pitched, roofHSL, storeysHeight, wallHSL } from '../course/placement';
+import { houseFit, nearRoute, pitched, roofHSL, wallHSL } from '../course/placement';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 
@@ -41,13 +41,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   let np = 0, nf = 0, nw = 0;
-  if (town) B.forEach(([x, z, w, d, ang, h0]) => {        // 19th-century Leckhampton leaves its modern town out
-    if (onRoad(road.nearRoad(x, z)?.d ?? null, w, d)) return;
-    const c = Math.cos(ang), sn = Math.sin(ang), h = storeysHeight(h0, rnd());
-    let lo = 1e9, hi = -1e9;
-    for (const [u, v] of [[0, 0], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [-w / 2, -d / 2]] as const) { const y = meshH(x + u * c - v * sn, z + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-    const span = houseSpan(lo, hi, h);
-    if (!span) return;
+  const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
+  if (town) B.forEach(b => {        // 19th-century Leckhampton leaves its modern town out
+    const [x, z, w, d, ang] = b, fit = houseFit(b, road.nearRoad(x, z)?.d ?? null, meshH);
+    if (!fit) return;
+    const span = fit, h = fit.h, r = Math.max(w, d) / 2;
+    for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     const i = nw++;
     q.setFromAxisAngle(up, -ang);
     walls.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
@@ -75,23 +74,26 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   kinds.forEach((m, k) => { m.count = n[k]!; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
 
-  if (vines) {      // vineyard rows, 2.5 m apart, running down the slope, in 10 m pieces that follow the ground; only within 400 m of the road
-    const { x0, z0, cell, nx, nz } = real, rows: THREE.Matrix4[] = [];
+  if (vines) {      // vineyard rows 3 m apart down the slope, in 5 m pieces with gaps, within 150 m of the road, in 500 m tiles that can be culled
+    const { x0, z0, cell, nx, nz } = real, near = nearRoute(road.P, 150), tiles = new Map<number, THREE.Matrix4[]>();
     for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
       const cx = x0 + ix * cell, cz = z0 + iz * cell;
-      if (!real.vine(cx, cz)) continue;
-      const d0 = road.nearRoad(cx, cz)?.d ?? 999;
-      if (d0 > 400) continue;
+      if (!real.vine(cx, cz) || !near(cx, cz)) continue;
       const a = Math.atan2(meshH(cx, cz + 5) - meshH(cx, cz - 5), meshH(cx + 5, cz) - meshH(cx - 5, cz)), ca = Math.cos(a), sa = Math.sin(a);
       q.setFromAxisAngle(up, -a);
-      for (let r = -cell / 2 + 1.25; r < cell / 2; r += 2.5) for (const t of [-5, 5]) {
+      for (let r = -cell / 2 + 1.5; r < cell / 2; r += 3) for (let t = -7.5; t < 10; t += 5) {
         const x = cx + t * ca - r * sa, z = cz + t * sa + r * ca, nr = road.nearRoad(x, z);
-        if (nr && nr.d < 9) continue;
-        rows.push(new THREE.Matrix4().compose(new V3(x, meshH(x, z) - 0.2, z), q, new V3(10, 1.4, 0.5)));
+        if ((nr && nr.d < 9) || houses.has(cellKey(x, z))) continue;
+        const k = Math.floor(x / 500) * 4096 + Math.floor(z / 500);
+        if (!tiles.has(k)) tiles.set(k, []);
+        tiles.get(k)!.push(new THREE.Matrix4().compose(new V3(x, meshH(x, z) - 0.1, z), q, new V3(4.2, 1.2, 0.35)));
       }
     }
-    const vm = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ map: tex(hc), color: 0xd8e8a0, roughness: 1 }), rows.length);
-    rows.forEach((m, i) => vm.setMatrixAt(i, m));
-    vm.receiveShadow = true; vm.frustumCulled = false; scene.add(vm);
+    const vmat = new THREE.MeshStandardMaterial({ map: tex(hc), color: 0xe6f0b0, roughness: 1 });
+    for (const rows of tiles.values()) {
+      const vm = new THREE.InstancedMesh(box, vmat, rows.length);
+      rows.forEach((m, i) => vm.setMatrixAt(i, m));
+      vm.computeBoundingSphere(); vm.receiveShadow = true; scene.add(vm);
+    }
   }
 }
