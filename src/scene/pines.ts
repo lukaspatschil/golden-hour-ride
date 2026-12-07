@@ -93,7 +93,11 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     };
     for (const a of [0, 1.047, 2.094]) { const cx = Math.cos(a) * 4.2, cz = Math.sin(a) * 4.2; quad([[-cx, 3.2, -cz], [cx, 3.2, cz], [cx, 10.8, cz], [-cx, 10.8, -cz]]); }
-    for (const y of [5.6, 8.2]) quad([[-3.7, y, -3.7], [3.7, y, -3.7], [3.7, y, 3.7], [-3.7, y, 3.7]]);
+    if (forest) for (const [a, y] of [[0.5, 5.9], [2.6, 7.3], [4.7, 8.6]] as const) {      // the Wienerwald's beech, seen close: cards tilted 32°, never a flat shelf edge-on at eye height
+      const ux = Math.cos(a) * 3.4, uz = Math.sin(a) * 3.4, vx = -Math.sin(a) * 2.88, vy = 1.8, vz = Math.cos(a) * 2.88;
+      quad([[-ux - vx, y - vy, -uz - vz], [ux - vx, y - vy, uz - vz], [ux + vx, y + vy, uz + vz], [-ux + vx, y + vy, -uz + vz]]);
+    }
+    else for (const y of [5.6, 8.2]) quad([[-3.7, y, -3.7], [3.7, y, -3.7], [3.7, y, 3.7], [-3.7, y, 3.7]]);
   }
   const folGeo = geo();
   const folMat = new THREE.MeshStandardMaterial({ map: treeMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });

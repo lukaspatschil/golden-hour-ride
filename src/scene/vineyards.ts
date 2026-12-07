@@ -178,7 +178,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         if (close) {
           const nr = road.nearRoad(mx0, mz0);
           if (nr && (Math.sign(nr.side) === side) === far) continue;      // the other pass's side of the road
-          const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
+          // a piece's ends are at most PIECE / 2 from its middle: a middle that far past the headland keeps both clear
+          const d1 = nr && nr.d < HEADLAND + PIECE / 2 ? roadD(x1, z1) : 99, d2 = d1 < 99 ? roadD(x2, z2) : 99;
           if (d1 < HEADLAND && d2 < HEADLAND) continue;
           if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
             let lo = 0, hi = 1;
@@ -187,7 +188,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
             if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
             const stub = Math.hypot(x2 - x1, z2 - z1) < 1.8;      // no stubs standing alone at the headland: the row ends, with its post, where the stub began
             // the end post (Endsteher), leaning out toward the headland against the wires' pull
-            const [ex, ez, fx, fz] = (d1 < HEADLAND) !== stub ? [x1, z1, x1 - x2, z1 - z2] : [x2, z2, x2 - x1, z2 - z1], fl = Math.hypot(fx, fz) || 1, px = ex + fx / fl * 0.15, pz = ez + fz / fl * 0.15;
+            const [hx, hz, ux, uz] = d1 < HEADLAND ? [x1, z1, x2, z2] : [x2, z2, x1, z1];       // the headland end, the inland end
+            const ex = stub ? ux : hx, ez = stub ? uz : hz, fx = hx - ux, fz = hz - uz, fl = Math.hypot(fx, fz) || 1, px = ex + fx / fl * 0.15, pz = ez + fz / fl * 0.15;
             ends.push(new THREE.Matrix4().compose(new THREE.Vector3(px, meshH(px, pz) - 0.1, pz),
               new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(fx / fl * 0.2, 0.98, fz / fl * 0.2).normalize()), ONE));
             if (stub) continue;

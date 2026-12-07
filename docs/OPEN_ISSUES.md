@@ -261,3 +261,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - Leaves a little warmer (hue −6 to −8°, core +2–3 % lightness), so rows in shade keep some golden-hour warmth.
 - Pasture by the vines: tufts end at smoothstep(.25, .45) (r12's .1–.3 left a 6–10 m bare sawtooth strip before the vines); their dry tint scaled to a third, like wine country's ground.
 - Open: window variety in towns, crown cards and forest floor (shared with other courses' trees unless gated), lone corner stubs inland.
+
+### Round 13 (Gemini 8.8 / 8.2, Opus code review)
+- Stub end posts leaned into the row (lean taken from the stub's own direction): now the headland and inland ends are named once, the post leans from inland toward the headland always.
+- 3D rows: a piece whose middle is HEADLAND + PIECE/2 or more from the road skips the two end lookups (its ends can't reach the headland). Estimated 15–40 ms, not measured.
+- Huts: a mapped one-storey cabin (up to 3 m) beside the vines counts too (the Wetterschießhütte).
+- Wienerwald only (`forest`): the broadleaf crown's two flat shelves are three cards tilted 32°, so no razor-flat plane shows edge-on at eye height. Other courses keep the shelves.
+- Wienerwald only (`town`): four kinds of window bay, one per house (the old 2×2, a tall casement with green shutters, a small window in plain plaster; blocks of 8.5 m and more the wide modern window), from a 256² atlas drawn with its own random numbers; sampled with `textureGrad` so the bay seams don't show. Other courses keep the one bay and their shader.
+- Open: forest floor texture, shaded rows' translucency, inland corner stubs, end posts at tracks.

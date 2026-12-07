@@ -45,14 +45,43 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   wg.fillStyle = '#efebe0'; wg.fillRect(40, 30, 48, 64);
   wg.fillStyle = '#27303a'; wg.fillRect(44, 34, 40, 56);
   wg.fillStyle = '#efebe0'; wg.fillRect(63, 34, 2, 56); wg.fillRect(44, 61, 40, 2); wg.fillRect(36, 94, 56, 5);
-  const wallMap = new THREE.CanvasTexture(wc); wallMap.wrapS = wallMap.wrapT = THREE.RepeatWrapping; wallMap.colorSpace = THREE.SRGBColorSpace; wallMap.anisotropy = GL.maxAniso;
+  // a town (Wienerwald) gets four kinds of bay, one per house: the plain one above, a tall casement with shutters, a wide
+  // modern window (blocks of three storeys and more), a small window in plain plaster; their own random numbers, so the
+  // shared sequence, and every other course, stay as they were
+  const atlas = town ? canvas2d(256, 256) : null;
+  if (atlas) {
+    const [, ag] = atlas; let seed = 7;
+    const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ag.drawImage(wc, 0, 0);
+    for (const [qx, qy] of [[128, 0], [0, 128], [128, 128]] as const) {
+      ag.fillStyle = '#d9d2c2'; ag.fillRect(qx, qy, 128, 128);
+      for (let i = 0; i < 900; i++) { const l = 205 + (r() - 0.5) * 50 | 0; ag.fillStyle = `rgba(${l},${l - 4},${l - 14},0.5)`; ag.fillRect(qx + r() * 128, qy + r() * 128, 2 + r() * 5, 1 + r() * 2); }
+    }
+    const box = (x: number, y: number, w: number, h: number, c: string) => { ag.fillStyle = c; ag.fillRect(x, y, w, h); };
+    // tall double casement, green shutters
+    box(128 + 30, 26, 14, 72, '#5f6b4a'); box(128 + 84, 26, 14, 72, '#5f6b4a');
+    for (let y = 30; y < 96; y += 6) { box(128 + 30, y, 14, 1, '#4c573a'); box(128 + 84, y, 14, 1, '#4c573a'); }
+    box(128 + 44, 26, 40, 72, '#efebe0'); box(128 + 47, 29, 34, 66, '#2b343d'); box(128 + 63, 29, 2, 66, '#efebe0'); box(128 + 47, 49, 34, 2, '#efebe0'); box(128 + 40, 98, 48, 5, '#efebe0');
+    // wide modern window
+    box(14, 128 + 40, 100, 48, '#e6e3dc'); box(17, 128 + 43, 94, 42, '#3a4652'); box(47, 128 + 43, 3, 42, '#e6e3dc'); box(79, 128 + 43, 3, 42, '#e6e3dc'); box(12, 128 + 88, 104, 4, '#cfcac0');
+    // small window in plain plaster
+    box(128 + 50, 128 + 38, 30, 34, '#efebe0'); box(128 + 53, 128 + 41, 24, 28, '#2b343d'); box(128 + 64, 128 + 41, 2, 28, '#efebe0'); box(128 + 47, 128 + 72, 36, 4, '#efebe0');
+  }
+  const wallMap = new THREE.CanvasTexture(atlas ? atlas[0] : wc); wallMap.wrapS = wallMap.wrapT = THREE.RepeatWrapping; wallMap.colorSpace = THREE.SRGBColorSpace; wallMap.anisotropy = GL.maxAniso;
   const wallMat = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95 });
   wallMat.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_INSTANCING
         float sx = length(instanceMatrix[0].xyz), sy = length(instanceMatrix[1].xyz), sz = length(instanceMatrix[2].xyz);
-        vMapUv = uv * vec2(max(1., floor((abs(normal.x) > 0.5 ? sz : sx) / 4.8 + 0.5)), max(1., floor(sy / 3.0 + 0.5)));
+        vMapUv = uv * vec2(max(1., floor((abs(normal.x) > 0.5 ? sz : sx) / 4.8 + 0.5)), max(1., floor(sy / 3.0 + 0.5)));${atlas ? `
+        float hs = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+        vOff = sy >= 8.5 ? vec2(0., 0.) : hs < 0.4 ? vec2(0., 0.5) : hs < 0.75 ? vec2(0.5, 0.5) : vec2(0.5, 0.);      // canvas rows run down, uv up` : ''}
       #endif`);
+    if (!atlas) return;
+    s.vertexShader = 'varying vec2 vOff;\n' + s.vertexShader;
+    s.fragmentShader = 'varying vec2 vOff;\n' + s.fragmentShader.replace('#include <map_fragment>', `
+      vec4 sampledDiffuseColor = textureGrad(map, vOff + (0.01 + fract(vMapUv) * 0.98) * 0.5, dFdx(vMapUv) * 0.49, dFdy(vMapUv) * 0.49);
+      diffuseColor *= sampledDiffuseColor;`);
   };
   const hip = new THREE.BufferGeometry();          // a hipped roof: four slopes up to a short ridge
   hip.setAttribute('position', new THREE.Float32BufferAttribute([
@@ -83,7 +112,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
-    if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! < 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut or shed (2.6 m) beside them
+    if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
       const top = span.top - h + Math.min(h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
       shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, top - span.base, d)));      // one storey, whatever the map's default height
       shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
