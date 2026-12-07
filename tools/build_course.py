@@ -258,6 +258,25 @@ def vineyards(cid, s, w, n, e, tag='"landuse"="vineyard"', cache='vineyards'):
             out += join_rings([[(p['lat'], p['lon']) for p in m['geometry']] for m in el.get('members', []) if 'geometry' in m and (m.get('role') == 'inner') == (role == 'inner')])
     return outer, inner
 
+def vine_tracks(cid, box, local, vines, x0, z0, cell, nx, nz):
+    """The farm tracks through the vineyards (highway=track, Weingartenwege), as flat [x, z, x, z, ...] lines in local metres,
+    points at least 3 m apart; a track is kept when a third of its points lie in vineyard cells."""
+    q = '[out:json][timeout:180];way["highway"="track"]({b});out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % box)
+    body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/tracks.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
+    def vine(x, z):
+        ix, iz = round((x - x0) / cell), round((z - z0) / cell)
+        return 0 <= ix < nx and 0 <= iz < nz and (vines[(iz * nx + ix) >> 3] >> ((iz * nx + ix) & 7)) & 1
+    out = []
+    for el in json.loads(body)['elements']:
+        if 'geometry' not in el: continue
+        pts = [local(p['lat'], p['lon']) for p in el['geometry']]
+        if sum(vine(x, z) for x, z in pts) * 3 < len(pts): continue
+        line = [pts[0]]
+        for x, z in pts[1:]:
+            if math.hypot(x - line[-1][0], z - line[-1][1]) >= 3: line.append((x, z))
+        if len(line) >= 2: out.append([round(v, 1) for p in line for v in p])
+    return out
+
 def join_rings(ways):
     """Member ways of a multipolygon joined end to end into rings."""
     ways = [list(w) for w in ways]; rings = []
@@ -362,14 +381,18 @@ def build(cid):
                     [{'type': 'way', 'role': role, 'geometry': [{'lat': a, 'lon': b} for a, b in r]} for r in join_rings(ws)]
     buildings, trees, lines, woods, wholes = osmlib.layers(els, local, inside, road_dist_far)
     box = (min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners))
-    so, si = vineyards(cid, *box, tag='"natural"="scrub"', cache='scrub')       # thickets and copses read as woodland from the road
-    woods += [[local(a, b) for a, b in r] for r in so if len(r) >= 4]; wholes += [[local(a, b) for a, b in r] for r in si if len(r) >= 4]
     woods_b64, km2 = osmlib.wood_bits(woods, wholes, x0, z0, cell, nx, nz)
-    print('buildings %d, trees %d, hedge/wall pieces %d, woodland %.1f km2' % (len(buildings), len(trees), len(lines), km2))
-    vo, vi = vineyards(cid, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners))
     loc = lambda rs: [[local(a, b) for a, b in r] for r in rs if len(r) >= 4]
+    if cfg.get('scrub'):         # thickets and copses read as woodland from the road; a mask of their own, ORed in, so neither's holes cut the other
+        so, si = vineyards(cid, *box, tag='"natural"="scrub"', cache='scrub')
+        scrub_b64, skm2 = osmlib.wood_bits(loc(so), loc(si), x0, z0, cell, nx, nz)
+        woods_b64 = base64.b64encode(bytes(a | b for a, b in zip(base64.b64decode(woods_b64), base64.b64decode(scrub_b64)))).decode(); km2 += skm2
+    print('buildings %d, trees %d, hedge/wall pieces %d, woodland %.1f km2' % (len(buildings), len(trees), len(lines), km2))
+    vo, vi = vineyards(cid, *box)
     vines_b64, vkm2 = osmlib.wood_bits(loc(vo), loc(vi), x0, z0, cell, nx, nz)
     print('vineyards %.1f km2' % vkm2)
+    tracks = vine_tracks(cid, box, local, base64.b64decode(vines_b64), x0, z0, cell, nx, nz) if vkm2 > 0 else []
+    print('vineyard tracks %d' % len(tracks))
     spans = []
     for e in els.values():
         t = e.get('tags', {})
@@ -388,7 +411,7 @@ def build(cid):
                   'lat': [round(p[2], 6) for p in pts], 'lon': [round(p[3], 6) for p in pts]},
         'terrain': {'cell': cell, 'nx': nx, 'nz': nz, 'x0': x0, 'z0': z0, 'min': lo_h, 'max': hi_h, 'heights': 'heights.bin'},
         'features': {},
-        'osm': {'buildings': buildings, 'trees': trees, 'lines': lines, 'woods': woods_b64, 'vines': vines_b64, 'credit': osmlib.CREDIT},
+        'osm': {'buildings': buildings, 'trees': trees, 'lines': lines, 'woods': woods_b64, 'vines': vines_b64, 'tracks': tracks, 'credit': osmlib.CREDIT},
     }
     text = json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode()
     check_course(course, len(heights))

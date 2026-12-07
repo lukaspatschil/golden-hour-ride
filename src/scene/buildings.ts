@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
 import { houseFit, pitched, roofHSL, spotRandom, wallHSL } from '../course/placement';
-import type { Road } from './road';
+import { PAVE, type Road } from './road';
 import type { Terrain } from './terrain';
 
 const V3 = THREE.Vector3;
@@ -13,7 +13,10 @@ const V3 = THREE.Vector3;
 export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number) => number) {
   const roadAt = (x: number, z: number) => road.nearRoad(x, z)?.d ?? null;
   // by the road the ground a house stands on is the pavement, level with the road (road.ts pave), not the verge below it
-  const ground = (x: number, z: number) => { const nr = road.nearRoad(x, z); return nr && nr.d < 9 ? Math.max(meshH(x, z), nr.y + 0.08) : meshH(x, z); };
+  const ground = (x: number, z: number) => {
+    const nr = road.nearRoad(x, z);
+    return !nr || nr.d >= 6.8 ? meshH(x, z) : Math.max(meshH(x, z), nr.y + 0.08 - (nr.d < PAVE ? 0 : 0.8 * (nr.d - PAVE) / (6.8 - PAVE)));
+  };
   return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, ground); return fit ? [{ b, fit }] : []; });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */

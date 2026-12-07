@@ -49,8 +49,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, xmas: bo
       const x = p.x + r.x * side * d + t.x * j, z = p.z + r.z * side * d + t.z * j;
       let y = terrain.meshH(x, z);
       if (d < 6.8) y = Math.max(y, p.y + t.y * j - 0.72 * (d - 3.5) / 3.3);
-      const tall = (0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0)) * (mown && mown(x, z) ? (yard?.(x, z) || d > 4.8 ? 0 : 0.25) : 1)      // mown ground: a tidy strip by the tarmac, no tufts out in the alleys;
-      ps.set(x, y - 0.03, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
+      const tall = (0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0)) * (mown && mown(x, z) ? (yard?.(x, z) || d > 4.8 ? 0 : 0.25) : 1);      // mown ground: a tidy strip by the tarmac, no tufts out in the alleys
+      ps.set(x, tall ? y - 0.03 : y - 9, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
       mesh.setMatrixAt(k, m4.compose(ps, q, sc));
       mesh.setColorAt(k, col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25));
     }

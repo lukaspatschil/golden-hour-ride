@@ -35,7 +35,7 @@ export const inRows = (real: RealCourse, road: Road) => {
 /** Vineyards: rows in the directions measured from the orthophoto. Near the road each row is a leaf wall on bare
  *  stems and posts; further out the ground carries the rows as stripes, which fade to their average where they get finer
  *  than a pixel. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, house: (x: number, z: number) => boolean) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, house: (x: number, z: number) => boolean, track: (x: number, z: number) => boolean = () => false) {
   const { x0, z0, cell, nx, nz, rows } = real, { meshH } = terrain;
   stripes(terrain, real);
 
@@ -82,9 +82,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   g.clearRect(0, py(HIGH, 0) - 1, W, 2); g.clearRect(0, py(0, 0) - 1, W, 2);     // nothing bleeds across the bands' edge
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = GL.maxAniso;
 
-  // x along the row (a unit, stretched to the piece), y up and z across in metres, so the normals are not skewed by the
-  // instance's scale: two leaf faces leaning in a little, 0.54 m apart at the foot and 0.4 m at the top, the stems between,
-  // and a leaf card across the row so a row seen end-on is full. Normals lean up: a row shades like a rounded hedge.
+  // x along the row (a unit, stretched to the piece), y up (HIGH, scaled per parcel) and z across in metres: two leaf faces
+  // leaning in a little, 0.54 m apart at the foot and 0.4 m at the top, and the stems' and canopy core's plane between.
+  // Normals lean up: a row shades like a rounded hedge.
   const geo = new THREE.BufferGeometry(), P: number[] = [], N: number[] = [], UV: number[] = [];
   const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...[a, b, cc, d][i]!); N.push(...n); UV.push(uv[i * 2]!, uv[i * 2 + 1]!); }
@@ -116,6 +116,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const roadD = (x: number, z: number) => road.nearRoad(x, z)?.d ?? 99;
   const near = nearRoute(road.P, NEAR), tiles = new Map<number, THREE.Matrix4[]>(), col = new THREE.Color(), tints = new Map<number, THREE.Color[]>();
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(0, 1, 0), az = new THREE.Vector3();
+  let flip = 0;
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
     const deg = rows[iz * nx + ix]!, cx = x0 + ix * cell, cz = z0 + iz * cell;
     if (deg >= 180 || !near(cx, cz)) continue;
@@ -125,7 +126,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const at = road.nearRoad(cx, cz), side = at && at.d < 30 ? Math.sign(at.side) : 0;
     for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
       const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2, nr = road.nearRoad(mx0, mz0);
-      if ((nr && side && Math.sign(nr.side) !== side) || house(mx0, mz0) || treeAt.has(tk(mx0, mz0))) continue;     // the far side of the road, a house, a tree
+      if ((nr && side && Math.sign(nr.side) !== side) || house(mx0, mz0) || treeAt.has(tk(mx0, mz0)) || track(mx0, mz0) || track(x1, z1) || track(x2, z2)) continue;     // the far side of the road, a house, a tree, a track
       const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
       if ((d1 < HEADLAND && d2 < HEADLAND) || roadD(mx0, mz0) < HEADLAND) continue;
       if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
@@ -136,8 +137,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
       }
       const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      const y1 = meshH(x1, z1), y2 = meshH(x2, z2);
-      const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1).multiplyScalar(1.08), ay, az).setPosition(mx, (y1 + y2) / 2 - 0.06, mz);
+      const y1 = meshH(x1, z1), y2 = meshH(x2, z2), o = (flip ^= 1) ? 0.01 : -0.01;      // neighbours overlap: a centimetre apart, no flicker
+      const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1).multiplyScalar(1.08), ay, az).setPosition(mx + az.x * o, (y1 + y2) / 2 - 0.06, mz + az.z * o);
       const k = Math.floor(mx / TILE) * 4096 + Math.floor(mz / TILE);
       if (!tiles.has(k)) { tiles.set(k, []); tints.set(k, []); }
       tiles.get(k)!.push(m);

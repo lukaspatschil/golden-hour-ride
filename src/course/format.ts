@@ -11,7 +11,7 @@ export interface CourseFile {
   terrain: null | { cell: number; nx: number; nz: number; x0: number; z0: number; min: number; max: number; heights: string };
   features: { quarry?: [number, number] };
   osm: null | { buildings: [number, number, number, number, number, number, number][]; trees: [number, number][];
-    lines: [number, number, number, number, 0 | 1][]; woods: string; /** vineyards, same grid as woods */ vines?: string; /** per vineyard cell in bit order: the rows' direction in degrees (0 = +x, 90 = +z), 255 none seen */ rows?: string; credit: string };
+    lines: [number, number, number, number, 0 | 1][]; woods: string; /** vineyards, same grid as woods */ vines?: string; /** per vineyard cell in bit order: the rows' direction in degrees (0 = +x, 90 = +z), 255 none seen */ rows?: string; /** farm tracks through the vineyards: flat [x, z, x, z, ...] lines */ tracks?: number[][]; credit: string };
   /** the far country round the terrain grid: coarse heights (base64 uint16, min..max) and colours (base64 RGB) */
   far?: { cell: number; nx: number; nz: number; x0: number; z0: number; min: number; max: number; heights: string; colors: string };
   /** British National Grid easting/northing of x = z = 0, for the ride file's positions */ origin?: [number, number];

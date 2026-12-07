@@ -20,6 +20,7 @@ import * as grass from './scene/grass';
 import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
 import * as vineyards from './scene/vineyards';
+import * as tracks from './scene/tracks';
 import * as horizon from './scene/horizon';
 import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
 import { buildSanta, buildStar } from './scene/christmas-sky';
@@ -98,7 +99,7 @@ if (course.file.far) horizon.build(scene, course.file.far, ground);
 const tarmac = roads.build(scene, road, img, XMAS);
 const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, road, ground.meshH) : undefined;
 const rowsAt = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road) : undefined, yard = houses && buildings.nearHouse(houses, 18);
-if (yard) tarmac.pave(yard);      // town streets have pavements
+if (yard) tarmac.pave(yard, ground.meshH);      // town streets have pavements
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
 const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) : mown, yard || undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking
@@ -117,7 +118,7 @@ if (lights) built['lights'] = lights;
 let vines: ((at: THREE.Vector3) => void) | null = null;
 if (real) {
   const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), houses);
-  if (rowsAt) { const v = vineyards.build(scene, road, ground, real, house); built['vines'] = v.built; vines = v.update; }
+  if (rowsAt) { const v = vineyards.build(scene, road, ground, real, house, tracks.build(scene, real, ground, img)); built['vines'] = v.built; vines = v.update; }
 }
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);

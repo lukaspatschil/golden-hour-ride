@@ -87,7 +87,7 @@ def measure(course, lat0, lon0):
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
         raw[i] = tensor(window(*merc(la, lo), half, tiles))
         px = window(*merc(la, lo), half, tiles, rgb=True)
-        c, m = px.reshape(-1, 3).mean(0), px[half // 2:-half // 2, half // 2:-half // 2].reshape(-1, 3).mean(0)
+        q = half // 2; c, m = px.reshape(-1, 3).mean(0), px[q:2 * half - q, q:2 * half - q].reshape(-1, 3).mean(0)
         if (raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN) or m[1] - m[0] < BROWN: bare.add(i)
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()

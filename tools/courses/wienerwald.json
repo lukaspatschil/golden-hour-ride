@@ -9,5 +9,6 @@
   "start": 0,
   "cell": 20,
   "margin": 600,
+  "scrub": true,
   "credit": "Route © OpenStreetMap contributors. Heights: Datenquelle BEV – Bundesamt für Eich- und Vermessungswesen, ALS DTM 1 m, CC BY 4.0."
 }

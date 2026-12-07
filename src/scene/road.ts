@@ -29,6 +29,9 @@ function strip(road: Road, offA: number, dyA: number, offB: number, dyB: number,
   return g;
 }
 
+/** How far from the road's middle a town pavement reaches (the shoulder's inner strip). */
+export const PAVE = 5.3;
+
 /** The tarmac, wet in the rain, and the gravel shoulders. */
 export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean) {
   const LEN = road.len, TILES = Math.round(LEN / 12);
@@ -129,19 +132,19 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
   }
   const shoulderMat = new THREE.MeshStandardMaterial({ map: shoulderTex(), roughness: 1 });
   // each shoulder in two strips, the gravel by the tarmac and the overgrown edge beyond, on one slope (as one strip before)
-  const P = 5.3, dyP = 0.005 - 0.725 * (P - 3.5) / 3.3, uP = (P - 3.5) / 3.3;
+  const P = PAVE, dyP = 0.005 - 0.725 * (P - 3.5) / 3.3, uP = (P - 3.5) / 3.3;
   const inner = [strip(road, -P, dyP, -3.5, 0.005, uP, 0, LEN / 5), strip(road, 3.5, 0.005, P, dyP, 0, uP, LEN / 5)];
   const outer = [strip(road, -6.8, -0.72, -P, dyP, 1, uP, LEN / 5), strip(road, P, dyP, 6.8, -0.72, uP, 1, LEN / 5)];
   for (const g of [...inner, ...outer]) { const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; scene.add(m); }
   /** In towns (at(x, z)) the inner strip is a 1.8 m pavement, level with the road, pale, with a kerb; the edge beyond slopes down to the yard. */
-  const pave = (at: (x: number, z: number) => boolean) => {
+  const pave = (at: (x: number, z: number) => boolean, ground: (x: number, z: number) => number) => {
     for (const g of [...inner, ...outer]) {
       const pos = g.attributes['position']!, a = new Float32Array(pos.count), isInner = inner.includes(g);
       for (let i = 0; i < pos.count; i += 2) {        // vertex pairs across the strip
         const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1, k = isInner ? lo : (lo === i ? i + 1 : i);       // the vertex at 5.3 m
         if (!at(pos.getX(k), pos.getZ(k))) continue;
         if (isInner) a[i] = a[i + 1] = 1;
-        pos.setY(k, pos.getY(k) - dyP + 0.08);
+        pos.setY(k, Math.min(pos.getY(k) - dyP + 0.08, ground(pos.getX(k), pos.getZ(k)) + 0.03));      // level with the road, or down to a lower yard
       }
       pos.needsUpdate = true; g.setAttribute('aPave', new THREE.BufferAttribute(a, 1)); g.computeVertexNormals();
     }
