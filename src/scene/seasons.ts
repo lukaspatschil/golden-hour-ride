@@ -2,7 +2,7 @@
    trees that blossom, leaf, turn and go bare, and grass that follows the year. Folded from upstream's lane code; the wheat,
    rape and flower fields, the lone tree, fence, bales, scattered and falling leaves and lying snow are not ported. */
 import * as THREE from 'three';
-import { fbm, smooth } from './util';
+import { fbm, smooth, hook } from './util';
 import type { Dials } from '../core/seasons';
 import type { Road } from './road';
 
@@ -39,13 +39,6 @@ export function openCountry(road: Road) {
 export type OpenCountry = ReturnType<typeof openCountry>;
 
 const uTint = { value: new THREE.Vector3(1, 1, 1) }, uLeaf = { value: new THREE.Vector3(1, 1, 1) }, uCover = { value: 1 };
-
-/** A shader hook added on top of a material's own, with its own program cache key. */
-function hook(mat: THREE.Material, key: string, f: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
-  const was = mat.onBeforeCompile.bind(mat), wasKey = mat.customProgramCacheKey.bind(mat);
-  mat.onBeforeCompile = (s, r) => { was(s, r); f(s); };
-  mat.customProgramCacheKey = () => wasKey() + key;
-}
 
 /** Ground and grass take the season's tint. */
 function tint(mat: THREE.Material) {

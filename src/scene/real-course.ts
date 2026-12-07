@@ -10,8 +10,10 @@ export interface RealCourse {
   /** surveyed ground heights, metres, nx · nz row by row */ h: Float32Array;
   /** is this spot mapped as woodland? */ wood(x: number, z: number): boolean;
   /** is this spot mapped as vineyard? */ vine(x: number, z: number): boolean;
+  /** per grid cell: the vine rows' direction in degrees (0–179), NO_ROWS in a vineyard without visible rows, NOT_VINE elsewhere */ rows: Uint8Array;
 }
 
+export const NO_ROWS = 255, NOT_VINE = 254;
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
 /** The surveyed ground and map of a course, or null when the scene invents the ground (the valley). */
@@ -25,9 +27,11 @@ export function realCourse({ file: f, heights }: Course): RealCourse | null {
     if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return false;
     const i = iz * nx + ix; return ((b[i >> 3]! >> (i & 7)) & 1) === 1;
   };
+  const vines = bytes(osm.vines ?? ''), dirs = bytes(osm.rows ?? ''), rows = new Uint8Array(nx * nz).fill(NOT_VINE);
+  for (let i = 0, k = 0; i < nx * nz; i++) if ((vines[i >> 3]! >> (i & 7)) & 1) rows[i] = dirs[k++] ?? NO_ROWS;
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: bit(bytes(osm.woods)), vine: bit(bytes(osm.vines ?? '')),
+    wood: bit(bytes(osm.woods)), vine: bit(vines), rows,
   };
 }
 

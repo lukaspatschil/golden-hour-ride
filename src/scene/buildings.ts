@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
-import { houseFit, nearRoute, pitched, roofHSL, wallHSL } from '../course/placement';
+import { houseFit, pitched, roofHSL, wallHSL } from '../course/placement';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 
 const V3 = THREE.Vector3;
 
-/** Buildings, hedges and dry-stone walls from the map (real courses). Leckhampton leaves its modern town out;
+/** Buildings, hedges and dry-stone walls from the map (real courses); returns whether a spot has a drawn house. Leckhampton leaves its modern town out;
  *  a course with the 'town' scenery (Wienerwald) draws every mapped house, in plaster under red-brown tiles. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false, vines = false) {
-  if (!real.osm.buildings.length) return;
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false): (x: number, z: number) => boolean {
+  if (!real.osm.buildings.length) return () => false;
   const { meshH } = terrain;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   const speck = (g: CanvasRenderingContext2D, w: number, h: number, base: number, spread: number, n: number) => {
@@ -74,26 +74,5 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   kinds.forEach((m, k) => { m.count = n[k]!; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); });
 
-  if (vines) {      // vineyard rows 3 m apart down the slope, in 5 m pieces with gaps, within 150 m of the road, in 500 m tiles that can be culled
-    const { x0, z0, cell, nx, nz } = real, near = nearRoute(road.P, 150), tiles = new Map<number, THREE.Matrix4[]>();
-    for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
-      const cx = x0 + ix * cell, cz = z0 + iz * cell;
-      if (!real.vine(cx, cz) || !near(cx, cz)) continue;
-      const a = Math.atan2(meshH(cx, cz + 5) - meshH(cx, cz - 5), meshH(cx + 5, cz) - meshH(cx - 5, cz)), ca = Math.cos(a), sa = Math.sin(a);
-      q.setFromAxisAngle(up, -a);
-      for (let r = -cell / 2 + 1.5; r < cell / 2; r += 3) for (let t = -7.5; t < 10; t += 5) {
-        const x = cx + t * ca - r * sa, z = cz + t * sa + r * ca, nr = road.nearRoad(x, z);
-        if ((nr && nr.d < 9) || houses.has(cellKey(x, z))) continue;
-        const k = Math.floor(x / 500) * 4096 + Math.floor(z / 500);
-        if (!tiles.has(k)) tiles.set(k, []);
-        tiles.get(k)!.push(new THREE.Matrix4().compose(new V3(x, meshH(x, z) - 0.1, z), q, new V3(4.2, 1.2, 0.35)));
-      }
-    }
-    const vmat = new THREE.MeshStandardMaterial({ map: tex(hc), color: 0xe6f0b0, roughness: 1 });
-    for (const rows of tiles.values()) {
-      const vm = new THREE.InstancedMesh(box, vmat, rows.length);
-      rows.forEach((m, i) => vm.setMatrixAt(i, m));
-      vm.computeBoundingSphere(); vm.receiveShadow = true; scene.add(vm);
-    }
-  }
+  return (x: number, z: number) => houses.has(cellKey(x, z));
 }

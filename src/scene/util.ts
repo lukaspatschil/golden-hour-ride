@@ -46,3 +46,10 @@ export const imgTex = (img: HTMLImageElement, srgb?: boolean): THREE.Texture => 
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = GL.maxAniso; t.needsUpdate = true; return t;
 };
+
+/** A shader hook added on top of a material's own, with its own program cache key. */
+export function hook(mat: THREE.Material, key: string, f: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
+  const was = mat.onBeforeCompile.bind(mat), wasKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (s, r) => { was(s, r); f(s); };
+  mat.customProgramCacheKey = () => wasKey() + key;
+}

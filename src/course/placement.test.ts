@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { houseFit, houseSpan, nearRoute, onRoad, pitched, roofHSL, storeysHeight, treesPer, wallHSL } from './placement';
+import { houseFit, houseSpan, nearRoute, onRoad, pitched, roofHSL, rowPieces, storeysHeight, treesPer, wallHSL } from './placement';
 
 describe('placement', () => {
   it('keeps OSM heights and gives untagged houses one or two storeys', () => {
@@ -47,5 +47,26 @@ describe('houseFit and nearRoute', () => {
     const near = nearRoute(P, 200);
     expect(near(100, 180)).toBe(true);
     expect(near(100, 400)).toBe(false);
+  });
+
+  it('lays vine rows on one lattice that runs on unbroken from cell to cell', () => {
+    for (const deg of [0, 37, 90, 145]) {
+      const a = rowPieces(10, 10, 10, deg, 2.8, 5), b = rowPieces(30, 10, 10, deg, 2.8, 5);
+      const nx = -Math.sin(deg * Math.PI / 180), nz = Math.cos(deg * Math.PI / 180);
+      for (const [x1, z1, x2, z2] of [...a, ...b]) {
+        expect(Math.hypot(x2 - x1, z2 - z1)).toBeLessThanOrEqual(5 + 1e-9);
+        const k = (x1 * nx + z1 * nz) / 2.8;
+        expect(Math.abs(k - Math.round(k))).toBeLessThan(1e-6);              // on the lattice
+        expect(Math.abs((x2 * nx + z2 * nz) / 2.8 - k)).toBeLessThan(1e-6);  // along the row
+        for (const [x, z] of [[x1, z1], [x2, z2]] as const) expect(Math.min(x, z)).toBeGreaterThanOrEqual(-1e-6);
+      }
+      // the rows cover the cell: about (20 / 2.8) rows of 20 m
+      const len = a.reduce((s, [x1, z1, x2, z2]) => s + Math.hypot(x2 - x1, z2 - z1), 0);
+      expect(len).toBeGreaterThan(400 / 2.8 * 0.85); expect(len).toBeLessThan(400 / 2.8 * 1.15);
+    }
+    // at 0° a row leaving cell a at x = 20 goes on in cell b from x = 20
+    const ends = new Set(rowPieces(10, 10, 10, 0, 2.8, 5).filter(p => Math.abs(p[2] - 20) < 1e-6).map(p => p[3].toFixed(6)));
+    const starts = rowPieces(30, 10, 10, 0, 2.8, 5).filter(p => Math.abs(p[0] - 20) < 1e-6).map(p => p[1].toFixed(6));
+    expect(starts.length).toBeGreaterThan(5); expect(starts.every(z => ends.has(z))).toBe(true);
   });
 });

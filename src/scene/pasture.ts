@@ -5,12 +5,12 @@ import type { Terrain } from './terrain';
 import type { Stamp } from './sheep';
 
 /** The meadow: a field of grass that travels with the rider and reads the terrain's height from a texture. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean, mown?: (x: number, z: number) => boolean) {
   const { H, tPos, tMix: mix, X0, Z0, TC, NX, NZ } = terrain;
   const data = new Float32Array(NX * NZ * 4);
   for (let k = 0; k < NX * NZ; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
     const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, nr = road.nearRoad(x, z);
-    data.set([H[k]!, nr ? Math.min(nr.d, 100) : 100, Math.max(mix[k * 2]!, mix[k * 2 + 1]!), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);
+    data.set([H[k]!, nr ? Math.min(nr.d, 100) : 100, Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) ? 0.4 : 0), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);   // mown short between vine rows
   }
   for (const s of stamps) {            // grazed pasture and stubble: shorter grass, or none
     const i0 = Math.round((s.x - X0) / TC), j0 = Math.round((s.z - Z0) / TC), n = Math.ceil(s.r / TC);

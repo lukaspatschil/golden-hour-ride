@@ -50,3 +50,27 @@ export function nearRoute(P: readonly { x: number; z: number }[], radius: number
   }
   return (x: number, z: number) => cells.has(key(Math.floor(x / C), Math.floor(z / C)));
 }
+
+/** Vine rows through one vineyard cell (centre cx, cz, half its side), as [x1, z1, x2, z2] pieces of at most `piece` m.
+ *  Rows run at deg (0 = +x, 90 = +z) on one lattice `spacing` m apart for the whole course, so cells with the same
+ *  direction join up into unbroken rows. */
+export function rowPieces(cx: number, cz: number, half: number, deg: number, spacing: number, piece: number): [number, number, number, number][] {
+  const a = deg * Math.PI / 180, dx = Math.cos(a), dz = Math.sin(a), nx = -dz, nz = dx, out: [number, number, number, number][] = [];
+  const c = cx * nx + cz * nz, reach = half * (Math.abs(nx) + Math.abs(nz));
+  for (let k = Math.ceil((c - reach) / spacing); k * spacing <= c + reach; k++) {
+    const ox = nx * k * spacing, oz = nz * k * spacing;          // a point on row k; the row is o + d·t
+    let t0 = -Infinity, t1 = Infinity;
+    for (const [o, d, lo, hi] of [[ox, dx, cx - half, cx + half], [oz, dz, cz - half, cz + half]] as const) {
+      if (Math.abs(d) < 1e-9) { if (o < lo || o >= hi) t1 = -Infinity; continue; }
+      const u = (lo - o) / d, v = (hi - o) / d;
+      t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+    }
+    if (t1 - t0 < 0.5) continue;
+    const n = Math.ceil((t1 - t0) / piece), step = (t1 - t0) / n;
+    for (let i = 0; i < n; i++) {
+      const a0 = t0 + i * step, a1 = a0 + step;
+      out.push([ox + dx * a0, oz + dz * a0, ox + dx * a1, oz + dz * a1]);
+    }
+  }
+  return out;
+}

@@ -19,6 +19,7 @@ import * as terrain from './scene/terrain';
 import * as grass from './scene/grass';
 import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
+import * as vineyards from './scene/vineyards';
 import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
@@ -93,11 +94,12 @@ const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST);
 const tarmac = roads.build(scene, road, img, XMAS);
-const verge = grass.build(scene, road, ground, XMAS);
+const mown = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road) : undefined;
+const verge = grass.build(scene, road, ground, XMAS, mown);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
-const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS);
+const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, mown);
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
@@ -107,7 +109,10 @@ const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl,
 const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
-if (real) buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), ENTRY.scenery.includes('vines'));
+if (real) {
+  const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'));
+  if (mown) built['vines'] = vineyards.build(scene, road, ground, real, house);
+}
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }

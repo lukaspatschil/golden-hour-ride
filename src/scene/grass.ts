@@ -7,7 +7,8 @@ import type { Terrain } from './terrain';
 const V3 = THREE.Vector3;
 
 /** Grass along the verge, in chunks; only the near ones are built, one per frame at most. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, xmas: boolean) {
+/** mown(x, z): mown short there (between vine rows) */
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, xmas: boolean, mown?: (x: number, z: number) => boolean) {
   function grassTex() {
     const [c, g] = canvas2d(256, 256);
     for (let i = 0; i < 36; i++) {
@@ -48,7 +49,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, xmas: bo
       const x = p.x + r.x * side * d + t.x * j, z = p.z + r.z * side * d + t.z * j;
       let y = terrain.meshH(x, z);
       if (d < 6.8) y = Math.max(y, p.y + t.y * j - 0.72 * (d - 3.5) / 3.3);
-      const tall = 0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0);
+      const tall = (0.28 + rnd() * 0.5 + (d > 5 ? rnd() * 0.25 : 0)) * (mown && d > 6 && mown(x, z) ? 0.35 : 1);
       ps.set(x, y - 0.03, z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(0.5 + rnd() * 0.5, tall, 0.5 + rnd() * 0.5);
       mesh.setMatrixAt(k, m4.compose(ps, q, sc));
       mesh.setColorAt(k, col.setHSL(0.19 + rnd() * 0.07, 0.25 + rnd() * 0.25, 0.5 + rnd() * 0.25));

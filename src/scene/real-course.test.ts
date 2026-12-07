@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demH, realCourse } from './real-course';
+import { demH, NO_ROWS, NOT_VINE, realCourse } from './real-course';
 import type { CourseFile } from '../course/format';
 
 // A 3 × 2 grid (not square), its north-west corner at x 100, z -50 (not centred), 10 m apart; height = x + 1000·row.
@@ -21,5 +21,11 @@ describe('realCourse on a grid that is neither square nor centred', () => {
     expect(real.wood(100, -50)).toBe(false);
     expect(real.wood(0, 0)).toBe(false);
     expect(real.vine(120, -40)).toBe(false);          // no vineyards in this file
+  });
+  it('gives each vineyard point its row direction, in bit order', () => {
+    const vines = btoa(String.fromCharCode(0b010010)), rows = btoa(String.fromCharCode(37, NO_ROWS));   // points 1 and 4
+    const r = realCourse({ file: { ...file, osm: { ...file.osm!, vines, rows } }, heights: h })!;
+    expect([...r.rows]).toEqual([NOT_VINE, 37, NOT_VINE, NOT_VINE, NO_ROWS, NOT_VINE]);
+    expect([...real.rows].every(v => v === NOT_VINE)).toBe(true);
   });
 });

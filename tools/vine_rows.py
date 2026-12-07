@@ -1,0 +1,118 @@
+"""Measures which way the vine rows run in every vineyard cell of a built course, from basemap.at orthophotos.
+
+  python3 tools/vine_rows.py wienerwald        run after build_course.py; rewrites public/courses/<id>/course.json
+
+Needs Pillow and numpy (unlike build_course.py), e.g. in a venv: python3 -m venv .venv && .venv/bin/pip install pillow numpy.
+Tiles: basemap.at orthophoto (CC BY 4.0, Datenquelle: basemap.at), zoom 18 (about 0.4 m a pixel), cached in tools/.cache/ortho/.
+Per vineyard cell (osm.vines, in bit order) one byte goes to osm.rows: the rows' direction in whole degrees,
+0 = along +x (east), 90 = along +z (south), or 255 where the photo shows no rows (a fallow or grass parcel).
+The direction is the structure tensor's across 24 m of photo, then averaged with its neighbours (doubled angles,
+weighted by how clearly each shows rows), so the road's edge in a cell next to it is outvoted by the rows around.
+"""
+import base64, io, json, math, os, sys, time, urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_course import read_gpx, tm_inverse  # noqa: E402
+
+import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
+
+Z = 18
+URL = 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/%d/%d/%d.jpeg'
+CACHE = 'tools/.cache/ortho'
+CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
+NO_ROWS = 255
+FAINT = 0.17                      # coherence below this: no rows to see
+
+
+def tile(ty, tx):
+    path = '%s/%d/%d/%d.jpg' % (CACHE, Z, ty, tx)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        req = urllib.request.Request(URL % (Z, ty, tx), headers={'User-Agent': 'golden-hour-ride-course-builder'})
+        for attempt in range(4):
+            try:
+                body = urllib.request.urlopen(req, timeout=30).read(); break
+            except OSError:
+                if attempt == 3: raise
+                time.sleep(2 + attempt * 3)
+        open(path, 'wb').write(body); time.sleep(0.05)
+    return np.asarray(Image.open(path).convert('L'), dtype=np.float32)
+
+
+def merc(lat, lon):
+    """Pixel position at zoom Z, x east and y south like the course's x and z."""
+    n = 256 * 2 ** Z
+    return (lon + 180) / 360 * n, (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n
+
+
+def window(px, py, half, tiles):
+    x0, y0 = int(px) - half, int(py) - half
+    out = np.empty((2 * half, 2 * half), np.float32)
+    for ty in range(y0 // 256, (y0 + 2 * half - 1) // 256 + 1):
+        for tx in range(x0 // 256, (x0 + 2 * half - 1) // 256 + 1):
+            if (ty, tx) not in tiles: tiles[(ty, tx)] = tile(ty, tx)
+            t = tiles[(ty, tx)]
+            ax, ay = max(x0, tx * 256), max(y0, ty * 256)
+            bx, by = min(x0 + 2 * half, tx * 256 + 256), min(y0 + 2 * half, ty * 256 + 256)
+            out[ay - y0:by - y0, ax - x0:bx - x0] = t[ay - ty * 256:by - ty * 256, ax - tx * 256:bx - tx * 256]
+    return out
+
+
+def tensor(g):
+    """Doubled-angle vector of the rows' direction (x east, y south) and the coherence 0..1."""
+    gx, gy = np.zeros_like(g), np.zeros_like(g)
+    gx[:, 1:-1] = g[:, 2:] - g[:, :-2]; gy[1:-1] = g[2:] - g[:-2]
+    jxx, jyy, jxy = float((gx * gx).sum()), float((gy * gy).sum()), float((gx * gy).sum())
+    s = jxx + jyy + 1e-9
+    coh = math.hypot(jxx - jyy, 2 * jxy) / s
+    # the brightness changes most across the rows: the rows run at that angle + 90°, i.e. doubled angle + 180°
+    return -(jxx - jyy) / s, -2 * jxy / s, coh
+
+
+def measure(course, lat0, lon0):
+    t = course['terrain']; x0, z0, cell, nx, nz = t['x0'], t['z0'], t['cell'], t['nx'], t['nz']
+    bits = base64.b64decode(course['osm']['vines'])
+    cells = [i for i in range(nx * nz) if (bits[i >> 3] >> (i & 7)) & 1]
+    lat_c = math.radians((course['route']['lat'][0]))
+    half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
+    tiles, raw = {}, {}
+    for k, i in enumerate(cells):
+        ix, iz = i % nx, i // nx
+        la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
+        raw[i] = tensor(window(*merc(la, lo), half, tiles))
+        if len(tiles) > 4000: tiles.clear()
+        if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
+    out = bytearray()
+    for i in cells:
+        ix, iz = i % nx, i // nx
+        cx, cy, coh = raw[i]
+        if coh < FAINT: out.append(NO_ROWS); continue
+        sx, sy = 2 * cx * coh, 2 * cy * coh           # the cell itself counts double
+        for dz in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                j = (iz + dz) * nx + ix + dx
+                if (dx or dz) and j in raw and 0 <= ix + dx < nx:
+                    ax, ay, ac = raw[j]
+                    if ac >= FAINT: sx += ax * ac; sy += ay * ac
+        out.append(round(math.degrees(math.atan2(sy, sx) / 2)) % 180)
+    return out, len(cells)
+
+
+def main(cid):
+    path = 'public/courses/%s/course.json' % cid
+    course = json.load(open(path, encoding='utf-8'))
+    cfg = json.load(open('tools/courses/%s.json' % cid))
+    latlon = read_gpx(open(cfg['source']).read())
+    lat0 = (min(p[0] for p in latlon) + max(p[0] for p in latlon)) / 2; lon0 = (min(p[1] for p in latlon) + max(p[1] for p in latlon)) / 2
+    rows, n = measure(course, lat0, lon0)
+    bare = sum(r == NO_ROWS for r in rows)
+    print('vineyard cells %d: rows seen in %d, none in %d' % (n, n - bare, bare))
+    course['osm']['rows'] = base64.b64encode(bytes(rows)).decode()
+    if CREDIT not in course['credit']: course['credit'] += ' ' + CREDIT
+    open(path, 'wb').write(json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode())
+    print('wrote', path)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else 'wienerwald')
