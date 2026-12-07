@@ -60,9 +60,19 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     -.5, 0, .5, .5, 0, .5, .25, 1, 0,     -.5, 0, .5, .25, 1, 0, -.25, 1, 0,
     -.5, 0, -.5, -.5, 0, .5, -.25, 1, 0,   .5, 0, .5, .5, 0, -.5, .25, 1, 0], 3));
   hip.computeVertexNormals();
+  const gable = new THREE.BufferGeometry();        // a gabled roof (Satteldach): two slopes up to a ridge along the width
+  gable.setAttribute('position', new THREE.Float32BufferAttribute([
+    -.5, 0, -.5, -.5, 1, 0, .5, 1, 0,   -.5, 0, -.5, .5, 1, 0, .5, 0, -.5,
+    .5, 0, .5, .5, 1, 0, -.5, 1, 0,     .5, 0, .5, -.5, 1, 0, -.5, 0, .5], 3));
+  gable.computeVertexNormals();
+  const ends = new THREE.BufferGeometry();         // its gable ends: plaster triangles under the roof's ends
+  ends.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, .5, -.5, 1, 0, -.5, 0, -.5,   .5, 0, -.5, .5, 1, 0, .5, 0, .5], 3));
+  ends.computeVertexNormals();
   const B = real.osm.buildings, box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), plinth = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1 }), B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
+  const gabled = new THREE.InstancedMesh(gable, roofMat, B.length), gableEnds = new THREE.InstancedMesh(ends, new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }), B.length);
+  let ng = 0;
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
@@ -75,12 +85,16 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     walls.setMatrixAt(i, m4.compose(ps.set(x, span.top - h, z), q, sc.set(w, h, d)));
     plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - h - span.base + 0.3, d + 0.08)));
     walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
-    const tile = col.setHSL(...roofHSL(rnd()));
-    if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
+    const plaster = col.clone(), tile = col.setHSL(...roofHSL(rnd()));
+    if (pitched(w, d, h, roof) && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
+      const rh = Math.min(4.5, d * 0.5);
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
+    } else if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
-  walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf;
-  for (const m of [walls, plinth, pitched_, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng;
+  for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 
   // hedges and dry-stone walls, laid in short pieces that follow the ground
   const [hc, hg] = canvas2d(64, 64); hg.fillStyle = '#263a17'; hg.fillRect(0, 0, 64, 64);
