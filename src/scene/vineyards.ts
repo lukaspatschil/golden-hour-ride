@@ -15,7 +15,8 @@ export const inRows = (real: RealCourse, road: Road) => {
   const { nx, nz, rows, alleys } = real, fill: [number, number, number][] = [];
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
-    if (rows[i] !== NOT_VINE || real.wood(real.x0 + ix * real.cell, real.z0 + iz * real.cell)) continue;
+    if (rows[i] !== NOT_VINE || (rows[i - 1]! >= 180 && rows[i + 1]! >= 180 && rows[i - nx]! >= 180 && rows[i + nx]! >= 180)) continue;     // no rows beside it: nothing to take
+    if (real.wood(real.x0 + ix * real.cell, real.z0 + iz * real.cell)) continue;
     const nr = road.nearRoad(real.x0 + ix * real.cell, real.z0 + iz * real.cell);
     if (!nr || nr.d > 22) continue;
     const side = Math.sign(nr.side);               // nearRoad hands back one shared object: keep what we need
@@ -24,8 +25,8 @@ export const inRows = (real: RealCourse, road: Road) => {
       const nj = road.nearRoad(real.x0 + (j % nx) * real.cell, real.z0 + Math.floor(j / nx) * real.cell);
       return !!nj && Math.sign(nj.side) === side;
     };
-    // only a real gap (a track, a missing polygon): rows on two opposite sides
-    for (const [a, b] of [[i - 1, i + 1], [i - nx, i + nx]] as const) if (same(a) && same(b)) { fill.push([i, rows[a]!, alleys[a]!]); break; }
+    // the map's vineyards stop short of the road, the rows in the photos don't: a cell by the road takes a neighbour's rows
+    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (same(j)) { fill.push([i, rows[j]!, alleys[j]!]); break; }
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
   return (x: number, z: number) => {

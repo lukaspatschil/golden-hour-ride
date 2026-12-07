@@ -218,3 +218,12 @@ Problems and decisions taken without asking during the autonomous run through th
     - The mown edge into meadows is ragged: the verge grass looks up mown at a jittered spot too, and the pasture cut has a sine wobble.
     - Garden trees check the house before the road.
 - Gate: on this machine the load ran at 50–600 for hours and runs failed across all courses on timeouts. Wienerwald's first frame measured the same as the last commit when compared back to back (1716/1936 against 1734/1736 ms), both near the 1760 ms budget.
+- Reverted the "real gap only" fill. The mapped vineyards stop 20–40 m short of the road while the photos show rows up to the headland, so km 6 had lost its roadside rows. A cell by the road again takes a same-side neighbour's rows, and now its alley ground too. `inRows` skips cells with no row cell beside them before the `nearRoad` call, about 40 ms less at startup.
+- Startup profile for Wienerwald, first frame about 1750 ms:
+  - terrain 360 ms (the per-vertex sun walk dominates; it is shared with Leckhampton, so left alone)
+  - pines 200 ms
+  - buildings, vines, tracks and weather 200 ms
+  - pasture 120 ms
+  - shader compile and first render about 500 ms
+
+  The budget (1760 ms) has no headroom. The next large saving would be the terrain sun walk.
