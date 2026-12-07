@@ -144,14 +144,14 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
         const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1, k = isInner ? lo : (lo === i ? i + 1 : i);       // the vertex at 5.3 m
         if (!at(pos.getX(k), pos.getZ(k))) continue;
         if (isInner) a[i] = a[i + 1] = 1;
-        pos.setY(k, Math.min(pos.getY(k) - dyP + 0.08, ground(pos.getX(k), pos.getZ(k)) + 0.03));      // level with the road, or down to a lower yard
+        pos.setY(k, Math.min(pos.getY(k) - dyP + 0.08, ground(pos.getX(k), pos.getZ(k)) + 0.75));      // level with the road, or down to a yard lower than the verge (0.6 m under the road)
       }
       pos.needsUpdate = true; g.setAttribute('aPave', new THREE.BufferAttribute(a, 1)); g.computeVertexNormals();
     }
     shoulderMat.onBeforeCompile = s => {
       s.vertexShader = 'attribute float aPave; varying float vPave;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPave = aPave;');
       s.fragmentShader = 'varying float vPave;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        vec3 pv = vec3(0.4, 0.39, 0.37) + (dot(diffuseColor.rgb, vec3(0.333)) - 0.12) * 0.5;      // pale concrete, the gravel's grain kept
+        vec3 pv = vec3(0.43, 0.405, 0.36) + (dot(diffuseColor.rgb, vec3(0.333)) - 0.12) * 0.5;      // pale concrete, the gravel's grain kept
         pv = mix(pv, vec3(0.55, 0.54, 0.52), step(vMapUv.x, 0.07));                              // a granite kerb along the road
         diffuseColor.rgb = mix(diffuseColor.rgb, pv, smoothstep(0.3, 0.7, vPave));`);
     };

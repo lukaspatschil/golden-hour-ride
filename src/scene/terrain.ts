@@ -103,7 +103,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       const cav = Math.min(1.2, Math.max(0.6, 1 - (around - 4 * hk) * 0.06));
       tCol[k * 3]! *= cav; tCol[k * 3 + 1]! *= cav; tCol[k * 3 + 2]! *= cav;
       let lit = 1, far = coast ? 0 : smooth(450, 650, Math.hypot(x, z));      // the coast's storm has no sun to cast them
-      if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); if (nr) tRoad[k] = nr.d; }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach; aRoad: the headland
+      if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); if (nr) tRoad[k] = nr.side < 0 ? -nr.d : nr.d; }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach; aRoad: signed, so it interpolates through 0 across the road
       if (far > 0) for (let t = 20; t < 1400; t += 22 + t * 0.06) {   // walk toward the sun, longer strides further out; does a ridge get in the way?
         const px = x + sunDir.x * t, pz = z + sunDir.z * t;
         if (px < X0 || px > X1 || pz < Z0 || pz > Z1) break;

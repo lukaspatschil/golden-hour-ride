@@ -167,3 +167,15 @@ Problems and decisions taken without asking during the autonomous run through th
   - Road neighbours still count towards `seen`, so 697 cells are bare again instead of 711.
   - The rescue loop no longer wraps around the grid edge.
   - The terrain's road distance is filled in the shade loop's existing `nearRoad` call.
+- r6 look review (Gemini: vineyards 7.8/10, up from 7.1; course 7.2/10, up from 7.0):
+  - Regression fixed: town pavements had dropped to the terrain, which always lies 0.6 m under the road within 6 m, so the left pavement hid behind the tarmac edge. The pavement is now level with the road, and only follows a yard lower than that verge (`ground + 0.75`). Its concrete is a little warmer.
+  - Gable ends take the walls' plaster tone (`#d9d2c2`) instead of white.
+  - `vRoad` is signed, so it interpolates through 0 across the road and the headland fade holds where the 20 m vertices straddle the road.
+  - The parcel hash uses the row angle to the nearest 45°, because a 4° step between cells kilometres from the origin shifted the row count by dozens and showed as 20 m squares.
+  - Still open:
+    - At km 7 right, an under-row band about 12 m out has no 3D row standing on it. The shader can't know where pieces were dropped (tracks, trees).
+    - 4° lattice breaks between cells.
+    - Dark verge shoulders and grass cut off on the 20 m grid.
+    - Doors and fences in towns.
+    - Undergrowth in the woods.
+    - End posts and vineyard huts.

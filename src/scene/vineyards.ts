@@ -176,14 +176,17 @@ function stripes(terrain: Terrain, real: RealCourse) {
       if (code < 180.) {
         float a = radians(code), f = dot(wp, vec2(-sin(a), cos(a))) / ${ROW.toFixed(2)};
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
-        vec2 pc = mod(floor(vec2(f / 9., dot(wp, vec2(cos(a), sin(a))) / 110.)), 289.);      // parcels: strips of 9 rows, 110 m long
+        // parcels: about 9 rows by 110 m, laid on the angle to the nearest 45°, so cells a few degrees apart (kilometres from the
+        // origin, where a 4° turn shifts the row count by dozens) still share one parcel
+        float ap = radians(floor(code / 45. + 0.5) * 45.);
+        vec2 pc = mod(floor(vec2(dot(wp, vec2(-sin(ap), cos(ap))) / ${(ROW * 9).toFixed(2)}, dot(wp, vec2(cos(ap), sin(ap))) / 110.)), 289.);
         float h = fract(sin(dot(pc, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass by parcel; bare earth under each row
         vec3 alley = h < 0.25 ? vec3(l) * vec3(1.3, 1.05, 0.72) : h < 0.6 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
-        float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., vRoad);     // no bare earth on the headland, where no row stands
+        float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad));     // no bare earth on the headland, where no row stands
         float far = smoothstep(${(NEAR * 0.7).toFixed(1)}, ${NEAR.toFixed(1)}, length(vViewPosition));
         vec3 vine = mix(mix(alley, under, strip), mix(alley * 0.8, leaf, band), far);
         // from a rider's eye the walls hide the alleys within a few tens of metres: further out a vineyard is canopy, lit and shaded in bands
