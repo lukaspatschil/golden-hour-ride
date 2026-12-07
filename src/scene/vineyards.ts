@@ -29,8 +29,9 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
   const cross = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
   const apart = (i: number, j: number) => {      // does a track run between the middles of cells i and j?
     const px = x0 + (i % nx) * cell, pz = z0 + Math.floor(i / nx) * cell, qx = x0 + (j % nx) * cell, qz = z0 + Math.floor(j / nx) * cell;
-    return [...(segs.get(i) ?? []), ...(segs.get(j) ?? [])].some(([ax, az, bx, bz]) =>
-      cross(px, pz, qx, qz, ax!, az!) * cross(px, pz, qx, qz, bx!, bz!) < 0 && cross(ax!, az!, bx!, bz!, px, pz) * cross(ax!, az!, bx!, bz!, qx, qz) < 0);
+    const t = ([ax, az, bx, bz]: number[]) =>       // <= 0: a track vertex exactly on the line between the middles still parts them
+      cross(px, pz, qx, qz, ax!, az!) * cross(px, pz, qx, qz, bx!, bz!) <= 0 && cross(ax!, az!, bx!, bz!, px, pz) * cross(ax!, az!, bx!, bz!, qx, qz) < 0;
+    return !!(segs.get(i)?.some(t) || segs.get(j)?.some(t));
   };
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
@@ -38,7 +39,7 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
     // the map's vineyards stop short of the road, the rows in the photos don't: a cell on the road takes a neighbour's rows,
     // one on the verge only its inland neighbour's (a meadow's head by the road stays meadow)
     const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j) && !apart(i, j)) : around(i).filter(j => same(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
-    if (from !== undefined && from !== i && apart(i, from)) continue;
+    if (from !== undefined && d(i) > 10 && apart(i, from)) continue;
     if (from !== undefined && rows[from]! < 180) fill.push([i, rows[from]!, alleys[from]!]);
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
@@ -102,15 +103,15 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   };
   for (let i = 0; i < 170; i++) {                     // leaves in clumps round each shoot, deep inside, lit at the edges; gaps between
     const sx = rand() * W, sy = 0.72 + Math.pow(rand(), 0.85) * 0.98, spread = 12 + rand() * 14, k = 14 + rand() * 12;
-    for (let j = 0; j < k; j++) leaf(sx + (rand() - 0.5) * spread * 2, py(sy, 0) + (rand() - 0.5) * spread * 1.6, 4 + rand() * 4, 92 + rand() * 20, 32 + rand() * 12, 17 + rand() * 9);      // lit through by the evening sun, a mid green as in the photos
-    for (let j = 0; j < k * 0.7; j++) leaf(sx + (rand() - 0.5) * spread * 1.8, py(sy, 0) + (rand() - 0.6) * spread * 1.4, 3.5 + rand() * 3.5, 90 + rand() * 20, 34 + rand() * 10, 26 + rand() * 9);
+    for (let j = 0; j < k; j++) leaf(sx + (rand() - 0.5) * spread * 2, py(sy, 0) + (rand() - 0.5) * spread * 1.6, 4 + rand() * 4, 84 + rand() * 20, 32 + rand() * 12, 19 + rand() * 9);      // lit through by the evening sun, a warm mid green as in the photos
+    for (let j = 0; j < k * 0.7; j++) leaf(sx + (rand() - 0.5) * spread * 1.8, py(sy, 0) + (rand() - 0.6) * spread * 1.4, 3.5 + rand() * 3.5, 82 + rand() * 20, 34 + rand() * 10, 28 + rand() * 9);
     for (let j = 0; j < k * 0.2; j++) leaf(sx + (rand() - 0.5) * spread * 1.6, py(sy, 0) - rand() * spread * 0.8, 3 + rand() * 2.5, 82 + rand() * 14, 40 + rand() * 10, 30 + rand() * 10);
     if (rand() < 0.3) { g.strokeStyle = '#46602a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx, py(sy, 0)); g.quadraticCurveTo(sx + 8, py(sy + 0.25, 0), sx + (rand() - 0.5) * 26, py(Math.min(HIGH - 0.02, sy + 0.4), 0)); g.stroke(); }
   }
   for (let i = 0; i < 150; i++) {                     // the canopy's middle, so a row seen end-on is full, not two thin walls
     const sx = rand() * W, sy = 0.8 + rand() * 0.85;
     if (Math.abs(sx - W / 2 - 2) < 14 && rand() < 0.7) continue;      // keep mostly clear of the post, so it shows
-    for (let j = 0; j < 14; j++) leaf(sx + (rand() - 0.5) * 36, py(sy, 1) + (rand() - 0.5) * 28, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 17 + rand() * 9);
+    for (let j = 0; j < 14; j++) leaf(sx + (rand() - 0.5) * 36, py(sy, 1) + (rand() - 0.5) * 28, 4 + rand() * 3, 86 + rand() * 16, 34 + rand() * 10, 20 + rand() * 9);
   }
   for (let i = 0; i < 70; i++) {                      // shoots poking above the top wire, so the canopy's top is ragged, not ruled
     const sx = rand() * W, sy = 1.62 + rand() * 0.28;
@@ -184,11 +185,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
             for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
             const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
             if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
-            if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+            const stub = Math.hypot(x2 - x1, z2 - z1) < 1.8;      // no stubs standing alone at the headland: the row ends, with its post, where the stub began
             // the end post (Endsteher), leaning out toward the headland against the wires' pull
-            const [ex, ez, fx, fz] = d1 < HEADLAND ? [x1, z1, x1 - x2, z1 - z2] : [x2, z2, x2 - x1, z2 - z1], fl = Math.hypot(fx, fz);
-            ends.push(new THREE.Matrix4().compose(new THREE.Vector3(ex, meshH(ex, ez) - 0.1, ez),
-              new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(fx / fl * 0.26, 0.966, fz / fl * 0.26)), ONE));
+            const [ex, ez, fx, fz] = (d1 < HEADLAND) !== stub ? [x1, z1, x1 - x2, z1 - z2] : [x2, z2, x2 - x1, z2 - z1], fl = Math.hypot(fx, fz) || 1, px = ex + fx / fl * 0.15, pz = ez + fz / fl * 0.15;
+            ends.push(new THREE.Matrix4().compose(new THREE.Vector3(px, meshH(px, pz) - 0.1, pz),
+              new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(fx / fl * 0.2, 0.98, fz / fl * 0.2).normalize()), ONE));
+            if (stub) continue;
           }
         }
         const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
@@ -213,7 +215,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const update = (at: THREE.Vector3) => {
     for (const m of meshes) m.visible = m.boundingSphere!.center.distanceTo(at) < SHOW + m.boundingSphere!.radius;
   };
-  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1.8, 0.07).translate(0, 0.9, 0), new THREE.MeshStandardMaterial({ color: 0x80878b, roughness: 0.75, metalness: 0.2 }), ends.length);
+  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 1.65, 0.045).translate(0, 0.825, 0), new THREE.MeshStandardMaterial({ color: 0x5c6266, roughness: 0.88, metalness: 0.08 }), ends.length);
   ends.forEach((m, i) => post.setMatrixAt(i, m)); post.castShadow = true; post.receiveShadow = true; post.computeBoundingSphere(); scene.add(post);
   return { built: { pieces: n, tiles: tiles.size, ends: ends.length }, update };
 }

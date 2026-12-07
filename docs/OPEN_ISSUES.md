@@ -253,3 +253,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - Open: lone short pieces at parcel corners (a stub filter needs to know whether the row continues into the next cell), end posts and huts (the 18 mapped huts render as white houses), tree crown cards and forest floor, window variety, shaded rows' warmth.
 - Weingartenhütten: a building of 8 m or less in a vineyard cell, or a mapped 2.6 m hut/shed within a cell of one, is drawn as a timber or rough-stone hut under a low gable (no plaster, no window tile). Same `rnd()` draws per building as before (Wienerwald only has vines anyway).
 - End posts (Endsteher): where a row is trimmed at the headland, a 1.8 m galvanised post leaning 15° out toward the road, one InstancedMesh. Rows cut by a track or a tree get none yet.
+
+### Round 12 (Gemini 8.6 / 8.1, Opus code review)
+- Gemini conceded km 4 and km 6 (meadow by the road, on the ortho).
+- Huts: one storey (≤ 2.8 m) whatever the map's default height (8 untagged huts were 6 m timber towers); shed walls tinted like the gable ends. `apart()` counts a track vertex lying exactly on the line between two cell middles (12 such vertices in the data).
+- End posts slimmer (4.5 cm, 1.65 m), dark weathered grey, leaning 11.5°, foot 15 cm out from the row's end; a row whose last piece is a stub dropped at the headland still gets its post where the stub began.
+- Leaves a little warmer (hue −6 to −8°, core +2–3 % lightness), so rows in shade keep some golden-hour warmth.
+- Pasture by the vines: tufts end at smoothstep(.25, .45) (r12's .1–.3 left a 6–10 m bare sawtooth strip before the vines); their dry tint scaled to a third, like wine country's ground.
+- Open: window variety in towns, crown cards and forest floor (shared with other courses' trees unless gated), lone corner stubs inland.

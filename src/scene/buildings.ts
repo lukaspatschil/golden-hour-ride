@@ -73,7 +73,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), plinth = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1 }), B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   const gabled = new THREE.InstancedMesh(gable, roofMat, B.length), gableEnds = new THREE.InstancedMesh(ends, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.95, side: THREE.DoubleSide }), B.length);     // the walls' plaster tone
   // Weingartenhütten: a small building out in the vines is a timber or rough-stone hut under a low gable, no plastered windows
-  const shed = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 1 }), B.length);
+  const shed = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 1 }), B.length);      // as the gable ends' tint
   let ng = 0, ns = 0;
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
@@ -83,16 +83,15 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
-    const nearVine = () => [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)));
-    if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! < 3 && nearVine()))) {      // in the vines, or a mapped hut or shed (2.6 m) beside them
-      const wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
-      shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
+    if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! < 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut or shed (2.6 m) beside them
+      const top = span.top - h + Math.min(h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
+      shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, top - span.base, d)));      // one storey, whatever the map's default height
       shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
-      const ends = col.clone();
+      const endC = col.clone();
       q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
       const [rw, rd] = long ? [w, d] : [d, w];
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, ends);
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, endC);
       return;
     }
     const i = nw++;

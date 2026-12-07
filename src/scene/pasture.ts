@@ -45,13 +45,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
       vec4 fa = texelFetch(uField, gi, 0), fb = texelFetch(uField, gi + ivec2(0, 1), 0), fc = texelFetch(uField, gi + ivec2(1, 1), 0), fd = texelFetch(uField, gi + ivec2(1, 0), 0);
       vec4 fl = gu.x + gu.y <= 1. ? fa + (fd - fa) * gu.x + (fb - fa) * gu.y : fc + (fb - fc) * (1. - gu.x) + (fd - fc) * (1. - gu.y);
       #include <color_vertex>
-      vColor.rgb *= mix(vec3(0.8, 0.95, 0.7), vec3(1.3, 1.15, 0.75), fl.w) * 1.15;                 // same green-to-dry tint as the ground beneath`)
+      vColor.rgb *= mix(vec3(0.8, 0.95, 0.7), vec3(1.3, 1.15, 0.75), fl.w${mown ? ' * 0.3' : ''}) * 1.15;                 // same green-to-dry tint as the ground beneath (wine country's: a third of it, as the terrain)`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       objectNormal = normalize(vec3(fa.x - fd.x, ${TC.toFixed(1)}, fa.x - fb.x));                  // take the hillside's light, not a flat field's`)
       .replace('#include <begin_vertex>', `
       vec2 dc = abs(wxz - uMeadowC);
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
-                 * smoothstep(12.5, 16.5, fl.y) * (1. - ${mown ? 'smoothstep(0.1, 0.3, fl.z + smoothstep(0., 0.15, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.03)' : 'smoothstep(0.15, 0.5, fl.z)'});        // thin out far away, off the road, off the rock (by the vines: short of the cell's edge, where their wavering paint may begin, on a ragged line)
+                 * smoothstep(12.5, 16.5, fl.y) * (1. - ${mown ? 'smoothstep(0.25, 0.45, fl.z + smoothstep(0., 0.15, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.03)' : 'smoothstep(0.15, 0.5, fl.z)'});        // thin out far away, off the road, off the rock (by the vines: short of the cell's edge, where their wavering paint may begin, on a ragged line)
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);
