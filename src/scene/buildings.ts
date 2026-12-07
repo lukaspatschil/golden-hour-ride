@@ -108,12 +108,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
-    const span = fit, h = fit.h, r = Math.max(w, d) / 2;
+    const span = fit, h = Math.max(w, d) <= 4 ? Math.min(fit.h, 4.5) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a chapel or kiosk this small is no tower, whatever its mapped levels
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
-      const top = span.top - h + Math.min(h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
+      const top = span.top - fit.h + Math.min(fit.h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
       shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, top - span.base, d)));      // one storey, whatever the map's default height
       shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
       const endC = col.clone();
@@ -125,16 +125,16 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     }
     const i = nw++;
     // the storeys stand on the highest ground under the house; below them, down the slope, a plain plinth (Sockel)
-    walls.setMatrixAt(i, m4.compose(ps.set(x, span.top - h, z), q, sc.set(w, h, d)));
-    plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - h - span.base + 0.3, d + 0.08)));
+    walls.setMatrixAt(i, m4.compose(ps.set(x, top - h, z), q, sc.set(w, h, d)));
+    plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, top - h - span.base + 0.3, d + 0.08)));
     walls.setColorAt(i, col.setHSL(...wall));
     const plaster = col.clone(), tile = col.setHSL(...roofC);
     if (pitched(w, d, h, roof) && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
       const rh = Math.min(4.5, d * 0.5);
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
-    } else if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
-    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
+    } else if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
+    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
   walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;
   for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds, shed]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }

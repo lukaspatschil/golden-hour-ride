@@ -253,6 +253,7 @@ function stripes(terrain: Terrain, real: RealCourse, cells: Rows) {
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass, from the orthophoto; bare earth under each row
         vec3 alley = tone > 1.5 ? vec3(l) * vec3(1.4, 0.98, 0.62) : tone > 0.5 ? vec3(l) * vec3(1.38, 1.1, 0.58) : gc * vec3(0.9, 1.0, 0.8);     // as the photo shows the cell
+        alley = mix(gc * vec3(0.9, 1.0, 0.8), alley, smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad)));     // the headland is a grass turning strip, whatever the rows' alleys hold
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad));     // no bare earth on the headland, where no row stands
