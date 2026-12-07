@@ -205,3 +205,4 @@ Problems and decisions taken without asking during the autonomous run through th
   - The alleys' ground comes from the orthophoto, not a random parcel hash. `vine_rows.py` stores it in the low two bits of each `osm.rows` byte (angles are multiples of 4°): 0 = grass (g−r ≥ 10), 1 = straw, 2 = earth. `real-course.ts` decodes it into `alleys`. Within 160 m of the route, 57 % of the cells are green.
   - Leaf clumps are drawn across the texture seam so it tiles; the canopy core is lighter (L 17–26). This removes the dark slabs at each 5 m piece.
   - Garden trees have their own LCG. Before, their extra tries moved every later random tree and changed house colours. Their wall clearance is 1.5 m.
+- On a course with vineyards (Wienerwald), the dry-grass drift on open ground is 0.3 of what it was: the orthophotos show the meadows by the vineyards green, not tan. Lattice flood fill (one angle per parcel) is still open.
