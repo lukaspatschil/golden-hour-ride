@@ -246,10 +246,11 @@ def building_relations(cid, s, w, n, e):
     body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/building_relations.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
     return {(el['type'], el['id']): el for el in json.loads(body)['elements']}
 
-def vineyards(cid, s, w, n, e):
-    """landuse=vineyard outlines (ways and relation outers), as lists of (lat, lon); a query of its own so the main cache stays."""
-    q = '[out:json][timeout:180];(way["landuse"="vineyard"]({b});relation["landuse"="vineyard"]({b}););out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % (s, w, n, e))
-    body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/vineyards.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
+def vineyards(cid, s, w, n, e, tag='"landuse"="vineyard"', cache='vineyards'):
+    """Outlines of one area tag (landuse=vineyard; natural=scrub for thickets), outer and inner rings as lists of (lat, lon);
+    a query of its own so the main cache stays."""
+    q = '[out:json][timeout:180];(way[{t}]({b});relation[{t}]({b}););out geom;'.replace('{t}', tag).replace('{b}', '%.5f,%.5f,%.5f,%.5f' % (s, w, n, e))
+    body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/%s.json' % (cid, cache), data=urllib.parse.urlencode({'data': q}).encode())
     outer, inner = [], []
     for el in json.loads(body)['elements']:
         if el['type'] == 'way' and 'geometry' in el: outer.append([(p['lat'], p['lon']) for p in el['geometry']])
@@ -360,6 +361,9 @@ def build(cid):
                 e['members'] = [m for m in e['members'] if not (m.get('type') == 'way' and 'geometry' in m and (m.get('role') == 'inner') == (role == 'inner'))] + \
                     [{'type': 'way', 'role': role, 'geometry': [{'lat': a, 'lon': b} for a, b in r]} for r in join_rings(ws)]
     buildings, trees, lines, woods, wholes = osmlib.layers(els, local, inside, road_dist_far)
+    box = (min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners))
+    so, si = vineyards(cid, *box, tag='"natural"="scrub"', cache='scrub')       # thickets and copses read as woodland from the road
+    woods += [[local(a, b) for a, b in r] for r in so if len(r) >= 4]; wholes += [[local(a, b) for a, b in r] for r in si if len(r) >= 4]
     woods_b64, km2 = osmlib.wood_bits(woods, wholes, x0, z0, cell, nx, nz)
     print('buildings %d, trees %d, hedge/wall pieces %d, woodland %.1f km2' % (len(buildings), len(trees), len(lines), km2))
     vo, vi = vineyards(cid, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners))

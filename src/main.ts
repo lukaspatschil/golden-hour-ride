@@ -122,7 +122,7 @@ if (real) {
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
-const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane, coast: COAST, haze: course.file.far ? 0.45 : 1 });
+const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane, coast: COAST, haze: course.file.far ? 0.3 : 1 });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
 if (COAST) setWeather('storm', true);

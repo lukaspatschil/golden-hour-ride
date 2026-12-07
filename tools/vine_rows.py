@@ -25,6 +25,8 @@ CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
 NO_ROWS = 255
 FAINT = 0.12                      # coherence below this: no rows to see
 BARE_COH, BARE_GREEN = 0.25, 5     # weak rows on brown ground: a bare or tilled strip, not vines
+BROWN = -4                         # the middle 12 m browner than this: a bare strip, whatever its edges show
+MEADOW_COH, MEADOW_GREEN = 0.22, 12   # faint rows on clearly green ground: a meadow
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
@@ -79,13 +81,15 @@ def measure(course, lat0, lon0):
     cells = [i for i in range(nx * nz) if (bits[i >> 3] >> (i & 7)) & 1]
     lat_c = math.radians((course['route']['lat'][0]))
     half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
-    tiles, raw, bare = {}, {}, set()
+    tiles, raw, bare, green = {}, {}, set(), set()
     for k, i in enumerate(cells):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
         raw[i] = tensor(window(*merc(la, lo), half, tiles))
-        c = window(*merc(la, lo), half, tiles, rgb=True).reshape(-1, 3).mean(0)
-        if raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
+        px = window(*merc(la, lo), half, tiles, rgb=True)
+        c, m = px.reshape(-1, 3).mean(0), px[half // 2:-half // 2, half // 2:-half // 2].reshape(-1, 3).mean(0)
+        if (raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN) or m[1] - m[0] < BROWN: bare.add(i)
+        if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
     out = {}
@@ -101,7 +105,7 @@ def measure(course, lat0, lon0):
                     ax, ay, ac = raw[j]
                     if ac >= FAINT and j not in bare: sx += ax * ac; sy += ay * ac; seen += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
-        if i in bare or (coh < FAINT and seen < 5): out[i] = NO_ROWS; continue
+        if i in bare or (coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     out = bytearray(out[i] for i in cells)
     return out, len(cells)

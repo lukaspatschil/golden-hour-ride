@@ -62,8 +62,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   };
   for (let i = 0; i < 170; i++) {                     // leaves in clumps round each shoot, deep inside, lit at the edges; gaps between
     const sx = rand() * W, sy = 0.72 + Math.pow(rand(), 0.85) * 0.98, spread = 12 + rand() * 14, k = 14 + rand() * 12;
-    for (let j = 0; j < k; j++) leaf(sx + (rand() - 0.5) * spread * 2, py(sy, 0) + (rand() - 0.5) * spread * 1.6, 4 + rand() * 4, 88 + rand() * 20, 34 + rand() * 12, 11 + rand() * 9);
-    for (let j = 0; j < k * 0.7; j++) leaf(sx + (rand() - 0.5) * spread * 1.8, py(sy, 0) + (rand() - 0.6) * spread * 1.4, 3.5 + rand() * 3.5, 86 + rand() * 20, 36 + rand() * 10, 19 + rand() * 9);
+    for (let j = 0; j < k; j++) leaf(sx + (rand() - 0.5) * spread * 2, py(sy, 0) + (rand() - 0.5) * spread * 1.6, 4 + rand() * 4, 92 + rand() * 20, 32 + rand() * 12, 17 + rand() * 9);      // lit through by the evening sun, a mid green as in the photos
+    for (let j = 0; j < k * 0.7; j++) leaf(sx + (rand() - 0.5) * spread * 1.8, py(sy, 0) + (rand() - 0.6) * spread * 1.4, 3.5 + rand() * 3.5, 90 + rand() * 20, 34 + rand() * 10, 26 + rand() * 9);
     for (let j = 0; j < k * 0.2; j++) leaf(sx + (rand() - 0.5) * spread * 1.6, py(sy, 0) - rand() * spread * 0.8, 3 + rand() * 2.5, 82 + rand() * 14, 40 + rand() * 10, 30 + rand() * 10);
     if (rand() < 0.3) { g.strokeStyle = '#46602a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx, py(sy, 0)); g.quadraticCurveTo(sx + 8, py(sy + 0.25, 0), sx + (rand() - 0.5) * 26, py(Math.min(HIGH - 0.02, sy + 0.4), 0)); g.stroke(); }
   }
