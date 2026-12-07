@@ -23,9 +23,10 @@ describe('realCourse on a grid that is neither square nor centred', () => {
     expect(real.vine(120, -40)).toBe(false);          // no vineyards in this file
   });
   it('gives each vineyard point its row direction, in bit order', () => {
-    const vines = btoa(String.fromCharCode(0b010010)), rows = btoa(String.fromCharCode(37, NO_ROWS));   // points 1 and 4
+    const vines = btoa(String.fromCharCode(0b010010)), rows = btoa(String.fromCharCode(36 + 1, NO_ROWS));   // points 1 and 4: 36°, straw alleys
     const r = realCourse({ file: { ...file, osm: { ...file.osm!, vines, rows } }, heights: h })!;
-    expect([...r.rows]).toEqual([NOT_VINE, 37, NOT_VINE, NOT_VINE, NO_ROWS, NOT_VINE]);
+    expect([...r.rows]).toEqual([NOT_VINE, 36, NOT_VINE, NOT_VINE, NO_ROWS, NOT_VINE]);
+    expect([...r.alleys]).toEqual([0, 1, 0, 0, 0, 0]);
     expect([...real.rows].every(v => v === NOT_VINE)).toBe(true);
   });
 });

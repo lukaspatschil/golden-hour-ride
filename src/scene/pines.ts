@@ -119,7 +119,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
     g0 = spots.length;
-    const inHouse = gardens ? nearHouse(gardens, 0.5) : () => false;
+    const inHouse = gardens ? nearHouse(gardens, 1.5) : () => false;
+    let seed = 57;      // the gardens' own sequence, so the rest of the world stays put however many tries they take
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     if (gardens) for (const { b: [, , w, d, ang], fit: { x: bx, z: bz } } of gardens) {     // a tree or three in each garden, in front of the house or behind
       const c = Math.cos(ang!), sn = Math.sin(ang!), n = 3 + Math.floor(rnd() * 4);
       for (let k = 0, got = 0; k < n * 4 && got < n; k++) {      // a few tries each: most gardens are narrow

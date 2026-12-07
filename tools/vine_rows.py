@@ -4,8 +4,9 @@
 
 Needs Pillow and numpy (unlike build_course.py), e.g. in a venv: python3 -m venv .venv && .venv/bin/pip install pillow numpy.
 Tiles: basemap.at orthophoto (CC BY 4.0, Datenquelle: basemap.at), zoom 18 (about 0.4 m a pixel), cached in tools/.cache/ortho/.
-Per vineyard cell (osm.vines, in bit order) one byte goes to osm.rows: the rows' direction in whole degrees,
-0 = along +x (east), 90 = along +z (south), or 255 where the photo shows no rows (a fallow or grass parcel).
+Per vineyard cell (osm.vines, in bit order) one byte goes to osm.rows: the rows' direction in degrees, a multiple of STEP,
+0 = along +x (east), 90 = along +z (south), plus in the low two bits the alleys' ground as the photo shows it (0 grass,
+1 straw, 2 earth); or 255 where the photo shows no rows (a fallow or grass parcel).
 The direction is the structure tensor's across 24 m of photo, then averaged with its neighbours (doubled angles,
 weighted by how clearly each shows rows), so the road's edge in a cell next to it is outvoted by the rows around,
 and rounded to STEP degrees so the cells of one parcel share one lattice.
@@ -29,7 +30,7 @@ BROWN = -4                         # the middle 12 m browner than this: a bare s
 ROWS_E, RESCUE_E = 0.3, 0.15       # ...unless the photo has the rows' rhythm (2.2-3.6 m) this strongly: dry straw alleys
 MEADOW_COH, MEADOW_GREEN = 0.22, 12   # faint rows on clearly green ground: a meadow
 ROAD = 15                         # metres from the route
-SMOOTH = 3                        # fine texture below this (and no row rhythm): a meadow, though a neighbour's rows reach into the window
+SMOOTH = 2.5                        # fine texture below this (and no row rhythm): a meadow, though a neighbour's rows reach into the window
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
@@ -99,7 +100,7 @@ def measure(course, lat0, lon0):
     lat_c = math.radians((course['route']['lat'][0]))
     half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
     m_px = 12 / half
-    tiles, raw, bare, green, brown, smooth, energy = {}, {}, set(), set(), set(), set(), {}
+    tiles, raw, bare, green, brown, smooth, energy, tone = {}, {}, set(), set(), set(), set(), {}, {}
     for k, i in enumerate(cells):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
@@ -111,6 +112,7 @@ def measure(course, lat0, lon0):
         elif raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
         elif m[1] - m[0] < BROWN: brown.add(i)
         elif fine(g) < SMOOTH: smooth.add(i)
+        tone[i] = 0 if c[1] - c[0] >= 10 else 1 if c[1] - c[0] >= 4 else 2
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
@@ -171,7 +173,7 @@ def measure(course, lat0, lon0):
             best = max(near, key=lambda a: (near[a], a == out[i], -ad(a, out[i])))
             if near[best] > near.get(out[i], 0): snap[i] = best
         out.update(snap)
-    out = bytearray(out[i] for i in cells)
+    out = bytearray(out[i] if out[i] == NO_ROWS else out[i] + tone[i] for i in cells)      # the alleys' ground in the low bits
     return out, len(cells)
 
 

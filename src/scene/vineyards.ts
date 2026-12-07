@@ -57,8 +57,11 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   g.fillStyle = '#9ba2a6'; g.fillRect(W / 2, py(1.65, 1), 5, py(0, 1) - py(1.65, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
   g.fillStyle = '#6a7074'; g.fillRect(W / 2 + 4, py(1.65, 1), 1, py(0, 1) - py(1.65, 1));
   const leaf = (x: number, y: number, r: number, h: number, sat: number, l: number) => {
-    g.fillStyle = `hsl(${h},${sat}%,${l}%)`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rand() * 3.14, 0, 6.283); g.fill();
-    g.beginPath(); g.ellipse(x + r * 0.5, y - r * 0.4, r * 0.6, r * 0.5, 0, 0, 6.283); g.fill();     // a lobe, so the edge is ragged
+    g.fillStyle = `hsl(${h},${sat}%,${l}%)`; const t = rand() * 3.14;
+    for (const o of [-W, 0, W]) if (x + o > -2 * r && x + o < W + 2 * r) {      // across the texture's seam too, so it tiles along the row
+      g.beginPath(); g.ellipse(x + o, y, r, r * 0.8, t, 0, 6.283); g.fill();
+      g.beginPath(); g.ellipse(x + o + r * 0.5, y - r * 0.4, r * 0.6, r * 0.5, 0, 0, 6.283); g.fill();     // a lobe, so the edge is ragged
+    }
   };
   for (let i = 0; i < 170; i++) {                     // leaves in clumps round each shoot, deep inside, lit at the edges; gaps between
     const sx = rand() * W, sy = 0.72 + Math.pow(rand(), 0.85) * 0.98, spread = 12 + rand() * 14, k = 14 + rand() * 12;
@@ -70,7 +73,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   for (let i = 0; i < 150; i++) {                     // the canopy's middle, so a row seen end-on is full, not two thin walls
     const sx = rand() * W, sy = 0.8 + rand() * 0.85;
     if (Math.abs(sx - W / 2 - 2) < 14 && rand() < 0.7) continue;      // keep mostly clear of the post, so it shows
-    for (let j = 0; j < 14; j++) leaf(sx + (rand() - 0.5) * 36, py(sy, 1) + (rand() - 0.5) * 28, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 10 + rand() * 9);
+    for (let j = 0; j < 14; j++) leaf(sx + (rand() - 0.5) * 36, py(sy, 1) + (rand() - 0.5) * 28, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 17 + rand() * 9);
   }
   for (let i = 0; i < 70; i++) {                      // shoots poking above the top wire, so the canopy's top is ragged, not ruled
     const sx = rand() * W, sy = 1.62 + rand() * 0.28;
@@ -163,8 +166,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
 
 /** The rows drawn into the ground: the canopy as a band every ROW m, the mown grass between in its shade. */
 function stripes(terrain: Terrain, real: RealCourse) {
-  const { x0, z0, cell, nx, nz, rows } = real;
-  const tex = new THREE.DataTexture(rows as Uint8Array<ArrayBuffer>, nx, nz, THREE.RedFormat, THREE.UnsignedByteType);
+  const { x0, z0, cell, nx, nz, rows, alleys } = real;
+  const tex = new THREE.DataTexture(rows.map((r, i) => r < 180 ? r + alleys[i]! : r), nx, nz, THREE.RedFormat, THREE.UnsignedByteType);
   tex.needsUpdate = true;
   hook(terrain.mat, '|vineRows', s => {
     s.uniforms['uRows'] = { value: tex };
@@ -172,8 +175,9 @@ function stripes(terrain: Terrain, real: RealCourse) {
     {
       vec2 wp = vMapUv * 4., dw = fwidth(wp);          // derivatives outside the branch, which differs pixel to pixel at a vineyard's edge
       ivec2 ci = clamp(ivec2(floor((wp - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${cell.toFixed(1)} + 0.5)), ivec2(0), ivec2(${nx - 1}, ${nz - 1}));
-      float code = floor(texelFetch(uRows, ci, 0).r * 255. + 0.5);
+      float code = floor(texelFetch(uRows, ci, 0).r * 255. + 0.5), tone = mod(code, 4.);
       if (code < 180.) {
+        code -= tone;
         float a = radians(code), f = dot(wp, vec2(-sin(a), cos(a))) / ${ROW.toFixed(2)};
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
         // parcels: about 9 rows by 110 m, laid on the angle to the nearest 45°, so cells a few degrees apart (kilometres from the
@@ -182,8 +186,8 @@ function stripes(terrain: Terrain, real: RealCourse) {
         vec2 pc = mod(floor(vec2(dot(wp, vec2(-sin(ap), cos(ap))) / ${(ROW * 9).toFixed(2)}, dot(wp, vec2(cos(ap), sin(ap))) / 110.)), 289.);
         float h = fract(sin(dot(pc, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));
-        // between the rows: tilled earth, dry straw or mown grass by parcel; bare earth under each row
-        vec3 alley = h < 0.25 ? vec3(l) * vec3(1.3, 1.05, 0.72) : h < 0.6 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);
+        // between the rows: tilled earth, dry straw or mown grass, from the orthophoto; bare earth under each row
+        vec3 alley = tone > 1.5 ? vec3(l) * vec3(1.3, 1.05, 0.72) : tone > 0.5 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);     // as the photo shows the cell
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad));     // no bare earth on the headland, where no row stands

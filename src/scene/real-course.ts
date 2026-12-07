@@ -11,6 +11,7 @@ export interface RealCourse {
   /** is this spot mapped as woodland? */ wood(x: number, z: number): boolean;
   /** is this spot mapped as vineyard? */ vine(x: number, z: number): boolean;
   /** per grid cell: the vine rows' direction in degrees (0–179), NO_ROWS in a vineyard without visible rows, NOT_VINE elsewhere */ rows: Uint8Array;
+  /** per grid cell: the ground between the rows in the photo, 0 grass, 1 straw, 2 earth */ alleys: Uint8Array;
 }
 
 export const NO_ROWS = 255, NOT_VINE = 254;
@@ -28,10 +29,14 @@ export function realCourse({ file: f, heights }: Course): RealCourse | null {
     const i = iz * nx + ix; return ((b[i >> 3]! >> (i & 7)) & 1) === 1;
   };
   const vines = bytes(osm.vines ?? ''), dirs = bytes(osm.rows ?? ''), rows = new Uint8Array(nx * nz).fill(NOT_VINE);
-  for (let i = 0, k = 0; i < nx * nz; i++) if ((vines[i >> 3]! >> (i & 7)) & 1) rows[i] = dirs[k++] ?? NO_ROWS;
+  const alleys = new Uint8Array(nx * nz);
+  for (let i = 0, k = 0; i < nx * nz; i++) if ((vines[i >> 3]! >> (i & 7)) & 1) {
+    const d = dirs[k++] ?? NO_ROWS;          // degrees in steps of 4, the alleys' ground in the low two bits
+    rows[i] = d < 180 ? d & 0xfc : d; alleys[i] = d < 180 ? d & 3 : 0;
+  }
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: bit(bytes(osm.woods)), vine: bit(vines), rows,
+    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys,
   };
 }
 

@@ -200,3 +200,8 @@ Problems and decisions taken without asking during the autonomous run through th
   - Parcel bins: 180° is now 0°.
   - The gap fill uses the grid cell, not a hard-coded 20 m.
 - Wienerwald's first frame is close to its budget: 1710–1775 ms against 1760, measured at load average 50–95 on this machine. One gate run failed by 15 ms; three more passed.
+- r7 map review fixes:
+  - Meadow rule threshold `fine < 2.5` (was 3). It blanked 109 real vine cells with fine 2.25–3. Bare cells: 758.
+  - The alleys' ground comes from the orthophoto, not a random parcel hash. `vine_rows.py` stores it in the low two bits of each `osm.rows` byte (angles are multiples of 4°): 0 = grass (g−r ≥ 10), 1 = straw, 2 = earth. `real-course.ts` decodes it into `alleys`. Within 160 m of the route, 57 % of the cells are green.
+  - Leaf clumps are drawn across the texture seam so it tiles; the canopy core is lighter (L 17–26). This removes the dark slabs at each 5 m piece.
+  - Garden trees have their own LCG. Before, their extra tries moved every later random tree and changed house colours. Their wall clearance is 1.5 m.
