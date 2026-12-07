@@ -144,7 +144,7 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
     shoulderMat.onBeforeCompile = s => {
       s.vertexShader = 'attribute float aPave; varying float vPave;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPave = aPave;');
       s.fragmentShader = 'varying float vPave;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))) * vec3(1.4, 1.34, 1.24) + 0.06, step(0.5, vPave));`);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.33) + (dot(diffuseColor.rgb, vec3(0.333)) - 0.12) * 0.6, smoothstep(0.3, 0.7, vPave));      // pale concrete, the gravel's grain kept`);
     };
   };
   return { mesh, mat, pave };

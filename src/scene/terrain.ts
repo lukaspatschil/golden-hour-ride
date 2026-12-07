@@ -71,7 +71,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
-    const FOREST = new THREE.Color(0.09, 0.2, 0.1), LITTER = new THREE.Color(0.2, 0.16, 0.1), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
+    const FOREST = new THREE.Color(0.06, 0.22, 0.09), LITTER = new THREE.Color(0.2, 0.16, 0.1), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
       let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
@@ -123,7 +123,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
     float l2 = dot(r2, vec3(0.333)), l3 = dot(r3, vec3(0.333));
     vec3 rc = mix(r1, r2, 0.4) * (0.35 + l2 * 1.2 + l3 * 1.6);                          // light and dark bands across whole rock faces
-    float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9);                     // ragged edges where grass gives way to rock
+    float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9) * (1. - vWood);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);${coast ? CLIFF : ''}
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
     {      // woodland seen from afar: crowns about 7 m across, dark gaps between, averaging out where they get finer than a pixel
@@ -144,7 +144,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       if (vWood > 0.01 && aq < 0.99) {
         #define HQ(o) fract(sin(dot(mod(iq + o, 289.), vec2(127.1, 311.7))) * 43758.5453)      // wrapped after the offset: no seam
         float nq = mix(mix(HQ(vec2(0)), HQ(vec2(1, 0)), uq.x), mix(HQ(vec2(0, 1)), HQ(vec2(1)), uq.x), uq.y);
-        diffuseColor.rgb *= mix(1., mix(0.7 + nq * 0.55, 0.96, aq), vWood);
+        diffuseColor.rgb *= mix(1., mix(0.55 + nq * 0.75, 0.96, aq), vWood);
       }
     }`);
   };

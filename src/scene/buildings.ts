@@ -12,7 +12,9 @@ const V3 = THREE.Vector3;
 /** The houses a 'town' course draws (on the road or on a cliff they are left out), with their fitted walls. */
 export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number) => number) {
   const roadAt = (x: number, z: number) => road.nearRoad(x, z)?.d ?? null;
-  return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, meshH); return fit ? [{ b, fit }] : []; });
+  // by the road the ground a house stands on is the pavement, level with the road (road.ts pave), not the verge below it
+  const ground = (x: number, z: number) => { const nr = road.nearRoad(x, z); return nr && nr.d < 9 ? Math.max(meshH(x, z), nr.y + 0.08) : meshH(x, z); };
+  return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, ground); return fit ? [{ b, fit }] : []; });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */
 export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: number; z: number } }[], m: number) {
@@ -57,7 +59,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   hip.computeVertexNormals();
   const B = real.osm.buildings, box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
-  const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
+  const walls = new THREE.InstancedMesh(box, wallMat, B.length), plinth = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1 }), B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
@@ -66,14 +68,16 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     const i = nw++;
     q.setFromAxisAngle(up, -ang);
-    walls.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
+    // the storeys stand on the highest ground under the house; below them, down the slope, a plain plinth (Sockel)
+    walls.setMatrixAt(i, m4.compose(ps.set(x, span.top - h, z), q, sc.set(w, h, d)));
+    plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - h - span.base + 0.3, d + 0.08)));
     walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
     const tile = col.setHSL(...roofHSL(rnd()));
     if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
-  walls.count = nw; pitched_.count = np; flat.count = nf;
-  for (const m of [walls, pitched_, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf;
+  for (const m of [walls, plinth, pitched_, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 
   // hedges and dry-stone walls, laid in short pieces that follow the ground
   const [hc, hg] = canvas2d(64, 64); hg.fillStyle = '#263a17'; hg.fillRect(0, 0, 64, 64);

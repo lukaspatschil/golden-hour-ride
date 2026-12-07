@@ -54,8 +54,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   g.strokeStyle = '#888c8e'; g.lineWidth = 1.2;
   for (const m of [0.68, 1.05, 1.4]) { g.beginPath(); g.moveTo(0, py(m, 1)); g.lineTo(W, py(m, 1)); g.stroke(); }
-  g.fillStyle = '#989fa3'; g.fillRect(W / 2, py(1.82, 1), 6, py(0, 1) - py(1.82, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
-  g.fillStyle = '#6e7376'; g.fillRect(W / 2 + 4, py(1.82, 1), 2, py(0, 1) - py(1.82, 1));
+  g.fillStyle = '#7a8083'; g.fillRect(W / 2, py(1.5, 1), 4, py(0, 1) - py(1.5, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
+  g.fillStyle = '#5c6164'; g.fillRect(W / 2 + 3, py(1.5, 1), 1, py(0, 1) - py(1.5, 1));
   const leaf = (x: number, y: number, r: number, h: number, sat: number, l: number) => {
     g.fillStyle = `hsl(${h},${sat}%,${l}%)`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rand() * 3.14, 0, 6.283); g.fill();
     g.beginPath(); g.ellipse(x + r * 0.5, y - r * 0.4, r * 0.6, r * 0.5, 0, 0, 6.283); g.fill();     // a lobe, so the edge is ragged
@@ -89,11 +89,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...[a, b, cc, d][i]!); N.push(...n); UV.push(uv[i * 2]!, uv[i * 2 + 1]!); }
   };
-  const lo = 0.27, hi = 0.2, ly = 0.7, lz = 0.71, eu = 0.6 / PIECE;
+  const lo = 0.27, hi = 0.2, ly = 0.7, lz = 0.71;
   quad([-.5, 0, lo], [.5, 0, lo], [.5, HIGH, hi], [-.5, HIGH, hi], [0, ly, lz], [0, .5, 1, .5, 1, 1, 0, 1]);
-  quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1, .5, 0, .5, 0, 1, 1, 1]);
-  quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, 1, 0], [0, 0, 1, 0, 1, .5, 0, .5]);
-  quad([0, 0, -lo], [0, 0, lo], [0, HIGH, hi], [0, HIGH, -hi], [0, 1, 0], [.3, .5, .3 + eu, .5, .3 + eu, 1, .3, 1]);
+  quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1.37, .5, .37, .5, .37, 1, 1.37, 1]);
+  quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, ly, lz], [0, 0, 1, 0, 1, .5, 0, .5]);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -121,6 +120,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const deg = rows[iz * nx + ix]!, cx = x0 + ix * cell, cz = z0 + iz * cell;
     if (deg >= 180 || !near(cx, cz)) continue;
     const a = deg * Math.PI / 180, vigour = spotRandom(cx, cz);
+    ay.set(0, 0.82 + vigour * 0.1, 0);      // canopy tops 1.6–1.8 m: from the saddle you look over the near rows
     az.set(-Math.sin(a), 0, Math.cos(a));
     const at = road.nearRoad(cx, cz), side = at && at.d < 30 ? Math.sign(at.side) : 0;
     for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
@@ -137,7 +137,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       }
       const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
       const y1 = meshH(x1, z1), y2 = meshH(x2, z2);
-      const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1), ay, az).setPosition(mx, (y1 + y2) / 2 - 0.06, mz);
+      const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1).multiplyScalar(1.08), ay, az).setPosition(mx, (y1 + y2) / 2 - 0.06, mz);
       const k = Math.floor(mx / TILE) * 4096 + Math.floor(mz / TILE);
       if (!tiles.has(k)) { tiles.set(k, []); tints.set(k, []); }
       tiles.get(k)!.push(m);
