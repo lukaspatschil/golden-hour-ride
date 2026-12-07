@@ -5,6 +5,7 @@ import type { RealCourse } from './real-course';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 import { houseFit, nearRoute, treesPer } from '../course/placement';
+import { nearHouse } from './buildings';
 
 const V3 = THREE.Vector3;
 
@@ -109,18 +110,21 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   };
   const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
   const spots: [number, number, number][] = [];
+  let g0 = Infinity;
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
     for (const b of real.osm.buildings) { const [bx, bz, w0, d0] = b, w = Math.max(w0, d0);
       if (forest && !houseFit(b, (x, z) => road.nearRoad(x, z)?.d ?? null, meshH)) continue;      // a skipped house leaves no clearing
       for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
+    g0 = spots.length;
+    const inHouse = gardens ? nearHouse(gardens, 2) : () => false;
     if (gardens) for (const { b: [bx, bz, w, d, ang] } of gardens) {     // a tree or three in each garden, behind the house from the road
       const c = Math.cos(ang!), sn = Math.sin(ang!), n = 3 + Math.floor(rnd() * 4);
       for (let k = 0; k < n; k++) {
         const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 5 + rnd() * 8);
         const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c, nr = road.nearRoad(x, z);
-        if (nr && nr.d < 12) continue;      // the street side stays open; a garden is behind the house
+        if ((nr && nr.d < 12) || inHouse(x, z)) continue;      // the street side stays open; a garden is behind the house, not in the next one
         spots.push([x, meshH(x, z), z]);
       }
     }
@@ -157,7 +161,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const fol = sets[0]!.fol;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
-    const s = 0.9 + rnd() * 0.9;
+    const s = i >= g0 && i < broad ? 0.5 + rnd() * 0.4 : 0.9 + rnd() * 0.9;      // garden trees: fruit and ornamental, smaller than the forest's
     const set = sets[kind[i]!]!, j = set.at++;
     ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
     m4.compose(ps, q, sc); set.fol.setMatrixAt(j, m4); set.trunk.setMatrixAt(j, m4);

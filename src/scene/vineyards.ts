@@ -7,7 +7,7 @@ import type { Terrain } from './terrain';
 
 /** Metres between vine rows (Thermenlinie: 2.5–3 m, wide enough for a tractor). */
 export const ROW = 2.8;
-const NEAR = 160, SHOW = 350, PIECE = 5, HIGH = 1.95, CANOPY = 1.72, HEADLAND = 7, THICK = 0.55, TILE = 200;
+const NEAR = 160, SHOW = 350, PIECE = 5, HIGH = 1.95, HEADLAND = 7, TILE = 200;
 
 /** Is this a vineyard with rows (mowed short between them)? For the meadow and the verge. First carries the rows up to
  *  the road: the mapped vineyards stop short of it, and a 20 m cell whose middle is on the verge misses them. */
@@ -54,8 +54,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   g.strokeStyle = '#888c8e'; g.lineWidth = 1.2;
   for (const m of [0.68, 1.05, 1.4]) { g.beginPath(); g.moveTo(0, py(m, 1)); g.lineTo(W, py(m, 1)); g.stroke(); }
-  g.fillStyle = '#989fa3'; g.fillRect(0, py(1.82, 1), 6, py(0, 1) - py(1.82, 1));      // the galvanised post, once a stretch
-  g.fillStyle = '#6e7376'; g.fillRect(4, py(1.82, 1), 2, py(0, 1) - py(1.82, 1));
+  g.fillStyle = '#989fa3'; g.fillRect(W / 2, py(1.82, 1), 6, py(0, 1) - py(1.82, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
+  g.fillStyle = '#6e7376'; g.fillRect(W / 2 + 4, py(1.82, 1), 2, py(0, 1) - py(1.82, 1));
   const leaf = (x: number, y: number, r: number, h: number, sat: number, l: number) => {
     g.fillStyle = `hsl(${h},${sat}%,${l}%)`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rand() * 3.14, 0, 6.283); g.fill();
     g.beginPath(); g.ellipse(x + r * 0.5, y - r * 0.4, r * 0.6, r * 0.5, 0, 0, 6.283); g.fill();     // a lobe, so the edge is ragged
@@ -71,6 +71,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const sx = rand() * W, sy = 0.8 + rand() * 0.85;
     for (let j = 0; j < 12; j++) leaf(sx + (rand() - 0.5) * 30, py(sy, 1) + (rand() - 0.5) * 24, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 10 + rand() * 9);
   }
+  for (let i = 0; i < 70; i++) {                      // shoots poking above the top wire, so the canopy's top is ragged, not ruled
+    const sx = rand() * W, sy = 1.62 + rand() * 0.28;
+    for (let j = 0; j < 5; j++) leaf(sx + (rand() - 0.5) * 14, py(sy, 0) + (rand() - 0.3) * 18, 3 + rand() * 3, 86 + rand() * 18, 36 + rand() * 10, 16 + rand() * 12);
+  }
   for (let i = 0; i < 22; i++) {                      // a few bunches hanging under the leaves
     const x = rand() * W, y = py(0.74 + rand() * 0.12, 0);
     for (let k = 0; k < 8; k++) { g.fillStyle = `hsl(${70 + rand() * 12},42%,${30 + rand() * 12}%)`; g.beginPath(); g.arc(x + (rand() - 0.5) * 8, y + k * 2, 2.6, 0, 6.283); g.fill(); }
@@ -78,17 +82,18 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   g.clearRect(0, py(HIGH, 0) - 1, W, 2); g.clearRect(0, py(0, 0) - 1, W, 2);     // nothing bleeds across the bands' edge
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = GL.maxAniso;
 
-  // in a unit box (x along the row, y up, z across): two leaf faces THICK apart, a leafy top, the stems between.
-  // The faces' normals lean up, so a row shades like a rounded hedge of leaves, not a flat card.
+  // x along the row (a unit, stretched to the piece), y up and z across in metres, so the normals are not skewed by the
+  // instance's scale: two leaf faces leaning in from 0.64 m apart at the foot to 0.24 m at the top, the stems between,
+  // and a leaf card across the row so a row seen end-on is full. Normals lean up: a row shades like a rounded hedge.
   const geo = new THREE.BufferGeometry(), P: number[] = [], N: number[] = [], UV: number[] = [];
   const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...[a, b, cc, d][i]!); N.push(...n); UV.push(uv[i * 2]!, uv[i * 2 + 1]!); }
   };
-  const lean = [0.55, 0.83], topY = CANOPY / HIGH;
-  quad([-.5, 0, .5], [.5, 0, .5], [.5, 1, .5], [-.5, 1, .5], [0, lean[1]!, lean[0]!], [0, .5, 1, .5, 1, 1, 0, 1]);
-  quad([.5, 0, -.5], [-.5, 0, -.5], [-.5, 1, -.5], [.5, 1, -.5], [0, lean[1]!, -lean[0]!], [1, .5, 0, .5, 0, 1, 1, 1]);
-  quad([-.5, topY, .5], [.5, topY, .5], [.5, topY, -.5], [-.5, topY, -.5], [0, 1, 0], [0, .75, 1, .75, 1, .9, 0, .9]);
-  quad([-.5, 0, 0], [.5, 0, 0], [.5, 1, 0], [-.5, 1, 0], [0, 1, 0], [0, 0, 1, 0, 1, .5, 0, .5]);
+  const lo = 0.32, hi = 0.12, ly = 0.7, lz = 0.71, eu = 0.6 / PIECE;
+  quad([-.5, 0, lo], [.5, 0, lo], [.5, HIGH, hi], [-.5, HIGH, hi], [0, ly, lz], [0, .5, 1, .5, 1, 1, 0, 1]);
+  quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1, .5, 0, .5, 0, 1, 1, 1]);
+  quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, 1, 0], [0, 0, 1, 0, 1, .5, 0, .5]);
+  quad([0, 0, -lo], [0, 0, lo], [0, HIGH, hi], [0, HIGH, -hi], [0, 1, 0], [.3, .5, .3 + eu, .5, .3 + eu, 1, .3, 1]);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -99,8 +104,6 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       #ifdef USE_INSTANCING
         vMapUv.x *= length(instanceMatrix[0].xyz) / ${PIECE.toFixed(1)};
       #endif`);
-    if (m === mat) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',      // both sides lit alike, as leaves are
-      THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0'));
   };
 
   // trees in the vineyards (walnuts, cherries) keep a little room
@@ -108,12 +111,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   for (const [x, z] of real.osm.trees) for (const dx of [-4, 0, 4]) for (const dz of [-4, 0, 4]) treeAt.add(tk(x + dx, z + dz));
   const roadD = (x: number, z: number) => road.nearRoad(x, z)?.d ?? 99;
   const near = nearRoute(road.P, NEAR), tiles = new Map<number, THREE.Matrix4[]>(), col = new THREE.Color(), tints = new Map<number, THREE.Color[]>();
-  const ax = new THREE.Vector3(), ay = new THREE.Vector3(0, HIGH, 0), az = new THREE.Vector3();
+  const ax = new THREE.Vector3(), ay = new THREE.Vector3(0, 1, 0), az = new THREE.Vector3();
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
     const deg = rows[iz * nx + ix]!, cx = x0 + ix * cell, cz = z0 + iz * cell;
     if (deg >= 180 || !near(cx, cz)) continue;
     const a = deg * Math.PI / 180, vigour = spotRandom(cx, cz);
-    az.set(-Math.sin(a) * THICK, 0, Math.cos(a) * THICK);
+    az.set(-Math.sin(a), 0, Math.cos(a));
     const at = road.nearRoad(cx, cz), side = at && at.d < 30 ? Math.sign(at.side) : 0;
     for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
       const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2, nr = road.nearRoad(mx0, mz0);
@@ -125,7 +128,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
         const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
         if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
-        if (Math.hypot(x2 - x1, z2 - z1) < 0.5) continue;
+        if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
       }
       const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
       const y1 = meshH(x1, z1), y2 = meshH(x2, z2);
@@ -178,7 +181,12 @@ function stripes(terrain: Terrain, real: RealCourse) {
         // from a rider's eye the walls hide the alleys within a few tens of metres: further out a vineyard is canopy, lit and shaded in bands
         float cover = smoothstep(25., 90., length(vViewPosition));
         vine = mix(vine, mix(leaf * 0.72, leaf, band) * mix(1., 0.86, far), cover * far);
-        vine = mix(vine, mix(mix(alley * 0.8, leaf, 0.62), leaf * 0.86, cover), smoothstep(0.4, 0.95, w));
+        // under a pixel the rows average out, but not to one flat green: looking down a row's alleys shows them, looking across shows only canopy,
+        // and each parcel has its own vigour
+        vec2 vd = normalize(wp - cameraPosition.xz);
+        float open = pow(abs(dot(vd, vec2(cos(a), sin(a)))), 6.) * (1. - cover * 0.5);
+        vec3 avg = mix(leaf * 0.86, mix(alley, leaf, 0.45), open) * (0.82 + h * 0.36);
+        vine = mix(vine, avg, smoothstep(0.4, 0.95, w));
         gc = vine;
       }
     }

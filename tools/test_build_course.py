@@ -79,7 +79,7 @@ class Footprints(unittest.TestCase):
         self.assertEqual(len(osm.wings(rect)), 1)
         ell = [(0, 0), (60, 0), (60, 12), (12, 12), (12, 48), (0, 48), (0, 0)]     # an L: a 60 m wing and a 36 m wing
         boxes = osm.wings(ell)
-        self.assertGreater(len(boxes), 1)
+        self.assertEqual(len(boxes), 2)       # one box per wing, not a row of little houses
         covered = sum(w * d for _, _, w, d, _ in boxes)
         self.assertAlmostEqual(covered, osm.area(ell), delta=osm.area(ell) * 0.2)    # the courtyard of the L stays open
         for x, z, w, d, _ in boxes: self.assertTrue(-1 <= x <= 61 and -1 <= z <= 49)

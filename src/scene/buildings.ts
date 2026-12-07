@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
-import { houseFit, pitched, roofHSL, wallHSL } from '../course/placement';
+import { houseFit, pitched, roofHSL, spotRandom, wallHSL } from '../course/placement';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 
@@ -15,7 +15,7 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
   return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, meshH); return fit ? [{ b, fit }] : []; });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */
-export function nearHouse(houses: ReturnType<typeof drawn>, m: number) {
+export function nearHouse(houses: readonly { b: readonly number[] }[], m: number) {
   const cells = new Set<number>(), key = (x: number, z: number) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
   for (const { b: [x, z, w, d] } of houses) { const r = Math.max(w!, d!) / 2 + m; for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) cells.add(key(x! + dx, z! + dz)); }
   return (x: number, z: number) => cells.has(key(x, z));
@@ -64,7 +64,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
     const tile = col.setHSL(...roofHSL(rnd()));
     if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
-    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile); }
+    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
   walls.count = nw; pitched_.count = np; flat.count = nf;
   for (const m of [walls, pitched_, flat]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }

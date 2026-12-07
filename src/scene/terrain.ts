@@ -67,19 +67,23 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const tMix = new Float32Array(NV * 2);
+  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV);
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
-    const FOREST = new THREE.Color(0.14, 0.2, 0.09), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
+    const FOREST = new THREE.Color(0.08, 0.17, 0.13), LITTER = new THREE.Color(0.3, 0.24, 0.16), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
-      const rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny), sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
+      let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
+      const sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)));
       if (coast) col.lerp(gorse, smooth(0.6, 0.72, fbm(x / 16 + 3, z / 16 + 8, 3)) * 0.75).lerp(heath, smooth(0.58, 0.7, fbm(x / 38 + 21, z / 38 + 4, 3)) * 0.6);   // gorse in yellow drifts, heather in dusty purple
       if (woods && real!.wood(x, z)) {         // under a closed canopy the ground reads as the crowns from afar: dark, mottled green
         const nr = road.nearRoad(x, z), m = fbm(x / 24 + 11, z / 24 + 5, 3);
-        col.lerp(FOREST, smooth(5, 18, nr ? nr.d : 99)).multiplyScalar(0.75 + 0.5 * m);      // crowns in light and shade
+        tWood[k] = smooth(5, 18, nr ? nr.d : 99);
+        col.lerp(LITTER, smooth(4, 9, nr ? nr.d : 99) * 0.8);      // in the shade of the trees: last year's leaves, not meadow
+        col.lerp(FOREST, tWood[k]!).multiplyScalar(0.75 + 0.5 * m);      // crowns in light and shade
+        rk *= 0.15;          // a steep wooded slope is still canopy, not rock
       }
       col.lerp(white, rk);   // tint the grass, leave rock alone
       if (xmas) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
@@ -87,6 +91,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     }
     tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
     tGeo.setAttribute('aMix', new THREE.BufferAttribute(tMix, 2));
+    tGeo.setAttribute('aWood', new THREE.BufferAttribute(tWood, 1));
     // Relief that reads from far away: gullies darker, crests lighter, and ridges casting long shadows across distant slopes.
     const shade = new Float32Array(NV);
     for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
@@ -111,8 +116,8 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   mat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
     s.uniforms['uRock'] = { value: rockMap }; s.uniforms['uSunAmt'] = U.sunAmt;
     const tp = coast ? ' varying vec3 vTP, vTN;' : '';        // the coast's cliffs are sampled from three sides
-    s.vertexShader = 'attribute vec2 aMix; attribute float aShade; varying vec2 vMix; varying float vShade;' + tp + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade;' + (coast ? ' vTP = position; vTN = normal;' : ''));
-    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade;' + tp + '\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.vertexShader = 'attribute vec2 aMix; attribute float aShade, aWood; varying vec2 vMix; varying float vShade, vWood;' + tp + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vWood = aWood;' + (coast ? ' vTP = position; vTN = normal;' : ''));
+    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade, vWood;' + tp + '\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
     gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.05, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
@@ -120,7 +125,20 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     vec3 rc = mix(r1, r2, 0.4) * (0.35 + l2 * 1.2 + l3 * 1.6);                          // light and dark bands across whole rock faces
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);${coast ? CLIFF : ''}
-    diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);`);
+    diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
+    {      // woodland seen from afar: crowns about 7 m across, dark gaps between, averaging out where they get finer than a pixel
+      vec2 cp = vMapUv * 4. / 7., ip = floor(cp), fp = fract(cp);
+      float aa = smoothstep(0.3, 1.2, length(fwidth(cp))), dmin = 9.;
+      if (vWood > 0.01) {
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec2 o = vec2(i, j), c = ip + o;
+          vec2 r = o + fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453) - fp;
+          dmin = min(dmin, dot(r, r));
+        }
+        float crown = 1. - smoothstep(0.12, 0.55, dmin);
+        diffuseColor.rgb *= mix(1., mix(mix(0.45, 1.3, crown), 0.92, aa), vWood);
+      }
+    }`);
   };
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;

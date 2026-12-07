@@ -27,22 +27,27 @@ def area(pts):
 def wings(pts, depth=12.0):
     """An L-, U- or long footprint as boxes (x, z, w, d, ang): strips depth m deep across its best box, each cut to
     where the footprint really is, so a school's wings stand as wings and the courtyard stays open. A plain
-    footprint that fills its box stays one box."""
+    footprint that fills its box stays one box, and strips of one wing (the same extent, within a metre) join into one."""
     b = best_box(pts)
     if not b: return []
     _, cx, cz, w, d, ang = b
-    if w * d <= 0 or (area(pts) / (w * d) > 0.8 and max(w, d) <= 60): return [(cx, cz, w, d, ang)]
+    if w * d <= 0 or area(pts) / (w * d) > 0.8: return [(cx, cz, w, d, ang)]
     c, sn = math.cos(ang), math.sin(ang)
     loc = [((x - cx) * c + (z - cz) * sn, -(x - cx) * sn + (z - cz) * c) for x, z in pts]     # u along the box's width, v across
     if loc[0] != loc[-1]: loc.append(loc[0])
-    out, n = [], max(1, round(d / depth))
+    runs, n = [], max(1, round(d / depth))          # [a, bb, first strip, last strip]
     for k in range(n):
         v = -d / 2 + (k + 0.5) * d / n
         xs = sorted(u1 + (v - v1) / (v2 - v1) * (u2 - u1) for (u1, v1), (u2, v2) in zip(loc, loc[1:]) if (v1 <= v < v2) or (v2 <= v < v1))
         for a, bb in zip(xs[::2], xs[1::2]):
             if bb - a < 2: continue
-            u = (a + bb) / 2
-            out.append((cx + u * c - v * sn, cz + u * sn + v * c, bb - a, d / n, ang))
+            r = next((r for r in runs if r[3] == k - 1 and abs(r[0] - a) < 1 and abs(r[1] - bb) < 1), None)
+            if r: r[3] = k
+            else: runs.append([a, bb, k, k])
+    out = []
+    for a, bb, k0, k1 in runs:
+        u, v = (a + bb) / 2, -d / 2 + (k0 + k1 + 1) / 2 * d / n
+        out.append((cx + u * c - v * sn, cz + u * sn + v * c, bb - a, (k1 - k0 + 1) * d / n, ang))
     return out
 
 def flat(t, h):
