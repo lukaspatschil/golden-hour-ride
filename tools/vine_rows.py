@@ -29,6 +29,7 @@ BROWN = -4                         # the middle 12 m browner than this: a bare s
 ROWS_E, RESCUE_E = 0.3, 0.15       # ...unless the photo has the rows' rhythm (2.2-3.6 m) this strongly: dry straw alleys
 MEADOW_COH, MEADOW_GREEN = 0.22, 12   # faint rows on clearly green ground: a meadow
 ROAD = 15                         # metres from the route
+SMOOTH = 3                        # fine texture below this (and no row rhythm): a meadow, though a neighbour's rows reach into the window
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
@@ -86,6 +87,11 @@ def period(g, m_px):
     return float(p[(f >= 1 / 3.6) & (f <= 1 / 2.2)].sum() / band)
 
 
+def fine(g):
+    """Mean brightness step over 2 px (0.8 m): vine canopy is busy, a meadow or a tilled strip smooth."""
+    return float(np.abs(4 * g[2:-2, 2:-2] - g[:-4, 2:-2] - g[4:, 2:-2] - g[2:-2, :-4] - g[2:-2, 4:]).mean() / 4)
+
+
 def measure(course, lat0, lon0):
     t = course['terrain']; x0, z0, cell, nx, nz = t['x0'], t['z0'], t['cell'], t['nx'], t['nz']
     bits = base64.b64decode(course['osm']['vines'])
@@ -93,7 +99,7 @@ def measure(course, lat0, lon0):
     lat_c = math.radians((course['route']['lat'][0]))
     half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
     m_px = 12 / half
-    tiles, raw, bare, green, brown, energy = {}, {}, set(), set(), set(), {}
+    tiles, raw, bare, green, brown, smooth, energy = {}, {}, set(), set(), set(), set(), {}
     for k, i in enumerate(cells):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
@@ -101,7 +107,9 @@ def measure(course, lat0, lon0):
         raw[i] = tensor(g); energy[i] = period(g, m_px)
         px = window(*merc(la, lo), half, tiles, rgb=True)
         q = half // 2; c, m = px.reshape(-1, 3).mean(0), px[q:2 * half - q, q:2 * half - q].reshape(-1, 3).mean(0)
-        if raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
+        if energy[i] >= ROWS_E: pass                   # the rows' rhythm is there: vines, whatever the colour says
+        elif raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
+        elif fine(g) < SMOOTH: smooth.add(i)
         elif m[1] - m[0] < BROWN and energy[i] < ROWS_E: brown.add(i)
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
@@ -140,7 +148,8 @@ def measure(course, lat0, lon0):
                     if j in road or (i in road and side(road[i], j) != side(road[i], i)): continue
                     sx += ax * ac; sy += ay * ac; inland += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
-        if i in bare or (coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
+        if i in smooth and i not in road: out[i] = NO_ROWS; continue
+        if i in bare or (energy[i] < ROWS_E and coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
         if not inland and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     out = bytearray(out[i] for i in cells)

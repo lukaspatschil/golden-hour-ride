@@ -179,3 +179,12 @@ Problems and decisions taken without asking during the autonomous run through th
     - Doors and fences in towns.
     - Undergrowth in the woods.
     - End posts and vineyard huts.
+- r6 map review (Opus), changes to `vine_rows.py`:
+  - A cell with the row rhythm (energy ≥ 0.3) is never blanked by the colour, coherence or faint rules.
+  - A cell with fine texture below 3 (mean |pixel − its 2 px neighbours|) and no rhythm, more than 15 m from the road, is a meadow: no rows, although the next parcel's rows reach into its 24 m window.
+  - Checked at km 7 (cells 398–401, 366–372): the green field now has no rows.
+  - Bare cells: 904.
+- Terrain: a cell between two mapped vineyards (a track or a gap in the polygons) takes the vineyard ground colour too.
+- Still open:
+  - The tan upper slope at km 5–6 on the right is open ground in the map, above the vines.
+  - Empty front gardens at km 8.
