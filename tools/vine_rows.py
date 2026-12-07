@@ -24,6 +24,7 @@ CACHE = 'tools/.cache/ortho'
 CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
 NO_ROWS = 255
 FAINT = 0.12                      # coherence below this: no rows to see
+BARE_COH, BARE_GREEN = 0.25, 5     # weak rows on brown ground: a bare or tilled strip, not vines
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
@@ -48,13 +49,13 @@ def merc(lat, lon, z=Z):
     return (lon + 180) / 360 * n, (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n
 
 
-def window(px, py, half, tiles):
+def window(px, py, half, tiles, rgb=False):
     x0, y0 = int(px) - half, int(py) - half
-    out = np.empty((2 * half, 2 * half), np.float32)
+    out = np.empty((2 * half, 2 * half, 3) if rgb else (2 * half, 2 * half), np.float32)
     for ty in range(y0 // 256, (y0 + 2 * half - 1) // 256 + 1):
         for tx in range(x0 // 256, (x0 + 2 * half - 1) // 256 + 1):
-            if (ty, tx) not in tiles: tiles[(ty, tx)] = tile(ty, tx)
-            t = tiles[(ty, tx)]
+            if (ty, tx, rgb) not in tiles: tiles[(ty, tx, rgb)] = tile(ty, tx, rgb=rgb)
+            t = tiles[(ty, tx, rgb)]
             ax, ay = max(x0, tx * 256), max(y0, ty * 256)
             bx, by = min(x0 + 2 * half, tx * 256 + 256), min(y0 + 2 * half, ty * 256 + 256)
             out[ay - y0:by - y0, ax - x0:bx - x0] = t[ay - ty * 256:by - ty * 256, ax - tx * 256:bx - tx * 256]
@@ -78,11 +79,13 @@ def measure(course, lat0, lon0):
     cells = [i for i in range(nx * nz) if (bits[i >> 3] >> (i & 7)) & 1]
     lat_c = math.radians((course['route']['lat'][0]))
     half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
-    tiles, raw = {}, {}
+    tiles, raw, bare = {}, {}, set()
     for k, i in enumerate(cells):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
         raw[i] = tensor(window(*merc(la, lo), half, tiles))
+        c = window(*merc(la, lo), half, tiles, rgb=True).reshape(-1, 3).mean(0)
+        if raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
     out = {}
@@ -98,7 +101,7 @@ def measure(course, lat0, lon0):
                     ax, ay, ac = raw[j]
                     if ac >= FAINT: sx += ax * ac; sy += ay * ac; seen += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
-        if coh < FAINT and seen < 5: out[i] = NO_ROWS; continue
+        if i in bare or (coh < FAINT and seen < 5): out[i] = NO_ROWS; continue
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     out = bytearray(out[i] for i in cells)
     return out, len(cells)

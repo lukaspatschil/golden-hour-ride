@@ -111,6 +111,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
   const spots: [number, number, number][] = [];
   let g0 = Infinity;
+  const emergent = new Set<number>();
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
     for (const b of real.osm.buildings) { const [bx, bz, w0, d0] = b, w = Math.max(w0, d0);
@@ -142,7 +143,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     if (snowAt && (snowAt[0] - x) ** 2 + (snowAt[1] - z) ** 2 < 81) continue;   // keep the snowman's meadow clear
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
     if (real) {            // trees where the map says there is woodland, and never on a building
-      if (!real.wood(x, z) || built.has(cellKey(x, z)) || (far && !far(x, z))) continue;
+      if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;
+      // beyond 250 m the raised ground is the canopy; a few big crowns poke out of it, so a wooded ridge has a ragged skyline
+      if (far && !far(x, z)) { if (by || rnd() > 0.3) continue; emergent.add(spots.length); }
     } else if (lane?.clear(x, z) || !(forest > 0.53 || (d < 55 && rnd() < (xmas ? 0.42 : lane ? 0.3 : 0.1)))) continue;
     const y = meshH(x, z);
     if (!real && y > 240) continue;
@@ -161,9 +164,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const fol = sets[0]!.fol;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
-    const s = i >= g0 && i < broad ? 0.65 + rnd() * 0.5 : 0.9 + rnd() * 0.9;      // garden trees: fruit and ornamental, smaller than the forest's
+    const s = i >= g0 && i < broad ? 0.65 + rnd() * 0.5 : (0.9 + rnd() * 0.9) * (emergent.has(i) ? 1.5 : 1);      // garden trees: fruit and ornamental, smaller than the forest's
     const set = sets[kind[i]!]!, j = set.at++;
-    ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
+    ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0) - (emergent.has(i) ? 9 : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
     m4.compose(ps, q, sc); set.fol.setMatrixAt(j, m4); set.trunk.setMatrixAt(j, m4);
     if (xmas && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = road.nearRoad(x, z);

@@ -3,10 +3,10 @@
 /** OSM's height when the map gives one; for an untagged house (the 5.6 m default) one or two storeys of 3 m, by r in [0, 1). */
 export const storeysHeight = (h: number, r: number) => (h === 5.6 ? (r < 0.4 ? 3.2 : 6) : h);
 
-/** Walls from just under the low corner to h above the high corner, or null when the slope across the house is more than
- *  the house is tall (it would be a cliff of wall, or buried by the hill). */
+/** Walls from just under the low corner to h above the high corner (a hillside house stands on a basement storey), or null
+ *  when the slope across the house is more than its height and a storey (a cliff of wall). */
 export function houseSpan(lo: number, hi: number, h: number): { base: number; top: number } | null {
-  return hi - lo > h ? null : { base: lo - 0.4, top: hi + h };
+  return hi - lo > h + 3 ? null : { base: lo - 0.4, top: hi + h };
 }
 
 /** Does any part of a house of w × d at x, z, turned ang, come within 4.5 m of the road's middle (the tarmac and a kerb)?

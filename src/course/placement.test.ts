@@ -9,7 +9,8 @@ describe('placement', () => {
   });
   it('spans the walls over a gentle slope and skips a house on a cliff', () => {
     expect(houseSpan(100, 102, 6)).toEqual({ base: 99.6, top: 108 });
-    expect(houseSpan(100, 107, 6)).toBeNull();
+    expect(houseSpan(100, 107, 6)).toEqual({ base: 99.6, top: 113 });      // on a basement
+    expect(houseSpan(100, 110, 6)).toBeNull();
   });
   it('keeps houses off the road', () => {
     const roadX0 = (x: number) => Math.abs(x);              // a road along x = 0
