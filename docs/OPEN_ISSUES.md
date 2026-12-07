@@ -227,3 +227,12 @@ Problems and decisions taken without asking during the autonomous run through th
   - shader compile and first render about 500 ms
 
   The budget (1760 ms) has no headroom. The next large saving would be the terrain sun walk.
+
+### Round 9 (Gemini 8.4 / 7.9, two Opus reviews) — what was done
+- A 20 m cell reaches across the road: `inRows` now keeps per cell which side its middle is on and what the neighbour across the road holds (`other`). Mowing (grass, meadow) and the painted stripes use the far side's neighbour there, so the km 3 lawn wedge and the 20 m staircase along the headland are gone. The side comes from the terrain's signed road distance (`tRoad`, exported), not fresh `nearRoad` calls.
+- 3D rows: no `nearRoad` calls for cells 30 m or more off the road (a piece is within 14.1 m of its cell's middle, it never reaches the headland). About 80 ms off Wienerwald's first frame (measured in Node).
+- Straw and earth alleys warmer: the vineyards' vertex tint (0.8, 0.95, 0.7) had turned straw sage-grey in shade.
+- `vine_rows.py`: inland cells seed parcels first, road cells weigh 0 in a parcel's angle and ground, and the parcel's ground overwrites a cell by one step at most (grass stays grass beside earth: km 6.1, 6.9, 3.4).
+- Pasture wobble only where `fl.z > 0` (the mown edge), not across every Wienerwald meadow.
+- Tried: roadside fill only within 10 m of the road (Opus, low confidence): km 6 lost its roadside rows again. Kept 22 m.
+- Open: vineyard tracks missing where OSM's vineyards stop short of them (`build_course.py` keeps 235 of 427), end posts and huts, flat crown cards and bare forest floor (km 12, 24), one window tile on every house.

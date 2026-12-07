@@ -158,10 +158,10 @@ def measure(course, lat0, lon0):
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     # a parcel on one lattice: cells within 8° of a seed (the clearest cell not yet taken), reached cell to cell on its own
     # side of the road, share their mean angle, so the rows run on across the parcel instead of breaking at cell edges;
-    # a cell never moves more than 8° from what its photo showed
+    # a cell never moves more than 8° from what its photo showed (a lone corner cell, below: 16°)
     ad = lambda a, b: min(abs(a - b), 180 - abs(a - b))
     group, size = {}, {}
-    for s0 in sorted((i for i in cells if out[i] != NO_ROWS), key=lambda i: -raw[i][2]):
+    for s0 in sorted((i for i in cells if out[i] != NO_ROWS), key=lambda i: (i in road, -raw[i][2])):      # inland cells seed first: a road cell's clarity is the road edge's
         if s0 in group: continue
         members, todo = [], [s0]; group[s0] = s0
         while todo:
@@ -177,14 +177,17 @@ def measure(course, lat0, lon0):
                     group[j] = s0; todo.append(j)
         size[s0] = len(members)
         if len(members) < 2: continue
-        sx = sum(raw[i][2] * math.cos(math.radians(2 * out[i])) for i in members)
-        sy = sum(raw[i][2] * math.sin(math.radians(2 * out[i])) for i in members)
+        w = lambda i: 0 if i in road else raw[i][2]       # road cells take the parcel's angle and ground, never sway it
+        sx = sum(w(i) * math.cos(math.radians(2 * out[i])) for i in members)
+        sy = sum(w(i) * math.sin(math.radians(2 * out[i])) for i in members)
         mean = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
         for i in members:
             if ad(mean, out[i]) <= 2 * STEP: out[i] = mean
         votes = {}                                       # and one alley ground: the parcel's commonest, by clarity
-        for i in members: votes[tone[i]] = votes.get(tone[i], 0) + raw[i][2]
-        for i in members: tone[i] = max(votes, key=votes.get)
+        for i in members: votes[tone[i]] = votes.get(tone[i], 0) + w(i)
+        win = max(votes, key=votes.get)
+        for i in members:                                # one step at most: a grass alley stays grass beside earth
+            if abs(tone[i] - win) <= 1: tone[i] = win
     # a lone cell at a parcel's corner (its 3×3 blend of two parcels) takes the touching parcel nearest its own photo
     for i in [i for i in cells if out[i] != NO_ROWS and size.get(group.get(i), 0) == 1 and i not in road]:
         own = round(math.degrees(math.atan2(raw[i][1], raw[i][0]) / 2) / STEP) * STEP % 180

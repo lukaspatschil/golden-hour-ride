@@ -155,7 +155,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
+  return { H, tPos, tCol, tMix, tRoad, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
 }
 export type Terrain = ReturnType<typeof build>;
 

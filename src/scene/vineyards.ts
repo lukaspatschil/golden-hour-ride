@@ -10,37 +10,44 @@ export const ROW = 2.8;
 const NEAR = 160, SHOW = 350, PIECE = 5, HIGH = 1.95, HEADLAND = 7, TILE = 200;
 
 /** Is this a vineyard with rows (mowed short between them)? For the meadow and the verge. First carries the rows up to
- *  the road: the mapped vineyards stop short of it, and a 20 m cell whose middle is on the verge misses them. */
-export const inRows = (real: RealCourse, road: Road) => {
+ *  the road: the mapped vineyards stop short of it, and a 20 m cell whose middle is on the verge misses them.
+ *  `sd` is the terrain's signed distance to the road at each cell's middle (the terrain grid is the cell grid). */
+export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
   const { nx, nz, rows, alleys } = real, fill: [number, number, number][] = [];
+  const same = (i: number, j: number) => Math.sign(sd[i]!) === Math.sign(sd[j]!);
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
-    if (rows[i] !== NOT_VINE || (rows[i - 1]! >= 180 && rows[i + 1]! >= 180 && rows[i - nx]! >= 180 && rows[i + nx]! >= 180)) continue;     // no rows beside it: nothing to take
-    if (real.wood(real.x0 + ix * real.cell, real.z0 + iz * real.cell)) continue;
-    const nr = road.nearRoad(real.x0 + ix * real.cell, real.z0 + iz * real.cell);
-    if (!nr || nr.d > 22) continue;
-    const side = Math.sign(nr.side);               // nearRoad hands back one shared object: keep what we need
-    const same = (j: number) => {     // a vine cell with rows on this side of the road
-      if (rows[j]! >= 180) return false;
-      const nj = road.nearRoad(real.x0 + (j % nx) * real.cell, real.z0 + Math.floor(j / nx) * real.cell);
-      return !!nj && Math.sign(nj.side) === side;
-    };
+    if (rows[i] !== NOT_VINE || Math.abs(sd[i]!) > 22 || real.wood(real.x0 + ix * real.cell, real.z0 + iz * real.cell)) continue;
     // the map's vineyards stop short of the road, the rows in the photos don't: a cell by the road takes a neighbour's rows
-    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (same(j)) { fill.push([i, rows[j]!, alleys[j]!]); break; }
+    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (rows[j]! < 180 && same(i, j)) { fill.push([i, rows[j]!, alleys[j]!]); break; }
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
-  return (x: number, z: number) => {
-  const ix = Math.round((x - real.x0) / real.cell), iz = Math.round((z - real.z0) / real.cell);
-  return ix >= 0 && iz >= 0 && ix < real.nx && iz < real.nz && real.rows[iz * real.nx + ix]! < 180;
+  // a cell by the road reaches across it: which side its middle is on (255 one, 128 the other, 0 away from the road), and
+  // what lies on the far side, from the neighbour there (rows and alley ground packed as in course.json, 255 none)
+  const side = new Uint8Array(nx * nz), other = new Uint8Array(nx * nz).fill(255);
+  for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
+    const i = iz * nx + ix;
+    if (rows[i]! >= 180 || Math.abs(sd[i]!) >= 30) continue;
+    side[i] = sd[i]! < 0 ? 128 : 255;
+    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (rows[j]! < 180 && !same(i, j)) { other[i] = rows[j]! + alleys[j]!; break; }
+  }
+  const at = (x: number, z: number) => {
+    const ix = Math.round((x - real.x0) / real.cell), iz = Math.round((z - real.z0) / real.cell), i = iz * nx + ix;
+    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz || rows[i]! >= 180) return false;
+    if (!side[i]) return true;
+    const nr = road.nearRoad(x, z);
+    return !nr || (nr.side < 0 ? 128 : 255) === side[i] || other[i]! < 180;
   };
+  return { at, side, other };
 };
+export type Rows = ReturnType<typeof inRows>;
 
 /** Vineyards: rows in the directions measured from the orthophoto. Near the road each row is a leaf wall on bare
  *  stems and posts; further out the ground carries the rows as stripes, which fade to their average where they get finer
  *  than a pixel. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, house: (x: number, z: number) => boolean, track: (x: number, z: number) => boolean = () => false) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, cells: Rows, house: (x: number, z: number) => boolean, track: (x: number, z: number) => boolean = () => false) {
   const { x0, z0, cell, nx, nz, rows } = real, { meshH } = terrain;
-  stripes(terrain, real, road);
+  stripes(terrain, real, cells);
 
   let seed = 91;      // the vines' own sequence, so nothing else in the world moves
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -130,18 +137,23 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const a = deg * Math.PI / 180, vigour = spotRandom(cx, cz);
     ay.set(0, 0.82 + vigour * 0.1, 0);      // canopy tops 1.6–1.8 m: from the saddle you look over the near rows
     az.set(-Math.sin(a), 0, Math.cos(a));
-    const at = road.nearRoad(cx, cz), side = at && at.d < 30 ? Math.sign(at.side) : 0;
+    const ci = iz * nx + ix, close = cells.side[ci]! > 0, side = close ? (cells.side[ci] === 128 ? -1 : 1) : 0;
     for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
-      const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2, nr = road.nearRoad(mx0, mz0);
-      if ((nr && side && Math.sign(nr.side) !== side) || house(mx0, mz0) || treeAt.has(tk(mx0, mz0)) || track(mx0, mz0) || track(x1, z1) || track(x2, z2)) continue;     // the far side of the road, a house, a tree, a track
-      const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
-      if ((d1 < HEADLAND && d2 < HEADLAND) || roadD(mx0, mz0) < HEADLAND) continue;
-      if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
-        let lo = 0, hi = 1;
-        for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
-        const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
-        if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
-        if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+      const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2;
+      if (house(mx0, mz0) || treeAt.has(tk(mx0, mz0)) || track(mx0, mz0) || track(x1, z1) || track(x2, z2)) continue;     // a house, a tree, a track
+      // a piece is within 14.1 m of its cell's centre: from a cell 30 m off the road it never reaches the headland
+      if (close) {
+        const nr = road.nearRoad(mx0, mz0), dm = nr?.d ?? 99;
+        if (nr && side && Math.sign(nr.side) !== side) continue;      // the far side of the road
+        const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
+        if ((d1 < HEADLAND && d2 < HEADLAND) || dm < HEADLAND) continue;
+        if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
+          let lo = 0, hi = 1;
+          for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
+          const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
+          if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
+          if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+        }
       }
       const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
       const y1 = meshH(x1, z1), y2 = meshH(x2, z2), o = (flip ^= 1) ? 0.01 : -0.01;      // neighbours overlap: a centimetre apart, no flicker
@@ -168,29 +180,24 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
 }
 
 /** The rows drawn into the ground: the canopy as a band every ROW m, the mown grass between in its shade. */
-function stripes(terrain: Terrain, real: RealCourse, road: Road) {
+function stripes(terrain: Terrain, real: RealCourse, cells: Rows) {
   const { x0, z0, cell, nx, nz, rows, alleys } = real;
-  // which side of the road a cell by it is on (255 one, 128 the other, 0 away from it): a cell's square reaches across
-  // the road, and its rows must not be painted on the far side, where the 3D rows (which check) never stand
-  const side = new Uint8Array(nx * nz);
-  rows.forEach((r, i) => {
-    if (r >= 180) return;
-    const nr = road.nearRoad(x0 + (i % nx) * cell, z0 + Math.floor(i / nx) * cell);
-    if (nr && nr.d < 30) side[i] = nr.side < 0 ? 128 : 255;
-  });
-  const sideTex = new THREE.DataTexture(side, nx, nz, THREE.RedFormat, THREE.UnsignedByteType); sideTex.needsUpdate = true;
+  // a cell's square reaches across the road: its rows are painted only on its own side, the far side takes its neighbour's there
+  const sideTex = new THREE.DataTexture(cells.side, nx, nz, THREE.RedFormat, THREE.UnsignedByteType); sideTex.needsUpdate = true;
+  const otherTex = new THREE.DataTexture(cells.other, nx, nz, THREE.RedFormat, THREE.UnsignedByteType); otherTex.needsUpdate = true;
   // packed again as in course.json (degrees + alley ground in the low bits): the shader splits it
   const tex = new THREE.DataTexture(rows.map((r, i) => r < 180 ? r + alleys[i]! : r), nx, nz, THREE.RedFormat, THREE.UnsignedByteType);
   tex.needsUpdate = true;
   hook(terrain.mat, '|vineRows', s => {
-    s.uniforms['uRows'] = { value: tex }; s.uniforms['uSide'] = { value: sideTex };
-    s.fragmentShader = 'uniform sampler2D uRows, uSide;\n' + s.fragmentShader.replace('vec3 r1 = texture2D(uRock', `
+    s.uniforms['uRows'] = { value: tex }; s.uniforms['uSide'] = { value: sideTex }; s.uniforms['uOther'] = { value: otherTex };
+    s.fragmentShader = 'uniform sampler2D uRows, uSide, uOther;\n' + s.fragmentShader.replace('vec3 r1 = texture2D(uRock', `
     {
       vec2 wp = vMapUv * 4., dw = fwidth(wp);          // derivatives outside the branch, which differs pixel to pixel at a vineyard's edge
       ivec2 ci = clamp(ivec2(floor((wp - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${cell.toFixed(1)} + 0.5)), ivec2(0), ivec2(${nx - 1}, ${nz - 1}));
-      float code = floor(texelFetch(uRows, ci, 0).r * 255. + 0.5), tone = mod(code, 4.);
-      float sd = texelFetch(uSide, ci, 0).r;
-      if (code < 180. && (sd < 0.01 || (sd > 0.75) == (vRoad >= 0.))) {
+      float code = floor(texelFetch(uRows, ci, 0).r * 255. + 0.5), sd = texelFetch(uSide, ci, 0).r;
+      if (sd > 0.01 && (sd > 0.75) != (vRoad >= 0.)) code = floor(texelFetch(uOther, ci, 0).r * 255. + 0.5);
+      float tone = mod(code, 4.);
+      if (code < 180.) {
         code -= tone;
         float a = radians(code), f = dot(wp, vec2(-sin(a), cos(a))) / ${ROW.toFixed(2)};
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
@@ -201,7 +208,7 @@ function stripes(terrain: Terrain, real: RealCourse, road: Road) {
         float h = fract(sin(dot(pc, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass, from the orthophoto; bare earth under each row
-        vec3 alley = tone > 1.5 ? vec3(l) * vec3(1.3, 1.05, 0.72) : tone > 0.5 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);     // as the photo shows the cell
+        vec3 alley = tone > 1.5 ? vec3(l) * vec3(1.4, 0.98, 0.62) : tone > 0.5 ? vec3(l) * vec3(1.38, 1.1, 0.58) : gc * vec3(0.9, 1.0, 0.8);     // as the photo shows the cell
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad));     // no bare earth on the headland, where no row stands
