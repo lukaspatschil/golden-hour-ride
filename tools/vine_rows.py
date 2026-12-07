@@ -7,7 +7,8 @@ Tiles: basemap.at orthophoto (CC BY 4.0, Datenquelle: basemap.at), zoom 18 (abou
 Per vineyard cell (osm.vines, in bit order) one byte goes to osm.rows: the rows' direction in whole degrees,
 0 = along +x (east), 90 = along +z (south), or 255 where the photo shows no rows (a fallow or grass parcel).
 The direction is the structure tensor's across 24 m of photo, then averaged with its neighbours (doubled angles,
-weighted by how clearly each shows rows), so the road's edge in a cell next to it is outvoted by the rows around.
+weighted by how clearly each shows rows), so the road's edge in a cell next to it is outvoted by the rows around,
+and rounded to STEP degrees so the cells of one parcel share one lattice.
 """
 import base64, io, json, math, os, sys, time, urllib.request
 
@@ -22,14 +23,15 @@ URL = 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/%d/%d
 CACHE = 'tools/.cache/ortho'
 CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
 NO_ROWS = 255
-FAINT = 0.17                      # coherence below this: no rows to see
+FAINT = 0.12                      # coherence below this: no rows to see
+STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
-def tile(ty, tx):
-    path = '%s/%d/%d/%d.jpg' % (CACHE, Z, ty, tx)
+def tile(ty, tx, z=Z, rgb=False):
+    path = '%s/%d/%d/%d.jpg' % (CACHE, z, ty, tx)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        req = urllib.request.Request(URL % (Z, ty, tx), headers={'User-Agent': 'golden-hour-ride-course-builder'})
+        req = urllib.request.Request(URL % (z, ty, tx), headers={'User-Agent': 'golden-hour-ride-course-builder'})
         for attempt in range(4):
             try:
                 body = urllib.request.urlopen(req, timeout=30).read(); break
@@ -37,12 +39,12 @@ def tile(ty, tx):
                 if attempt == 3: raise
                 time.sleep(2 + attempt * 3)
         open(path, 'wb').write(body); time.sleep(0.05)
-    return np.asarray(Image.open(path).convert('L'), dtype=np.float32)
+    return np.asarray(Image.open(path).convert('RGB' if rgb else 'L'), dtype=np.float32)
 
 
-def merc(lat, lon):
-    """Pixel position at zoom Z, x east and y south like the course's x and z."""
-    n = 256 * 2 ** Z
+def merc(lat, lon, z=Z):
+    """Pixel position at zoom z, x east and y south like the course's x and z."""
+    n = 256 * 2 ** z
     return (lon + 180) / 360 * n, (1 - math.log(math.tan(math.radians(lat)) + 1 / math.cos(math.radians(lat))) / math.pi) / 2 * n
 
 
@@ -81,21 +83,24 @@ def measure(course, lat0, lon0):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
         raw[i] = tensor(window(*merc(la, lo), half, tiles))
-        if len(tiles) > 4000: tiles.clear()
+        if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
-    out = bytearray()
+    out = {}
     for i in cells:
         ix, iz = i % nx, i // nx
         cx, cy, coh = raw[i]
-        if coh < FAINT: out.append(NO_ROWS); continue
         sx, sy = 2 * cx * coh, 2 * cy * coh           # the cell itself counts double
+        seen = 0
         for dz in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 j = (iz + dz) * nx + ix + dx
                 if (dx or dz) and j in raw and 0 <= ix + dx < nx:
                     ax, ay, ac = raw[j]
-                    if ac >= FAINT: sx += ax * ac; sy += ay * ac
-        out.append(round(math.degrees(math.atan2(sy, sx) / 2)) % 180)
+                    if ac >= FAINT: sx += ax * ac; sy += ay * ac; seen += 1
+        # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
+        if coh < FAINT and seen < 5: out[i] = NO_ROWS; continue
+        out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
+    out = bytearray(out[i] for i in cells)
     return out, len(cells)
 
 

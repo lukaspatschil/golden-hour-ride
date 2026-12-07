@@ -19,10 +19,11 @@ interface Parts {
   terrainMat: THREE.MeshStandardMaterial; roadMat: THREE.MeshStandardMaterial; scenery: boolean;
   /** the Four Seasons: only the year's weathers, which have no buttons */ seasons: boolean;
   /** the Atlantic Coast: only its storm at dusk, with no buttons */ coast: boolean;
+  /** haze scale: under 1 where the real far country is drawn out to the skyline, so it isn't hidden in haze */ haze?: number;
 }
 
 /** The overcast lid, rain and snow, the five weathers, and the slow change from one to the next. */
-export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery, seasons, coast }: Parts) {
+export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, scenery, seasons, coast, haze = 1 }: Parts) {
   const { hazeCol, hazeLum } = S;
   // An overcast lid: a dome that greys out the clear sky by a chosen amount.
   const domeU = { uH: { value: new V3() }, uZ: { value: new V3() }, uA: { value: 0 }, uPaint: { value: 0 }, uGain: { value: hazeLum * 1.5 }, uTime: U.time };
@@ -176,7 +177,7 @@ export function build({ renderer, scene, camera, sky: S, terrainMat, roadMat, sc
     }
     S.sun.intensity = wx.sun; S.sun.color.setRGB(wx.sunCol[0]!, wx.sunCol[1]!, wx.sunCol[2]!, THREE.SRGBColorSpace);
     S.hemi.intensity = wx.hemi;
-    S.fog.density = wx.fog; S.fog.color.fromArray(wx.fogCol);
+    S.fog.density = wx.fog * haze; S.fog.color.fromArray(wx.fogCol);
     domeU.uA.value = wx.dome; domeU.uH.value.fromArray(wx.domeH); domeU.uZ.value.fromArray(wx.domeZ); domeU.uPaint.value = wx.paint;
     dome.position.copy(camera.position);
     U.cloud.value = wx.cloud; U.mote.value = wx.mote; U.lid.value = wx.dome; U.sunAmt.value = Math.min(1, wx.sun / 10);

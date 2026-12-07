@@ -20,6 +20,7 @@ import * as grass from './scene/grass';
 import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
 import * as vineyards from './scene/vineyards';
+import * as horizon from './scene/horizon';
 import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
 import { buildSanta, buildStar } from './scene/christmas-sky';
 import * as pines from './scene/pines';
@@ -92,7 +93,8 @@ if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
 initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0));
 const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
-const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST);
+const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!real && ENTRY.scenery.includes('forest'));
+if (course.file.far) horizon.build(scene, course.file.far, ground);
 const tarmac = roads.build(scene, road, img, XMAS);
 const mown = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road) : undefined;
 const verge = grass.build(scene, road, ground, XMAS, mown);
@@ -109,14 +111,15 @@ const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl,
 const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
+let vines: ((at: THREE.Vector3) => void) | null = null;
 if (real) {
   const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'));
-  if (mown) built['vines'] = vineyards.build(scene, road, ground, real, house);
+  if (mown) { const v = vineyards.build(scene, road, ground, real, house); built['vines'] = v.built; vines = v.update; }
 }
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }
-const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane, coast: COAST });
+const sky2 = weather.build({ renderer: gl, scene, camera, sky: S, terrainMat: ground.mat, roadMat: tarmac.mat, scenery, seasons: !!lane, coast: COAST, haze: course.file.far ? 0.45 : 1 });
 const { wx, setWeather } = sky2;
 initWeather(setWeather, XMAS);
 if (COAST) setWeather('storm', true);
@@ -234,6 +237,7 @@ function frame(dt: number) {
   S.sun.target.position.copy(pose.p).addScaledVector(pose.t, 70);
   S.sun.position.copy(S.sun.target.position).addScaledVector(S.sunDir, 350);
   verge.update(camera.position);
+  vines?.(camera.position);
   post.aim(S.sunDir, wx, st.v);
   updateAudio(dt, wx.rain);
   updateHud(dt, bars.drawHeadUnit, list, () => bars.hoodX(-1, camera), !!(gaze.yaw || gaze.pitch));

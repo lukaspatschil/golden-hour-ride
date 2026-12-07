@@ -6,7 +6,7 @@ import type { OpenCountry } from './seasons';
 import { headlandH } from './coast';
 
 /** The ground: survey heights on a real course, noise hills and mountains around the valley, eased into the road. */
-export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean, open: OpenCountry | null = null, coast = false) {
+export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, sun: { sunDir: THREE.Vector3; sunFlat: THREE.Vector3 }, img: Images, xmas: boolean, open: OpenCountry | null = null, coast = false, woods = false) {
   const { sunDir, sunFlat } = sun;
   function baseH(x: number, z: number) {
     if (real) return demH(real, x, z);
@@ -59,12 +59,16 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
-    const gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
+    const FOREST = new THREE.Color(0.24, 0.32, 0.16), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
       const rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny), sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)));
       if (coast) col.lerp(gorse, smooth(0.6, 0.72, fbm(x / 16 + 3, z / 16 + 8, 3)) * 0.75).lerp(heath, smooth(0.58, 0.7, fbm(x / 38 + 21, z / 38 + 4, 3)) * 0.6);   // gorse in yellow drifts, heather in dusty purple
+      if (woods && real!.wood(x, z)) {         // under a closed canopy the ground reads as the crowns from afar: dark, mottled green
+        const nr = road.nearRoad(x, z), m = fbm(x / 24 + 11, z / 24 + 5, 3);
+        col.lerp(FOREST, (0.85 + 0.15 * m) * smooth(14, 45, nr ? nr.d : 99));
+      }
       col.lerp(white, rk);   // tint the grass, leave rock alone
       if (xmas) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
       tCol.set([col.r, col.g, col.b], k * 3); tMix.set([rk, sn], k * 2);

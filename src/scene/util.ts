@@ -49,7 +49,7 @@ export const imgTex = (img: HTMLImageElement, srgb?: boolean): THREE.Texture => 
 
 /** A shader hook added on top of a material's own, with its own program cache key. */
 export function hook(mat: THREE.Material, key: string, f: (s: THREE.WebGLProgramParametersWithUniforms) => void) {
-  const was = mat.onBeforeCompile.bind(mat), wasKey = mat.customProgramCacheKey.bind(mat);
+  const was = mat.onBeforeCompile.bind(mat), k0 = mat.customProgramCacheKey();      // the key of the material's own patch, taken before it is wrapped
   mat.onBeforeCompile = (s, r) => { was(s, r); f(s); };
-  mat.customProgramCacheKey = () => wasKey() + key;
+  mat.customProgramCacheKey = () => k0 + key;
 }

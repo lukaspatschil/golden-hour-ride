@@ -117,12 +117,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
   }
   const per = forest ? treesPer(road.len) : 1;
+  const gap = forest ? 7 : 11;      // the Wienerwald's beeches stand close to the road
   for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
     // on a real course most tries go within 300 m of the road, so mapped forest reads as forest where you ride
     const by = real && rnd() < 0.7 ? road.P[rnd() * road.n | 0]! : null;
     const x = by ? by.x + (rnd() - 0.5) * 600 : (X0 + X1) / 2 + (rnd() - 0.5) * (X1 - X0) * 0.78;
     const z = by ? by.z + (rnd() - 0.5) * 600 : (Z0 + Z1) / 2 + (rnd() - 0.5) * (Z1 - Z0) * 0.78, nr = road.nearRoad(x, z), d = nr ? nr.d : 999;
-    if (d < 11) continue;
+    if (d < gap) continue;
     if (chalets.some(c => (c[0] - x) ** 2 + (c[1] - z) ** 2 < 170)) continue;
     if (snowAt && (snowAt[0] - x) ** 2 + (snowAt[1] - z) ** 2 < 81) continue;   // keep the snowman's meadow clear
     const forest = fbm(x / 140 + 3, z / 140 + 7, 3);
