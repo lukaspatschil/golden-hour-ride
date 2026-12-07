@@ -21,8 +21,8 @@ export function onRoad(roadAt: (x: number, z: number) => number | null, x: numbe
   return false;
 }
 
-/** Most houses in Lower Austria are pitched; flat for sheds and for wide blocks (factories, halls). */
-export const pitched = (w: number, d: number, h: number) => h >= 3 && d <= 20 && w <= 60;
+/** Most houses in Lower Austria are pitched; flat for sheds, wide blocks (factories, halls) and where the map says flat (roof 0). */
+export const pitched = (w: number, d: number, h: number, roof = 1) => roof !== 0 && h >= 3 && d <= 20 && w <= 60;
 
 /** Trees for a real loop of len metres: as many per km as Leckhampton's 12 km loop. */
 export const treesPer = (len: number) => Math.max(1, len / 12000);
@@ -38,15 +38,23 @@ export const spotRandom = (x: number, z: number) => { const v = Math.sin(x * 12.
 
 /** The drawn house for an OSM building [x, z, w, d, ang, h], or null when it is skipped: on the road, or on a cliff.
  *  roadAt(x, z) is the distance to the road's middle (null: far); ground(x, z) the terrain height. */
-export function houseFit([x, z, w, d, ang, h0]: readonly number[], roadAt: (x: number, z: number) => number | null, ground: (x: number, z: number) => number) {
-  if (onRoad(roadAt, x!, z!, w!, d!, ang!)) return null;
-  const c = Math.cos(ang!), sn = Math.sin(ang!), h = storeysHeight(h0!, spotRandom(x!, z!));
+export function houseFit([x0, z0, w, d, ang, h0]: readonly number[], roadAt: (x: number, z: number) => number | null, ground: (x: number, z: number) => number) {
+  const c = Math.cos(ang!), sn = Math.sin(ang!);
+  // the route runs a few metres off the real road in places: a house that just reaches it moves back up to 3.5 m, square to its walls
+  let x = x0!, z = z0!, ok = !onRoad(roadAt, x, z, w!, d!, ang!);
+  for (const step of [1, 2, 3, 3.5]) for (const [u, v] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    if (ok) break;
+    const tx = x0! + (u * c - v * sn) * step, tz = z0! + (u * sn + v * c) * step;
+    if (!onRoad(roadAt, tx, tz, w!, d!, ang!)) { x = tx; z = tz; ok = true; }
+  }
+  if (!ok) return null;
+  const h = storeysHeight(h0!, spotRandom(x0!, z0!));
   let lo = 1e9, hi = -1e9;
   for (const [u, v] of [[0, 0], [w! / 2, d! / 2], [w! / 2, -d! / 2], [-w! / 2, d! / 2], [-w! / 2, -d! / 2]] as const) {
-    const y = ground(x! + u * c - v * sn, z! + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y);
+    const y = ground(x + u * c - v * sn, z + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y);
   }
   const span = houseSpan(lo, hi, h);
-  return span && { ...span, h };
+  return span && { ...span, h, x, z };
 }
 
 /** Is a point within radius m of the route? A 25 m grid stamped from every route point, so it answers far from the road too

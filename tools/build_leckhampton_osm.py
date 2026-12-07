@@ -45,6 +45,11 @@ def wings(pts, depth=12.0):
             out.append((cx + u * c - v * sn, cz + u * sn + v * c, bb - a, d / n, ang))
     return out
 
+def flat(t, h):
+    """A flat roof: where the map says so, and blocks of flats, schools, shops and works of three storeys or more."""
+    if t.get('roof:shape'): return t['roof:shape'] == 'flat'
+    return t.get('building') in ('apartments', 'commercial', 'school', 'retail', 'industrial', 'office', 'university', 'hospital') and h >= 9
+
 def height(t):
     ok = lambda v: max(2.5, min(60.0, v)) if math.isfinite(v) else None      # cap towers, reject "inf"/"nan" so the JSON stays valid
     try:
@@ -72,7 +77,7 @@ def layers(els, local, inside, road_dist):
             if not inside(x, z, 40) or w > 160 or w < 2 or d < 2: continue
             rd = road_dist(x, z)
             if rd > 700 or rd < 4.5: continue          # skip what you'd never see; the game checks the footprint against the road
-            buildings.append([round(x, 1), round(z, 1), round(w, 1), round(d, 1), round(ang, 3), round(h, 1), 0 if (h < 3.5 or d > 14) else 1])
+            buildings.append([round(x, 1), round(z, 1), round(w, 1), round(d, 1), round(ang, 3), round(h, 1), 0 if (h < 3.5 or d > 20 or flat(t, h)) else 1])
     for e in els.values():
         t = e.get('tags', {})
         if e['type'] == 'node':

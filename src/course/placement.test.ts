@@ -44,6 +44,8 @@ describe('houseFit and nearRoute', () => {
     expect(f.base).toBeCloseTo(99.6);
     expect([3.2, 6]).toContain(f.h);
     expect(houseFit(b, () => 3, flat)).toBeNull();
+    const near = houseFit([7, 0, 10, 8, Math.PI / 2, 5.6], (x: number) => Math.abs(x), flat);      // its wall 3 m from a road along x = 0
+    expect(near).not.toBeNull(); expect(near!.x).toBeGreaterThanOrEqual(8.5); expect(near!.z).toBeCloseTo(0);
     expect(houseFit(b, () => null, (x) => x * 2)).toBeNull();
   });
   it('knows a point 180 m from the route, not one 400 m away', () => {

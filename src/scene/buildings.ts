@@ -55,7 +55,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
-    const [x, z, w, d, ang] = b;
+    const [, , w, d, ang, , roof] = b, { x, z } = fit;
     const span = fit, h = fit.h, r = Math.max(w, d) / 2;
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     const i = nw++;
@@ -63,7 +63,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     walls.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
     walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
     const tile = col.setHSL(...roofHSL(rnd()));
-    if (pitched(w, d, h)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
+    if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile); }
   });
   walls.count = nw; pitched_.count = np; flat.count = nf;

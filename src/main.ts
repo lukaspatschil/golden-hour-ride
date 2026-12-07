@@ -99,11 +99,11 @@ const tarmac = roads.build(scene, road, img, XMAS);
 const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, road, ground.meshH) : undefined;
 const rowsAt = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road) : undefined, yard = houses && buildings.nearHouse(houses, 18);
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
-const verge = grass.build(scene, road, ground, XMAS, mown);
+const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) : mown);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
-const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, mown);
+const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, mown, real && ENTRY.scenery.includes('forest') ? (x, z) => real.wood(x, z) : undefined);     // no meadow tufts on the forest floor
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;

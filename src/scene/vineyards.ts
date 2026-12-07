@@ -175,7 +175,10 @@ function stripes(terrain: Terrain, real: RealCourse) {
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = 1. - smoothstep(0.08 - w, 0.13 + w, r);
         float far = smoothstep(${(NEAR * 0.7).toFixed(1)}, ${NEAR.toFixed(1)}, length(vViewPosition));
         vec3 vine = mix(mix(alley, under, strip), mix(alley * 0.8, leaf, band), far);
-        vine = mix(vine, mix(alley * 0.8, leaf, 0.62), smoothstep(0.4, 0.95, w));
+        // from a rider's eye the walls hide the alleys within a few tens of metres: further out a vineyard is canopy, lit and shaded in bands
+        float cover = smoothstep(25., 90., length(vViewPosition));
+        vine = mix(vine, mix(leaf * 0.72, leaf, band) * mix(1., 0.86, far), cover * far);
+        vine = mix(vine, mix(mix(alley * 0.8, leaf, 0.62), leaf * 0.86, cover), smoothstep(0.4, 0.95, w));
         gc = vine;
       }
     }
