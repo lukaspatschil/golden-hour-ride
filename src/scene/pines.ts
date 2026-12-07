@@ -11,7 +11,7 @@ const V3 = THREE.Vector3;
 
 /** Trees: pines (a trunk plus whorls of needle cards) round the valley, English broadleaves on a real course where the
  *  map says there is woodland. At Christmas, fairy lights wound round the trees beside the road. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null, forest = false, gardens?: readonly { b: readonly number[] }[]) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null, forest = false, gardens?: readonly { b: readonly number[]; fit: { x: number; z: number } }[]) {
   const { meshH, X0, Z0, X1, Z1 } = terrain;
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
@@ -119,7 +119,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
     g0 = spots.length;
     const inHouse = gardens ? nearHouse(gardens, 2) : () => false;
-    if (gardens) for (const { b: [bx, bz, w, d, ang] } of gardens) {     // a tree or three in each garden, behind the house from the road
+    if (gardens) for (const { b: [, , w, d, ang], fit: { x: bx, z: bz } } of gardens) {     // a tree or three in each garden, behind the house from the road
       const c = Math.cos(ang!), sn = Math.sin(ang!), n = 3 + Math.floor(rnd() * 4);
       for (let k = 0; k < n; k++) {
         const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 5 + rnd() * 8);
@@ -131,7 +131,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   const broad = spots.length;      // mapped and garden trees are broadleaf: walnut, lime, fruit trees
   const per = forest ? treesPer(road.len) : 1;
-  const gap = forest ? 7 : 11, far = forest ? nearRoute(road.P, 250) : null;     // beyond 250 m the ground is the canopy (terrain.ts)      // the Wienerwald's beeches stand close to the road
+  const gap = forest ? 7 : 11, far = forest ? nearRoute(road.P, 250) : null;     // beyond 250 m the ground is the canopy (terrain.ts); the Wienerwald's beeches stand close to the road
   for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
     // on a real course most tries go within 300 m of the road, so mapped forest reads as forest where you ride
     const by = real && rnd() < 0.7 ? road.P[rnd() * road.n | 0]! : null;

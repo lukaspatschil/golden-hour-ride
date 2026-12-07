@@ -104,6 +104,11 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       #ifdef USE_INSTANCING
         vMapUv.x *= length(instanceMatrix[0].xyz) / ${PIECE.toFixed(1)};
       #endif`);
+    if (m !== mat) return;
+    // the leaning walls take real back-face light; the stems and the end card (normal up) are lit from either side
+    s.vertexShader = 'varying float vUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vUp = step(0.99, normal.y);');
+    s.fragmentShader = 'varying float vUp;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>',
+      THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '(gl_FrontFacing || vUp > .5) ? 1.0 : -1.0'));
   };
 
   // trees in the vineyards (walnuts, cherries) keep a little room

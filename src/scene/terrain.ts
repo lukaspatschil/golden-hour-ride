@@ -30,7 +30,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     if (!out) return 0;
     let f = 0;
     for (const dx of [-20, 0, 20]) for (const dz of [-20, 0, 20]) f += real!.wood(x + dx, z + dz) ? 1 / 9 : 0;
-    return out * f * f * (13 + fbm(x / 16 + 4, z / 16 + 9, 2) * 6);
+    return out * f * f * (13 + fbm(x / 16 + 4, z / 16 + 9, 2) * 6) * smooth(0, 300, Math.min(x - X0, X1 - x, z - Z0, Z1 - z));     // down to the ground at the grid's edge, where the far ring takes over
   }
   function terrainH(x: number, z: number) {
     const b = baseH(x, z) + canopy(x, z), n = road.nearRoad(x, z);
@@ -129,15 +129,15 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     {      // woodland seen from afar: crowns about 7 m across, dark gaps between, averaging out where they get finer than a pixel
       vec2 cp = vMapUv * 4. / 7., ip = floor(cp), fp = fract(cp);
       float aa = smoothstep(0.3, 1.2, length(fwidth(cp))), dmin = 9.;
-      if (vWood > 0.01) {
+      if (vWood > 0.01 && aa < 0.99) {
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-          vec2 o = vec2(i, j), c = ip + o;
+          vec2 o = vec2(i, j), c = mod(ip + o, 289.);      // small arguments: sin loses precision on some GPUs
           vec2 r = o + fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453) - fp;
           dmin = min(dmin, dot(r, r));
         }
         float crown = 1. - smoothstep(0.12, 0.55, dmin);
         diffuseColor.rgb *= mix(1., mix(mix(0.45, 1.3, crown), 0.92, aa), vWood);
-      }
+      } else diffuseColor.rgb *= mix(1., 0.92, vWood);
     }`);
   };
   const mesh = new THREE.Mesh(tGeo, mat);
