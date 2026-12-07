@@ -113,7 +113,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0'));
     // Wienerwald: a crown card seen edge-on fades out, so no razor-thin blade cuts through a roadside crown
     if (forest) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>',
-      'diffuseColor.a *= smoothstep(0.2, 0.45, abs(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))).z));\n#include <alphatest_fragment>');
+      'diffuseColor.a *= smoothstep(0.2, 0.45, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));\n#include <alphatest_fragment>');
   };
   const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
   const spots: [number, number, number][] = [];
@@ -168,11 +168,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const byVines = (x: number, z: number) => !!real && [[-40, 0], [40, 0], [0, -40], [0, 40], [0, 0]].some(([a, b]) => real.vine(x + a!, z + b!));
   const kind = spots.map(([x, , z], i) => shade ? (rnd() < 0.25 && i >= broad && !byVines(x, z) ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
+  const beechMat = forest ? new THREE.MeshStandardMaterial({ color: 0x3e3b36, roughness: 0.95 }) : trunkMat;      // the Wienerwald's beeches: smooth silver-grey bark
   const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   const pineTrunk = new THREE.CylinderGeometry(0.06, 0.32, 10.8, 6).translate(0, 5.4, 0);
   const sets = [0, 1, 2, 3].map(k => {
     const n = kind.filter(v => v === k).length, c = k < 2;
-    return { at: 0, fol: new THREE.InstancedMesh(c ? folGeo : pineGeo!, c ? folMat : pineMat, n), trunk: new THREE.InstancedMesh(c ? trunkGeo : pineTrunk, trunkMat, n), shadow: !(k & 1) };
+    return { at: 0, fol: new THREE.InstancedMesh(c ? folGeo : pineGeo!, c ? folMat : pineMat, n), trunk: new THREE.InstancedMesh(c ? trunkGeo : pineTrunk, c && forest ? beechMat : trunkMat, n), shadow: !(k & 1) };
   });
   const fol = sets[0]!.fol;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();

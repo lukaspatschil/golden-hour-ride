@@ -278,3 +278,10 @@ Problems and decisions taken without asking during the autonomous run through th
 - Wienerwald only (`forest`): a crown card seen edge-on fades out (screen-space face normal), so no razor blades cut through roadside beeches.
 - Code review: the window atlas paints its plaster once and copies it (2,700 → 900 fillRects); a verge cell takes the most inland neighbour on its side of every track (one rule with the road cell's); hut top renamed.
 - Skipped: dry-road puddle glints, shoulder gravel colour, town pavement joints (road.ts is shared by every course); doors, garden fences, forest floor litter, end posts at tracks and parcel breaks; meadow tufts' base colour.
+
+### Round 15 (Gemini 9.1 / 8.9, Opus code review)
+- The vines' back-light takes the sun's shadowed colour (`directLight.color`): a row in another's shadow no longer glows.
+- Crown cards fade by the angle to the ray to the pixel, not the camera's axis (one blade survived off-centre at km 12).
+- Wienerwald only: broadleaf trunks grey-brown beech bark (pines stay brown); farm tracks pale limestone (the road's grit screened light); meadow tufts stop nearer the vines (.32–.5) and a little brighter; headland grass to 8.5 m.
+- Skipped: roof tile texture, end posts at parcel breaks, cross quads for rows seen end-on, forest floor litter, a mapped tree grazing the km 3.8 chapel.
+- Map review r15: houses of 40 m² or less still lay pavement within 40 m of a bigger house (r14's rule had left 12–36 m kerb gaps in town at km 18.28, 26.5, 27.7, 28.13, 30.29); the km 3.83 chapel and the huts at km 6.8 and 12.3 stay unpaved. The 20 m² height rule flattened only sheds, garages and kiosks (18 by the road, 5–19 m²). The verge-fill change moved one cell (km 3.10, rows as the ortho). The km 3 "no vines on the left" lead: a shot at 3.08 looking 60° left shows the rows.

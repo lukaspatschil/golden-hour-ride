@@ -99,7 +99,10 @@ if (course.file.far) horizon.build(scene, course.file.far, ground);
 const tarmac = roads.build(scene, road, img, XMAS);
 const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, road, ground.meshH) : undefined;
 const cells = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road, ground.tRoad!) : undefined, rowsAt = cells?.at, yard = houses && buildings.nearHouse(houses, 18);
-if (yard) tarmac.pave(buildings.nearHouse(houses!.filter(({ b }) => b[2]! * b[3]! > 40), 18), ground.meshH);      // town streets have pavements; a lone chapel or hut by the vines doesn't
+if (yard) {      // town streets have pavements; a lone chapel or hut by the vines doesn't, a small house in town does
+  const big = (h: { b: readonly number[] }) => h.b[2]! * h.b[3]! > 40, inTown = buildings.nearHouse(houses!.filter(big), 40);
+  tarmac.pave(buildings.nearHouse(houses!.filter(h => big(h) || inTown(h.fit.x, h.fit.z)), 18), ground.meshH);
+}
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
 const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) : mown, yard || undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking

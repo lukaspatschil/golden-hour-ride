@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GL, type Images } from './util';
+import { GL, canvas2d, type Images } from './util';
 import type { RealCourse } from './real-course';
 import type { Terrain } from './terrain';
 
@@ -34,7 +34,9 @@ export function build(scene: THREE.Scene, real: RealCourse, terrain: Terrain, im
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
     geo.setIndex(I); geo.computeVertexNormals();
-    const map = new THREE.Texture(img.gravel); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = GL.maxAniso;
+    const [gc, gg] = canvas2d(512, 512);      // the road's dark grit, lifted to the photos' pale limestone (half size: a quicker start)
+    gg.drawImage(img.gravel, 0, 0, 512, 512); gg.globalCompositeOperation = 'screen'; gg.fillStyle = 'rgba(200, 190, 168, 0.55)'; gg.fillRect(0, 0, gc.width, gc.height);
+    const map = new THREE.Texture(gc); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = GL.maxAniso;
     const mat = new THREE.MeshStandardMaterial({ map, color: 0xf0e8d8, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; scene.add(mesh);
   }
