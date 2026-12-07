@@ -67,7 +67,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV), tRoad = new Float32Array(NV).fill(99);
+  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV), tRoad = new Float32Array(NV).fill(1e4);      // far: so a signed neighbour's interpolation crosses 0 only beside the near vertex
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
@@ -84,7 +84,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
         col.lerp(LITTER, smooth(4, 9, nr ? nr.d : 99) * 0.8);      // in the shade of the trees: last year's leaves, not meadow
         col.lerp(FOREST, tWood[k]!).multiplyScalar(0.75 + 0.5 * m);      // crowns in light and shade
         rk *= 0.15;          // a steep wooded slope is still canopy, not rock
-      } else if (real && (real.vine(x, z) || (real.vine(x - 20, z) && real.vine(x + 20, z)) || (real.vine(x, z - 20) && real.vine(x, z + 20)))) {
+      } else if (real && (real.vine(x, z) || (real.vine(x - TC, z) && real.vine(x + TC, z)) || (real.vine(x, z - TC) && real.vine(x, z + TC)))) {
         // a vineyard (or a track or gap between two of the map's vineyards): the rows' own colours, no dry-grass drift or rock
         col.copy(gA); rk *= 0.1;
       }

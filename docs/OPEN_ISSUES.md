@@ -192,3 +192,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - Town gardens:
   - Each house gets up to four tries per garden tree (Wienerwald only, `town` scenery). Before, most tries fell on the pavement or next door, so front lawns at km 8 were bare.
   - Trees stand from 6.8 m off the road and 4 m from a wall, 4–18 m from the facade.
+- r7 code review fixes:
+  - `tRoad` starts at 1e4 rather than 99. Before, a signed −64 m vertex next to a +99 m one crossed 0 far from the road and drew false headland lines (870 edges). 24 edges that lie between two stretches of road keep the sign flip; it would need a 2D road offset.
+  - In `vine_rows.py`, brown is tested before smooth, so road-side tilled strips go through the rescue rule and don't get rows.
+  - The snap pass skips neighbours across the road and stays within 8° of the measured angle. Ties go to the nearer angle.
+  - Dead conditions are gone.
+  - Parcel bins: 180° is now 0°.
+  - The gap fill uses the grid cell, not a hard-coded 20 m.
+- Wienerwald's first frame is close to its budget: 1710–1775 ms against 1760, measured at load average 50–95 on this machine. One gate run failed by 15 ms; three more passed.

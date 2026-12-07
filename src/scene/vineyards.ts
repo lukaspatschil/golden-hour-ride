@@ -178,7 +178,7 @@ function stripes(terrain: Terrain, real: RealCourse) {
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
         // parcels: about 9 rows by 110 m, laid on the angle to the nearest 45°, so cells a few degrees apart (kilometres from the
         // origin, where a 4° turn shifts the row count by dozens) still share one parcel
-        float ap = radians(floor(code / 45. + 0.5) * 45.);
+        float ap = radians(mod(floor(code / 45. + 0.5), 4.) * 45.);      // 180° is 0°
         vec2 pc = mod(floor(vec2(dot(wp, vec2(-sin(ap), cos(ap))) / ${(ROW * 9).toFixed(2)}, dot(wp, vec2(cos(ap), sin(ap))) / 110.)), 289.);
         float h = fract(sin(dot(pc, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));

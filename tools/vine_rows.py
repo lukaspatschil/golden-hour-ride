@@ -109,15 +109,15 @@ def measure(course, lat0, lon0):
         q = half // 2; c, m = px.reshape(-1, 3).mean(0), px[q:2 * half - q, q:2 * half - q].reshape(-1, 3).mean(0)
         if energy[i] >= ROWS_E: pass                   # the rows' rhythm is there: vines, whatever the colour says
         elif raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
+        elif m[1] - m[0] < BROWN: brown.add(i)
         elif fine(g) < SMOOTH: smooth.add(i)
-        elif m[1] - m[0] < BROWN and energy[i] < ROWS_E: brown.add(i)
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
     for i in brown:      # a weaker rhythm still counts next to a cell with clear rows
         ix = i % nx
-        side = [i - nx, i + nx] + [i + d for d in (-1, 1) if 0 <= ix + d < nx]
-        if energy[i] >= RESCUE_E and any(energy.get(j, 0) >= ROWS_E and j not in bare for j in side): continue
+        around = [i - nx, i + nx] + [i + d for d in (-1, 1) if 0 <= ix + d < nx]
+        if energy[i] >= RESCUE_E and any(energy.get(j, 0) >= ROWS_E for j in around): continue
         bare.add(i)
     # cells within 15 m of the road: its edge, not the rows, sets their tensor, so they take their neighbours' angle
     # (only from the same side of the road: the far side's parcels run their own way)
@@ -154,6 +154,9 @@ def measure(course, lat0, lon0):
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     # a parcel on one lattice: a cell a step or two off the angle most of its neighbours share takes that angle,
     # so its rows run on instead of breaking at the cell's edge
+    # (never more than 8° from what the photo showed, and only from its own side of the road)
+    ad = lambda a, b: min(abs(a - b), 180 - abs(a - b))
+    seen_at = dict(out)
     for _ in range(2):
         snap = {}
         for i in cells:
@@ -162,10 +165,11 @@ def measure(course, lat0, lon0):
             for dz in (-1, 0, 1):
                 for dx in (-1, 0, 1):
                     j = i + dz * nx + dx
-                    if 0 <= ix + dx < nx and out.get(j, NO_ROWS) != NO_ROWS and min(abs(out[j] - out[i]), 180 - abs(out[j] - out[i])) <= 2 * STEP:
-                        near[out[j]] = near.get(out[j], 0) + 1
-            best = max(near, key=lambda a: (near[a], a == out[i]))
-            if near[best] > near[out[i]]: snap[i] = best
+                    if not (0 <= ix + dx < nx) or out.get(j, NO_ROWS) == NO_ROWS or ad(out[j], seen_at[i]) > 2 * STEP: continue
+                    if j != i and (j in road or (i in road and side(road[i], j) != side(road[i], i))): continue
+                    near[out[j]] = near.get(out[j], 0) + 1
+            best = max(near, key=lambda a: (near[a], a == out[i], -ad(a, out[i])))
+            if near[best] > near.get(out[i], 0): snap[i] = best
         out.update(snap)
     out = bytearray(out[i] for i in cells)
     return out, len(cells)
