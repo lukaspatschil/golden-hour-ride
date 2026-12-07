@@ -17,12 +17,28 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
   const same = (i: number, j: number) => Math.sign(sd[i]!) === Math.sign(sd[j]!), d = (i: number) => Math.abs(sd[i]!);
   const wood = (i: number) => real.wood(real.x0 + (i % nx) * real.cell, real.z0 + Math.floor(i / nx) * real.cell);
   const around = (i: number) => [i - 1, i + 1, i - nx, i + nx];
+  // the farm tracks, by the cells they pass: a vineyard stops at a track, so a cell never takes its rows from across one
+  const { x0, z0, cell } = real, segs = new Map<number, number[][]>();
+  for (const l of real.osm.tracks ?? []) for (let k = 0; k + 3 < l.length; k += 2) {
+    const s = [l[k]!, l[k + 1]!, l[k + 2]!, l[k + 3]!];
+    for (let cz = Math.round((Math.min(s[1]!, s[3]!) - z0) / cell); cz <= Math.round((Math.max(s[1]!, s[3]!) - z0) / cell); cz++)
+      for (let cx = Math.round((Math.min(s[0]!, s[2]!) - x0) / cell); cx <= Math.round((Math.max(s[0]!, s[2]!) - x0) / cell); cx++) {
+        const c = cz * nx + cx; if (!segs.has(c)) segs.set(c, []); segs.get(c)!.push(s);
+      }
+  }
+  const cross = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number) => (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+  const apart = (i: number, j: number) => {      // does a track run between the middles of cells i and j?
+    const px = x0 + (i % nx) * cell, pz = z0 + Math.floor(i / nx) * cell, qx = x0 + (j % nx) * cell, qz = z0 + Math.floor(j / nx) * cell;
+    return [...(segs.get(i) ?? []), ...(segs.get(j) ?? [])].some(([ax, az, bx, bz]) =>
+      cross(px, pz, qx, qz, ax!, az!) * cross(px, pz, qx, qz, bx!, bz!) < 0 && cross(ax!, az!, bx!, bz!, px, pz) * cross(ax!, az!, bx!, bz!, qx, qz) < 0);
+  };
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
     if (rows[i] !== NOT_VINE || d(i) > 22 || wood(i)) continue;
     // the map's vineyards stop short of the road, the rows in the photos don't: a cell on the road takes a neighbour's rows,
     // one on the verge only its inland neighbour's (a meadow's head by the road stays meadow)
-    const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j)) : around(i).filter(j => same(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
+    const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j) && !apart(i, j)) : around(i).filter(j => same(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
+    if (from !== undefined && from !== i && apart(i, from)) continue;
     if (from !== undefined && rows[from]! < 180) fill.push([i, rows[from]!, alleys[from]!]);
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
@@ -32,7 +48,7 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
   const side = new Uint8Array(nx * nz), other = new Uint8Array(nx * nz).fill(255);
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
-    if (d(i) >= 30 || (rows[i]! >= 180 && (d(i) >= 10 || wood(i)))) continue;
+    if (d(i) >= 30 || (rows[i]! >= 180 && (d(i) >= 19 || wood(i)))) continue;      // 19: a square's half-diagonal and the paint's wobble
     side[i] = sd[i]! < 0 ? 128 : 255;
     const across = around(i).filter(j => !same(i, j));
     if (!across.length) continue;
@@ -40,10 +56,14 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
     if (rows[j]! < 180) other[i] = rows[j]! + alleys[j]!;
   }
   const at = (x: number, z: number) => {
-    const ix = Math.round((x - real.x0) / real.cell), iz = Math.round((z - real.z0) / real.cell), i = iz * nx + ix;
+    // the cell the painted ground shows here: its lookup wavers as in the shader (stripes), so the mown edge follows the paint
+    const wx = x + Math.sin(z * 0.13 + Math.sin(x * 0.05) * 2) * 3, wz = z + Math.sin(x * 0.13 + Math.sin(z * 0.05) * 2) * 3;
+    const ix = Math.round((wx - real.x0) / real.cell), iz = Math.round((wz - real.z0) / real.cell), i = iz * nx + ix;
     if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return false;
-    if (side[i]) { const nr = road.nearRoad(x, z); if (nr && (nr.side < 0 ? 128 : 255) !== side[i]) return other[i]! < 180; }
-    return rows[i]! < 180;
+    const own = rows[i]! < 180, oth = other[i]! < 180;
+    if (!side[i] || own === oth) return own;
+    const nr = road.nearRoad(x, z);
+    return nr && (nr.side < 0 ? 128 : 255) !== side[i] ? oth : own;
   };
   return { at, side, other };
 };
