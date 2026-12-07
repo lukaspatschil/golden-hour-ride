@@ -188,3 +188,4 @@ Problems and decisions taken without asking during the autonomous run through th
 - Still open:
   - The tan upper slope at km 5–6 on the right is open ground in the map, above the vines.
   - Empty front gardens at km 8.
+- `vine_rows.py` runs a second pass so each parcel stays on one lattice. A cell within 8° of the angle that most of its 3×3 neighbours share takes that angle (two rounds), so rows no longer break at the cell edge from 4° steps.

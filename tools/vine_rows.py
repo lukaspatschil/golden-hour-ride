@@ -152,6 +152,21 @@ def measure(course, lat0, lon0):
         if i in bare or (energy[i] < ROWS_E and coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
         if not inland and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
+    # a parcel on one lattice: a cell a step or two off the angle most of its neighbours share takes that angle,
+    # so its rows run on instead of breaking at the cell's edge
+    for _ in range(2):
+        snap = {}
+        for i in cells:
+            if out[i] == NO_ROWS: continue
+            ix, near = i % nx, {}
+            for dz in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    j = i + dz * nx + dx
+                    if 0 <= ix + dx < nx and out.get(j, NO_ROWS) != NO_ROWS and min(abs(out[j] - out[i]), 180 - abs(out[j] - out[i])) <= 2 * STEP:
+                        near[out[j]] = near.get(out[j], 0) + 1
+            best = max(near, key=lambda a: (near[a], a == out[i]))
+            if near[best] > near[out[i]]: snap[i] = best
+        out.update(snap)
     out = bytearray(out[i] for i in cells)
     return out, len(cells)
 
