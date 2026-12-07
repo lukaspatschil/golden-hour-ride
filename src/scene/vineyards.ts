@@ -14,29 +14,36 @@ const NEAR = 160, SHOW = 350, PIECE = 5, HIGH = 1.95, HEADLAND = 7, TILE = 200;
  *  `sd` is the terrain's signed distance to the road at each cell's middle (the terrain grid is the cell grid). */
 export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
   const { nx, nz, rows, alleys } = real, fill: [number, number, number][] = [];
-  const same = (i: number, j: number) => Math.sign(sd[i]!) === Math.sign(sd[j]!);
+  const same = (i: number, j: number) => Math.sign(sd[i]!) === Math.sign(sd[j]!), d = (i: number) => Math.abs(sd[i]!);
+  const wood = (i: number) => real.wood(real.x0 + (i % nx) * real.cell, real.z0 + Math.floor(i / nx) * real.cell);
+  const around = (i: number) => [i - 1, i + 1, i - nx, i + nx];
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
-    if (rows[i] !== NOT_VINE || Math.abs(sd[i]!) > 22 || real.wood(real.x0 + ix * real.cell, real.z0 + iz * real.cell)) continue;
-    // the map's vineyards stop short of the road, the rows in the photos don't: a cell by the road takes a neighbour's rows
-    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (rows[j]! < 180 && same(i, j)) { fill.push([i, rows[j]!, alleys[j]!]); break; }
+    if (rows[i] !== NOT_VINE || d(i) > 22 || wood(i)) continue;
+    // the map's vineyards stop short of the road, the rows in the photos don't: a cell on the road takes a neighbour's rows,
+    // one on the verge only its inland neighbour's (a meadow's head by the road stays meadow)
+    const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j)) : around(i).filter(j => same(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
+    if (from !== undefined && rows[from]! < 180) fill.push([i, rows[from]!, alleys[from]!]);
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
   // a cell by the road reaches across it: which side its middle is on (255 one, 128 the other, 0 away from the road), and
-  // what lies on the far side, from the neighbour there (rows and alley ground packed as in course.json, 255 none)
+  // what lies on the far side: whatever its nearest neighbour across the road holds (rows and alley ground packed as in
+  // course.json, 255 meadow). A meadow cell on the road gets it too, for the vines across.
   const side = new Uint8Array(nx * nz), other = new Uint8Array(nx * nz).fill(255);
   for (let iz = 1; iz < nz - 1; iz++) for (let ix = 1; ix < nx - 1; ix++) {
     const i = iz * nx + ix;
-    if (rows[i]! >= 180 || Math.abs(sd[i]!) >= 30) continue;
+    if (d(i) >= 30 || (rows[i]! >= 180 && (d(i) >= 10 || wood(i)))) continue;
     side[i] = sd[i]! < 0 ? 128 : 255;
-    for (const j of [i - 1, i + 1, i - nx, i + nx]) if (rows[j]! < 180 && !same(i, j)) { other[i] = rows[j]! + alleys[j]!; break; }
+    const across = around(i).filter(j => !same(i, j));
+    if (!across.length) continue;
+    const j = across.reduce((a, j) => d(j) < d(a) ? j : a);
+    if (rows[j]! < 180) other[i] = rows[j]! + alleys[j]!;
   }
   const at = (x: number, z: number) => {
     const ix = Math.round((x - real.x0) / real.cell), iz = Math.round((z - real.z0) / real.cell), i = iz * nx + ix;
-    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz || rows[i]! >= 180) return false;
-    if (!side[i]) return true;
-    const nr = road.nearRoad(x, z);
-    return !nr || (nr.side < 0 ? 128 : 255) === side[i] || other[i]! < 180;
+    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return false;
+    if (side[i]) { const nr = road.nearRoad(x, z); if (nr && (nr.side < 0 ? 128 : 255) !== side[i]) return other[i]! < 180; }
+    return rows[i]! < 180;
   };
   return { at, side, other };
 };
@@ -133,11 +140,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   let flip = 0;
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
     const ci = iz * nx + ix, cx = x0 + ix * cell, cz = z0 + iz * cell, own = rows[ci]!;
-    if (own >= 180 || !near(cx, cz)) continue;
-    const vigour = spotRandom(cx, cz), close = cells.side[ci]! > 0, side = cells.side[ci] === 128 ? -1 : 1;
+    const close = cells.side[ci]! > 0, across = close && cells.other[ci]! < 180, side = cells.side[ci] === 128 ? -1 : 1;
+    if ((own >= 180 && !across) || !near(cx, cz)) continue;
+    const vigour = spotRandom(cx, cz);
     ay.set(0, 0.82 + vigour * 0.1, 0);      // canopy tops 1.6–1.8 m: from the saddle you look over the near rows
     // a cell by the road reaches across it: its own rows on its own side, the far side's neighbour's rows over there
-    for (const far of close && cells.other[ci]! < 180 ? [false, true] : [false]) {
+    for (const far of [false, true]) {
+      if (far ? !across : own >= 180) continue;
       const deg = far ? cells.other[ci]! & 0xfc : own, a = deg * Math.PI / 180;
       az.set(-Math.sin(a), 0, Math.cos(a));
       for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {

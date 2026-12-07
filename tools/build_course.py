@@ -260,15 +260,18 @@ def vineyards(cid, s, w, n, e, tag='"landuse"="vineyard"', cache='vineyards'):
 
 def vine_tracks(cid, box, local, vines, x0, z0, cell, nx, nz):
     """The farm tracks through the vineyards (highway=track, Weingartenwege), as flat [x, z, x, z, ...] lines in local metres,
-    points at least 3 m apart; a track is kept when a third of its points lie in vineyard cells."""
+    points at least 3 m apart; a track is kept when a third of its points lie in or beside vineyard cells, grass ones never."""
     q = '[out:json][timeout:180];way["highway"="track"]({b});out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % box)
     body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/tracks.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
-    def vine(x, z):
+    def vine(x, z):                 # the mapped vineyards stop at a track's edge: a cell beside it counts
         ix, iz = round((x - x0) / cell), round((z - z0) / cell)
-        return 0 <= ix < nx and 0 <= iz < nz and (vines[(iz * nx + ix) >> 3] >> ((iz * nx + ix) & 7)) & 1
+        return any(0 <= ix + dx < nx and 0 <= iz + dz < nz and (vines[((iz + dz) * nx + ix + dx) >> 3] >> (((iz + dz) * nx + ix + dx) & 7)) & 1
+                   for dx in (-1, 0, 1) for dz in (-1, 0, 1))
     out = []
     for el in json.loads(body)['elements']:
         if 'geometry' not in el: continue
+        tags = el.get('tags', {})
+        if tags.get('tracktype') == 'grade5' or tags.get('surface') == 'grass': continue      # a grass headland, no gravel in the photo
         pts = [local(p['lat'], p['lon']) for p in el['geometry']]
         if sum(vine(x, z) for x, z in pts) * 3 < len(pts): continue
         line = [pts[0]]
