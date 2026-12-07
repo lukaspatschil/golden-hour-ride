@@ -126,8 +126,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       const c = Math.cos(ang!), sn = Math.sin(ang!), n = 3 + Math.floor(rnd() * 4);
       for (let k = 0, got = 0; k < n * 4 && got < n; k++) {      // a few tries each: most gardens are narrow
         const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 4 + rnd() * 14);
-        const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c, nr = road.nearRoad(x, z);
-        if ((nr && nr.d < 6.8) || inHouse(x, z)) continue;      // off the pavement, and in this garden, not the next house
+        const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c;
+        if (inHouse(x, z)) continue;
+        const nr = road.nearRoad(x, z);
+        if (nr && nr.d < 6.8) continue;      // off the pavement, and in this garden, not the next house
         spots.push([x, meshH(x, z), z]); got++;
       }
     }

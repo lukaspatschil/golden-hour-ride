@@ -30,6 +30,7 @@ BROWN = -4                         # the middle 12 m browner than this: a bare s
 ROWS_E, RESCUE_E = 0.3, 0.15       # ...unless the photo has the rows' rhythm (2.2-3.6 m) this strongly: dry straw alleys
 MEADOW_COH, MEADOW_GREEN = 0.22, 12   # faint rows on clearly green ground: a meadow
 ROAD = 15                         # metres from the route
+GRASS, STRAW = 10, 2                # the alleys' ground by green - red: grass above GRASS, straw above STRAW, else earth
 SMOOTH = 2.5                        # fine texture below this (and no row rhythm): a meadow, though a neighbour's rows reach into the window
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
@@ -112,7 +113,8 @@ def measure(course, lat0, lon0):
         elif raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
         elif m[1] - m[0] < BROWN: brown.add(i)
         elif fine(g) < SMOOTH: smooth.add(i)
-        tone[i] = 0 if c[1] - c[0] >= 10 else 1 if c[1] - c[0] >= 4 else 2
+        mid = px[q:2 * half - q, q:2 * half - q].reshape(-1, 3); lit = mid[mid.sum(1) >= np.median(mid.sum(1))].mean(0)
+        tone[i] = 0 if lit[1] - lit[0] >= GRASS else 1 if lit[1] - lit[0] >= STRAW else 2      # the middle 12 m's brighter half: the alleys, not the canopy or the road
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
@@ -158,7 +160,7 @@ def measure(course, lat0, lon0):
     # side of the road, share their mean angle, so the rows run on across the parcel instead of breaking at cell edges;
     # a cell never moves more than 8° from what its photo showed
     ad = lambda a, b: min(abs(a - b), 180 - abs(a - b))
-    group = {}
+    group, size = {}, {}
     for s0 in sorted((i for i in cells if out[i] != NO_ROWS), key=lambda i: -raw[i][2]):
         if s0 in group: continue
         members, todo = [], [s0]; group[s0] = s0
@@ -168,14 +170,30 @@ def measure(course, lat0, lon0):
                 for dx in (-1, 0, 1):
                     j = i + dz * nx + dx
                     if j in group or not (0 <= ix + dx < nx) or out.get(j, NO_ROWS) == NO_ROWS or ad(out[j], out[s0]) > 2 * STEP: continue
-                    if j in road or i in road: continue           # road cells keep their own-side angle (above)
+                    if i in road: continue                        # never grow through the road band...
+                    if j in road:                                 # ...but a road-side cell joins its own side's parcel
+                        if side(road[j], i) == side(road[j], j): group[j] = s0; members.append(j)
+                        continue
                     group[j] = s0; todo.append(j)
+        size[s0] = len(members)
         if len(members) < 2: continue
         sx = sum(raw[i][2] * math.cos(math.radians(2 * out[i])) for i in members)
         sy = sum(raw[i][2] * math.sin(math.radians(2 * out[i])) for i in members)
         mean = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
         for i in members:
             if ad(mean, out[i]) <= 2 * STEP: out[i] = mean
+        votes = {}                                       # and one alley ground: the parcel's commonest, by clarity
+        for i in members: votes[tone[i]] = votes.get(tone[i], 0) + raw[i][2]
+        for i in members: tone[i] = max(votes, key=votes.get)
+    # a lone cell at a parcel's corner (its 3×3 blend of two parcels) takes the touching parcel nearest its own photo
+    for i in [i for i in cells if out[i] != NO_ROWS and size.get(group.get(i), 0) == 1 and i not in road]:
+        own = round(math.degrees(math.atan2(raw[i][1], raw[i][0]) / 2) / STEP) * STEP % 180
+        ix = i % nx
+        near = [out[j] for j in (i - 1, i + 1, i - nx, i + nx, i - nx - 1, i - nx + 1, i + nx - 1, i + nx + 1)
+                if abs(j % nx - ix) <= 1 and out.get(j, NO_ROWS) != NO_ROWS and size.get(group.get(j), 0) > 1]
+        if near:
+            best = min(near, key=lambda a: ad(a, own))
+            if ad(best, own) <= 4 * STEP: out[i] = best
     out = bytearray(out[i] if out[i] == NO_ROWS else out[i] + tone[i] for i in cells)      # the alleys' ground in the low bits
     return out, len(cells)
 

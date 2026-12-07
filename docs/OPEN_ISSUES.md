@@ -207,3 +207,14 @@ Problems and decisions taken without asking during the autonomous run through th
   - Garden trees have their own LCG. Before, their extra tries moved every later random tree and changed house colours. Their wall clearance is 1.5 m.
 - On a course with vineyards (Wienerwald), the dry-grass drift on open ground is 0.3 of what it was: the orthophotos show the meadows by the vineyards green, not tan. Lattice flood fill (one angle per parcel) is still open.
 - Lattice: the snap pass is now a flood fill. From the clearest untaken cell, cells within 8° of it, reached cell to cell (road cells excluded), share their coherence-weighted mean angle, but no cell moves more than 8° from its photo. Neighbour steps of 4–8° fell to 468 (4-neighbour count); steps over 8° are 2593, mostly real parcel edges.
+- Round 8 (Gemini: vineyards 8.3/10, course 7.8/10). Map and code review fixes:
+  - Road-side cells join their own side's parcel in the flood fill as leaves.
+  - One alley ground per parcel, the commonest weighted by clarity. It is measured on the brighter half of the middle 12 m, the alleys rather than the canopy or the road, with thresholds green − red 10 / 2. Split: 52 % grass, 36 % straw, 12 % earth.
+  - A lone cell at a parcel corner takes the touching parcel's angle nearest its own photo (within 16°).
+  - `inRows` fills only real gaps (rows on two opposite sides) and copies the alley ground too.
+  - The stripes shader keeps a cell's rows to its own side of the road (an R8 side texture against the sign of `vRoad`). This was the dark band without vines at km 7.
+  - Near the rider the ground paints no under-row earth (`strip * far`), so where a row was left out (trees, tracks) no orphan stripe shows.
+  - Wienerwald only:
+    - The mown edge into meadows is ragged: the verge grass looks up mown at a jittered spot too, and the pasture cut has a sine wobble.
+    - Garden trees check the house before the road.
+- Gate: on this machine the load ran at 50–600 for hours and runs failed across all courses on timeouts. Wienerwald's first frame measured the same as the last commit when compared back to back (1716/1936 against 1734/1736 ms), both near the 1760 ms budget.
