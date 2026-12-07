@@ -26,6 +26,12 @@ import * as seasons from './scene/seasons';
 import * as coastScene from './scene/coast';
 import { startYear, startKey, newYear, stepYear, resetYear, movedYear, dials, weatherFor } from './core/seasons';
 import * as buildings from './scene/buildings';
+import { buildSpatial } from './scene/wienerwald/spatial';
+import { buildLandscape } from './scene/wienerwald/landscape';
+import { buildBuildings as buildWienerwaldBuildings } from './scene/wienerwald/buildings';
+import { buildWoodland } from './scene/wienerwald/woodland';
+import { buildRoadside } from './scene/wienerwald/roadside';
+import { buildLandmarks } from './scene/wienerwald/landmarks';
 import * as clouds from './scene/clouds';
 import * as dust from './scene/dust';
 import * as quarry from './scene/quarry-smoke';
@@ -78,6 +84,7 @@ const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 const Y0 = ENTRY.scenery.includes('seasons') ? startYear(params.get('season')) : null;
 // the Atlantic Coast: the headland in a storm at dusk; ?calm keeps the lightning away unless asked (for tests)
 const COAST = ENTRY.scenery.includes('coast');
+const WIENERWALD = ENTRY.scenery.includes('wienerwald');
 
 /* ---------- the scene, built in this order: every part draws from one seeded random sequence ---------- */
 initLoading(params);
@@ -92,22 +99,43 @@ initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0));
 const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST);
-const tarmac = roads.build(scene, road, img, XMAS);
-const verge = grass.build(scene, road, ground, XMAS);
+const wwSpatial = real && WIENERWALD ? buildSpatial(road, ground, real) : null;
+const wwLand = real && wwSpatial ? buildLandscape(scene, road, ground, real, wwSpatial) : null;
+const tarmac = roads.build(scene, road, img, XMAS, WIENERWALD);
+const verge = grass.build(scene, road, ground, XMAS, wwSpatial && wwLand ? (x, z, d, i) => {
+  if (wwSpatial.blocked(x, z, 1.4) || wwSpatial.nearCommercial(x, z, 4.8)) return 0;
+  const vd = wwSpatial.villageAt(i);
+  if (vd >= 3) return d < 5.6 ? 0 : 0.24; // paved Gehsteig clear + neat mown residential lawn
+  if (d < 4.15) return 0;                 // clean rural gravel Bankett so Leitpflöcke read clearly
+  if (wwLand.isVineyard(x, z)) return d < 6.4 ? 0.42 : 0; // grassy verge along roadside edge before vineyard rows begin
+  return real && real.wood(x, z) ? 0.55 : 1;
+} : undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
-const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS);
+const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, wwLand?.suppress);
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
 const snow = XMAS ? buildSnowman(scene, road, ground, chalets) : null;
 if (snow?.at) built['snowman'] = snow.at;
-const trees = COAST ? null : pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
+const wwWood = real && wwSpatial ? buildWoodland(scene, road, ground, real, wwSpatial) : null;
+const trees = COAST || wwWood ? null : pines.build(scene, road, ground, real, chalets, xl, XMAS, snow?.at ?? null, open);
 const lane = open && seasons.build(scene, road, open, [ground.mat, verge.mat, meadow], trees!);
 const lights = buildLights(scene, xl);
 if (lights) built['lights'] = lights;
-if (real) buildings.build(scene, road, ground, real);
+if (real && wwSpatial) {
+  const wwBuildings = buildWienerwaldBuildings(scene, road, ground, real, wwSpatial);
+  const wwRoadside = buildRoadside(scene, road, ground, real, wwSpatial);
+  const wwLandmarks = buildLandmarks(scene, road, ground, wwSpatial, img);
+  built['wienerwald'] = {
+    ...wwBuildings, ...wwWood, ...wwRoadside, ...wwLandmarks,
+    droppedRoadOverlap: wwSpatial.droppedRoadOverlap,
+    nudgedFromRoad: wwSpatial.nudgedFromRoad,
+    vineyards: wwLand?.vineyards,
+    horizonTris: wwLand?.horizonTris ?? 0,
+  };
+} else if (real) buildings.build(scene, road, ground, real);
 clouds.build(scene, S.sunFlat);
 dust.build(scene, S.hazeLum);
 if (real && ENTRY.scenery.includes('quarry-smoke')) { const smoke = quarry.build(scene, ground, real); if (smoke) built['smoke'] = smoke; }

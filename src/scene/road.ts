@@ -30,8 +30,8 @@ function strip(road: Road, offA: number, dyA: number, offB: number, dyB: number,
 }
 
 /** The tarmac, wet in the rain, and the gravel shoulders. */
-export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean) {
-  const LEN = road.len, TILES = Math.round(LEN / 12);
+export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean, wienerwald = false) {
+  const LEN = road.len, TILES = Math.round(LEN / (wienerwald ? 22 : 12));
   function asphaltTex() {
     const W = 1024, Hh = 2048, [c, g] = canvas2d(W * 2, Hh * 2);
     g.scale(2, 2);
@@ -42,22 +42,48 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
       gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.17)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.fillRect((x - 0.06) * W, 0, 0.12 * W, Hh);
     }
-    for (let i = 0; i < 3; i++) {                        // repair patches
-      const w = 120 + rnd() * 200, h = 200 + rnd() * 400;
-      g.fillStyle = 'rgba(18,18,20,0.13)'; g.fillRect(rnd() * (W - w), rnd() * (Hh - h), w, h);
-    }
-    g.lineCap = 'round';
-    for (let i = 0; i < 14; i++) {                       // cracks
-      let x = rnd() * W, y = rnd() * Hh, a = rnd() * 6.28;
-      g.strokeStyle = 'rgba(10,10,12,0.75)'; g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(x, y);
-      for (let k = 0, n = 20 + rnd() * 50; k < n; k++) { a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(224,220,206,0.92)';              // paint
-    g.fillRect(36, 0, 16, Hh); g.fillRect(972, 0, 16, Hh); g.fillRect(505, 0, 14, Hh / 3);
-    for (let i = 0; i < 6000; i++) {                     // worn paint
-      const s = 1 + rnd() * 3;
-      g.fillStyle = 'rgba(72,72,76,0.7)'; g.fillRect([36, 972, 505][i % 3]! + rnd() * 16, rnd() * Hh, s, s * (1 + rnd() * 3));
+    if (wienerwald) {
+      // Authentic Austrian Landesstraße (Weinstraße / B11): dark macadam, subtle non-repeating bitumen tar seams (Teernähte), crisp clean road markings
+      for (let i = 0; i < 4; i++) {                        // subtle tarmac repair inlays
+        const w = 140 + rnd() * 220, h = 240 + rnd() * 440;
+        g.fillStyle = 'rgba(16,17,20,0.13)'; g.fillRect(rnd() * (W - w), rnd() * (Hh - h), w, h);
+      }
+      g.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {                        // subtle organic bitumen tar-sealed crack snakes spread across 22 m tile (no obvious stamp repeat!)
+        let x = 80 + rnd() * (W - 160), y = 120 + rnd() * (Hh - 240), a = rnd() * 6.28;
+        g.strokeStyle = 'rgba(16,17,20,0.48)'; g.lineWidth = 1.6 + rnd() * 1.4; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0, n = 14 + rnd() * 28; k < n; k++) { a += (rnd() - 0.5) * 0.7; x += Math.cos(a) * 10; y += Math.sin(a) * 10; g.lineTo(x, y); }
+        g.stroke();
+      }
+      // Crisp Austrian Randlinien (solid edge lines) & Leitlinie (2 clean dashes per 22 m tile = exact 3.7 m paint / 7.3 m gap Austrian rhythm!)
+      g.fillStyle = 'rgba(236,232,222,0.94)';
+      g.fillRect(34, 0, 15, Hh); g.fillRect(975, 0, 15, Hh);
+      g.fillRect(505, 140, 14, 345);
+      g.fillRect(505, 1164, 14, 345);
+      // Very subtle fine aggregate scuffing on paint (eliminates noisy zebra-block artifacts!)
+      for (let i = 0; i < 1600; i++) {
+        const s = 1 + rnd() * 1.8;
+        g.fillStyle = 'rgba(66,68,72,0.34)';
+        g.fillRect([34, 975, 505][i % 3]! + rnd() * 15, rnd() * Hh, s, s * (1 + rnd() * 1.6));
+      }
+    } else {
+      for (let i = 0; i < 3; i++) {                        // repair patches
+        const w = 120 + rnd() * 200, h = 200 + rnd() * 400;
+        g.fillStyle = 'rgba(18,18,20,0.13)'; g.fillRect(rnd() * (W - w), rnd() * (Hh - h), w, h);
+      }
+      g.lineCap = 'round';
+      for (let i = 0; i < 14; i++) {                       // cracks
+        let x = rnd() * W, y = rnd() * Hh, a = rnd() * 6.28;
+        g.strokeStyle = 'rgba(10,10,12,0.75)'; g.lineWidth = 1 + rnd() * 2; g.beginPath(); g.moveTo(x, y);
+        for (let k = 0, n = 20 + rnd() * 50; k < n; k++) { a += (rnd() - 0.5) * 1.1; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(224,220,206,0.92)';              // paint
+      g.fillRect(36, 0, 16, Hh); g.fillRect(972, 0, 16, Hh); g.fillRect(505, 0, 14, Hh / 3);
+      for (let i = 0; i < 6000; i++) {                     // worn paint
+        const s = 1 + rnd() * 3;
+        g.fillStyle = 'rgba(72,72,76,0.7)'; g.fillRect([36, 972, 505][i % 3]! + rnd() * 16, rnd() * Hh, s, s * (1 + rnd() * 3));
+      }
     }
     if (xmas) {                                          // snow ploughed to the edges, slush between the wheel tracks
       for (const [x0, x1] of [[0, 150], [W, W - 150]] as const) {
@@ -90,7 +116,7 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
     return t;
   }
   const asphaltMap = asphaltTex();
-  const asphaltNormal = imgTex(img.asphaltN); asphaltNormal.repeat.set(7 / 3, 4);
+  const asphaltNormal = imgTex(img.asphaltN); asphaltNormal.repeat.set(7 / 3, wienerwald ? 7.3 : 4);
   const mat = new THREE.MeshStandardMaterial({ map: asphaltMap, roughnessMap: wetTex(), roughness: 1, metalness: 0, normalMap: asphaltNormal, normalScale: new THREE.Vector2(1.2, 1.2), envMapIntensity: 1 });
   const mesh = new THREE.Mesh(strip(road, -3.5, 0, 3.5, 0, 0, 1, TILES), mat);
   mesh.receiveShadow = true;
@@ -110,14 +136,23 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
     if (uRain > 0.01) {
       vec2 rp = rip(vWp.xz * 3.2, uTime) + rip(vWp.xz * 2.1 + 13.7, uTime * 0.9 + 3.);
       normal = normalize(normal + (viewMatrix * vec4(rp.x, 0., rp.y, 0.)).xyz * 0.5 * uRain * smoothstep(40., 8., length(vViewPosition)));
-    }`);
+    }`).replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness;
+    #ifdef USE_ROUGHNESSMAP
+      vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );
+      roughnessFactor *= mix(0.92, texelRoughness.g, smoothstep(0.02, 0.35, uRain));
+    #endif`);
   };
 
   function shoulderTex() {
     const [c, g] = canvas2d(512, 512);
     g.drawImage(img.gravel, 0, 0, 512, 512);
-    const gr = g.createLinearGradient(0, 0, 512, 0);       // gravel at the road edge, overgrown further out
-    gr.addColorStop(0, 'rgba(40,38,28,0.35)'); gr.addColorStop(0.3, 'rgba(46,58,24,0.8)'); gr.addColorStop(1, 'rgba(44,62,22,1)');
+    const gr = g.createLinearGradient(0, 0, 512, 0);       // gravel Bankett at the road edge, grass further out
+    if (wienerwald) {
+      // Crisp Wienerwald crushed limestone gravel Bankett (first ~1 m) fading naturally into verge grass
+      gr.addColorStop(0, 'rgba(168,162,148,0.45)'); gr.addColorStop(0.24, 'rgba(138,132,116,0.38)'); gr.addColorStop(0.42, 'rgba(54,68,28,0.82)'); gr.addColorStop(1, 'rgba(46,64,24,1)');
+    } else {
+      gr.addColorStop(0, 'rgba(40,38,28,0.35)'); gr.addColorStop(0.3, 'rgba(46,58,24,0.8)'); gr.addColorStop(1, 'rgba(44,62,22,1)');
+    }
     g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
     if (xmas) {                                          // a snowbank
       g.fillStyle = '#b4bccb'; g.fillRect(0, 0, 512, 512);

@@ -14,7 +14,7 @@ export const COURSES: readonly CourseEntry[] = [
   { id: 'coast', name: 'the Atlantic Coast', version: 1, dataUrl: 'courses/coast/course.json', side: 'middle', scenery: ['coast'], region: 'Atlantic Coast' },
   { id: 'leckhampton', name: 'Leckhampton Hill', version: 1, dataUrl: 'courses/leckhampton/course.json', side: 'left',
     scenery: ['sheep', 'quarry-smoke'], region: 'Leckhampton' },
-  { id: 'wienerwald', name: 'Wienerwald', version: 1, dataUrl: 'courses/wienerwald/course.json', side: 'right', scenery: [], region: 'Wienerwald' },
+  { id: 'wienerwald', name: 'Wienerwald', version: 1, dataUrl: 'courses/wienerwald/course.json', side: 'right', scenery: ['wienerwald'], region: 'Wienerwald' },
   { id: 'seasons', name: 'The Four Seasons', version: 1, dataUrl: 'courses/seasons/course.json', side: 'left', scenery: ['seasons'], region: 'The Four Seasons' },
 ];
 
