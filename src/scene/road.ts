@@ -138,12 +138,14 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
   for (const g of [...inner, ...outer]) { const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; scene.add(m); }
   /** In towns (at(x, z)) the inner strip is a 1.8 m pavement, level with the road, pale, with a kerb; the edge beyond slopes down to the yard. */
   const pave = (at: (x: number, z: number) => boolean, ground: (x: number, z: number) => number) => {
+    const sides: boolean[][] = [];      // what got paved, by side and road point, for the verge grass
     for (const g of [...inner, ...outer]) {
       const pos = g.attributes['position']!, a = new Float32Array(pos.count), isInner = inner.includes(g);
       const kOf = (i: number) => { const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1; return isInner ? lo : (lo === i ? i + 1 : i); };      // the vertex at 5.3 m
       const on = Array.from({ length: pos.count / 2 }, (_, j) => at(pos.getX(kOf(2 * j)), pos.getZ(kOf(2 * j))));
       // a street's pavement runs on past a park or a lot with no house mapped by it: gaps of up to 40 m between paved stretches are paved too
       for (let j = 0, last = -1; j < on.length; j++) if (on[j]) { if (last >= 0 && (j - last) * LEN / road.n <= 40) on.fill(true, last + 1, j); last = j; }
+      if (isInner) sides.push(on);
       for (let i = 0; i < pos.count; i += 2) {        // vertex pairs across the strip
         const k = kOf(i);
         if (!on[i / 2]) continue;
@@ -159,6 +161,7 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
         pv = mix(pv, vec3(0.55, 0.54, 0.52), step(vMapUv.x, 0.07));                              // a granite kerb along the road
         diffuseColor.rgb = mix(diffuseColor.rgb, pv, smoothstep(0.3, 0.7, vPave));`);
     };
+    return (x: number, z: number) => { const nr = road.nearRoad(x, z); return !!nr && nr.d < 6.8 && !!sides[nr.side < 0 ? 0 : 1]![nr.i]; };
   };
   return { mesh, mat, pave };
 }

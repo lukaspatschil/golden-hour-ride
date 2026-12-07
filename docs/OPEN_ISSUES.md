@@ -293,3 +293,4 @@ Problems and decisions taken without asking during the autonomous run through th
 - Town pavements run on across gaps of up to 40 m between paved stretches (a park, a lot with no house mapped by it: km 0.56, 17.7, 24.46, 26.5, 28.09–28.12, 30.27). `pave` runs on town courses only.
 - Headland grass to 10 m (straw still peeked under the end posts at km 5 and 3.08: `vRoad` interpolates over the 20 m grid); Wienerwald meadow tufts lighter at the root.
 - Left as polish: textured plinths on hillside houses, bark texture on beeches, roof tiles, forest floor litter.
+- The gap-filled pavement also cuts the verge tufts (`pave` returns what it paved, by side and road point; grass asks it). Not bridged: a gap across the loop's seam (km 30.4 → 0).

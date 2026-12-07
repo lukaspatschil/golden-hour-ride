@@ -102,9 +102,10 @@ const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, ro
 const cells = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road, ground.tRoad!) : undefined, rowsAt = cells?.at;
 const [inTown, lone] = houses ? townHouses(houses) : [], paved = inTown && buildings.nearHouse(inTown, 18), loneYard = lone && buildings.nearHouse(lone, 18);
 const yard = paved && loneYard && ((x: number, z: number) => paved(x, z) || loneYard(x, z));
-if (paved) tarmac.pave(paved, ground.meshH);      // town streets have pavements; a lone chapel or hut by the vines doesn't
+const kerb = paved && tarmac.pave(paved, ground.meshH);      // town streets have pavements; a lone chapel or hut by the vines doesn't
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
-const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) : mown, yard || undefined);
+const onKerb = kerb && ((x: number, z: number) => yard!(x, z) || kerb(x, z));      // no verge tufts on a pavement laid past a park
+const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) || !!onKerb?.(x, z) : mown, onKerb || yard || undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
