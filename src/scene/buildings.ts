@@ -72,20 +72,35 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), plinth = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1 }), B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   const gabled = new THREE.InstancedMesh(gable, roofMat, B.length), gableEnds = new THREE.InstancedMesh(ends, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.95, side: THREE.DoubleSide }), B.length);     // the walls' plaster tone
-  let ng = 0;
+  // Weingartenhütten: a small building out in the vines is a timber or rough-stone hut under a low gable, no plastered windows
+  const shed = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 1 }), B.length);
+  let ng = 0, ns = 0;
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
     const span = fit, h = fit.h, r = Math.max(w, d) / 2;
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
-    const i = nw++;
     q.setFromAxisAngle(up, -ang);
+    const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
+    const nearVine = () => [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)));
+    if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! < 3 && nearVine()))) {      // in the vines, or a mapped hut or shed (2.6 m) beside them
+      const wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
+      shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, span.top - span.base, d)));
+      shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
+      const ends = col.clone();
+      q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
+      const [rw, rd] = long ? [w, d] : [d, w];
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, ends);
+      return;
+    }
+    const i = nw++;
     // the storeys stand on the highest ground under the house; below them, down the slope, a plain plinth (Sockel)
     walls.setMatrixAt(i, m4.compose(ps.set(x, span.top - h, z), q, sc.set(w, h, d)));
     plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - h - span.base + 0.3, d + 0.08)));
-    walls.setColorAt(i, col.setHSL(...wallHSL(rnd())));
-    const plaster = col.clone(), tile = col.setHSL(...roofHSL(rnd()));
+    walls.setColorAt(i, col.setHSL(...wall));
+    const plaster = col.clone(), tile = col.setHSL(...roofC);
     if (pitched(w, d, h, roof) && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
       const rh = Math.min(4.5, d * 0.5);
       gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
@@ -93,8 +108,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     } else if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, span.top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
-  walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng;
-  for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;
+  for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds, shed]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 
   // hedges and dry-stone walls, laid in short pieces that follow the ground
   const [hc, hg] = canvas2d(64, 64); hg.fillStyle = '#263a17'; hg.fillRect(0, 0, 64, 64);

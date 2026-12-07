@@ -158,6 +158,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const near = nearRoute(road.P, NEAR), tiles = new Map<number, THREE.Matrix4[]>(), col = new THREE.Color(), tints = new Map<number, THREE.Color[]>();
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(0, 1, 0), az = new THREE.Vector3();
   let flip = 0;
+  const ends: THREE.Matrix4[] = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
     const ci = iz * nx + ix, cx = x0 + ix * cell, cz = z0 + iz * cell, own = rows[ci]!;
     const close = cells.side[ci]! > 0, across = close && cells.other[ci]! < 180, side = cells.side[ci] === 128 ? -1 : 1;
@@ -184,6 +185,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
             const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
             if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
             if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+            // the end post (Endsteher), leaning out toward the headland against the wires' pull
+            const [ex, ez, fx, fz] = d1 < HEADLAND ? [x1, z1, x1 - x2, z1 - z2] : [x2, z2, x2 - x1, z2 - z1], fl = Math.hypot(fx, fz);
+            ends.push(new THREE.Matrix4().compose(new THREE.Vector3(ex, meshH(ex, ez) - 0.1, ez),
+              new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(fx / fl * 0.26, 0.966, fz / fl * 0.26)), ONE));
           }
         }
         const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
@@ -208,7 +213,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const update = (at: THREE.Vector3) => {
     for (const m of meshes) m.visible = m.boundingSphere!.center.distanceTo(at) < SHOW + m.boundingSphere!.radius;
   };
-  return { built: { pieces: n, tiles: tiles.size }, update };
+  const post = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 1.8, 0.07).translate(0, 0.9, 0), new THREE.MeshStandardMaterial({ color: 0x80878b, roughness: 0.75, metalness: 0.2 }), ends.length);
+  ends.forEach((m, i) => post.setMatrixAt(i, m)); post.castShadow = true; post.receiveShadow = true; post.computeBoundingSphere(); scene.add(post);
+  return { built: { pieces: n, tiles: tiles.size, ends: ends.length }, update };
 }
 
 /** The rows drawn into the ground: the canopy as a band every ROW m, the mown grass between in its shade. */
