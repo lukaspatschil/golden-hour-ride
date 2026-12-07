@@ -285,3 +285,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - Wienerwald only: broadleaf trunks grey-brown beech bark (pines stay brown); farm tracks pale limestone (the road's grit screened light); meadow tufts stop nearer the vines (.32–.5) and a little brighter; headland grass to 8.5 m.
 - Skipped: roof tile texture, end posts at parcel breaks, cross quads for rows seen end-on, forest floor litter, a mapped tree grazing the km 3.8 chapel.
 - Map review r15: houses of 40 m² or less still lay pavement within 40 m of a bigger house (r14's rule had left 12–36 m kerb gaps in town at km 18.28, 26.5, 27.7, 28.13, 30.29); the km 3.83 chapel and the huts at km 6.8 and 12.3 stay unpaved. The 20 m² height rule flattened only sheds, garages and kiosks (18 by the road, 5–19 m²). The verge-fill change moved one cell (km 3.10, rows as the ortho). The km 3 "no vines on the left" lead: a shot at 3.08 looking 60° left shows the rows.
+
+### Round 16 (code review: startup)
+- r15's pavement rule cost ~75 ms at the first frame: a 40 m `nearHouse` over 7,000 big houses, asked about 477 small ones only. `townHouses` (course/placement.ts, tested) now asks each small house directly, with the big houses bucketed by their reach; houses lay their 18 m yards once (paved + lone, unioned) instead of twice. Wienerwald first frame ~1600 ms (was ~1700).
+
+### Round 16 (Gemini 9.3 / 9.2: "minor polish a rider at speed would hardly notice, you could reasonably stop here"; Opus map: only kerb gaps left)
+- Town pavements run on across gaps of up to 40 m between paved stretches (a park, a lot with no house mapped by it: km 0.56, 17.7, 24.46, 26.5, 28.09–28.12, 30.27). `pave` runs on town courses only.
+- Headland grass to 10 m (straw still peeked under the end posts at km 5 and 3.08: `vRoad` interpolates over the 20 m grid); Wienerwald meadow tufts lighter at the root.
+- Left as polish: textured plinths on hillside houses, bark texture on beeches, roof tiles, forest floor litter.

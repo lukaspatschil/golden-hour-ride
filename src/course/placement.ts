@@ -91,3 +91,17 @@ export function rowPieces(cx: number, cz: number, half: number, deg: number, spa
   }
   return out;
 }
+
+/** The houses that lay a pavement (over 40 m², or a small one within 40 m of such a house's walls) and the lone small ones. */
+export function townHouses<H extends { b: readonly number[]; fit: { x: number; z: number } }>(houses: readonly H[]): [H[], H[]] {
+  const big = houses.filter(h => h.b[2]! * h.b[3]! > 40), reach = 40 + Math.max(0, ...big.map(({ b }) => Math.hypot(b[2]!, b[3]!) / 2));
+  const at = new Map<number, H[]>(), key = (x: number, z: number) => Math.floor(x / reach) * 65536 + Math.floor(z / reach);
+  for (const h of big) { const k = key(h.fit.x, h.fit.z); (at.get(k) ?? at.set(k, []).get(k)!).push(h); }
+  const near = ({ fit: { x, z } }: H) => [-1, 0, 1].some(i => [-1, 0, 1].some(j => at.get(key(x + i * reach, z + j * reach))?.some(({ b, fit }) => {
+    const c = Math.cos(b[4]!), sn = Math.sin(b[4]!), dx = x - fit.x, dz = z - fit.z;      // the big house's turned rectangle, 40 m wider all round
+    return Math.abs(dx * c + dz * sn) <= b[2]! / 2 + 40 && Math.abs(-dx * sn + dz * c) <= b[3]! / 2 + 40;
+  })));
+  const paved: H[] = [], lone: H[] = [];
+  for (const h of houses) (h.b[2]! * h.b[3]! > 40 || near(h) ? paved : lone).push(h);
+  return [paved, lone];
+}

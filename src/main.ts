@@ -12,6 +12,7 @@ import { U, loadImages } from './scene/util';
 import { realCourse } from './scene/real-course';
 import { courseById, laneOf } from './course/registry';
 import { loadCourse } from './course/format';
+import { townHouses } from './course/placement';
 import * as renderer from './scene/renderer';
 import * as sky from './scene/sky';
 import * as roads from './scene/road';
@@ -98,11 +99,10 @@ const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!rea
 if (course.file.far) horizon.build(scene, course.file.far, ground);
 const tarmac = roads.build(scene, road, img, XMAS);
 const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, road, ground.meshH) : undefined;
-const cells = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road, ground.tRoad!) : undefined, rowsAt = cells?.at, yard = houses && buildings.nearHouse(houses, 18);
-if (yard) {      // town streets have pavements; a lone chapel or hut by the vines doesn't, a small house in town does
-  const big = (h: { b: readonly number[] }) => h.b[2]! * h.b[3]! > 40, inTown = buildings.nearHouse(houses!.filter(big), 40);
-  tarmac.pave(buildings.nearHouse(houses!.filter(h => big(h) || inTown(h.fit.x, h.fit.z)), 18), ground.meshH);
-}
+const cells = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road, ground.tRoad!) : undefined, rowsAt = cells?.at;
+const [inTown, lone] = houses ? townHouses(houses) : [], paved = inTown && buildings.nearHouse(inTown, 18), loneYard = lone && buildings.nearHouse(lone, 18);
+const yard = paved && loneYard && ((x: number, z: number) => paved(x, z) || loneYard(x, z));
+if (paved) tarmac.pave(paved, ground.meshH);      // town streets have pavements; a lone chapel or hut by the vines doesn't
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
 const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) : mown, yard || undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking

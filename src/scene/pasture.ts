@@ -45,7 +45,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
       vec4 fa = texelFetch(uField, gi, 0), fb = texelFetch(uField, gi + ivec2(0, 1), 0), fc = texelFetch(uField, gi + ivec2(1, 1), 0), fd = texelFetch(uField, gi + ivec2(1, 0), 0);
       vec4 fl = gu.x + gu.y <= 1. ? fa + (fd - fa) * gu.x + (fb - fa) * gu.y : fc + (fb - fc) * (1. - gu.x) + (fd - fc) * (1. - gu.y);
       #include <color_vertex>
-      vColor.rgb *= mix(vec3(0.8, 0.95, 0.7), vec3(1.3, 1.15, 0.75), fl.w${mown ? ' * 0.3' : ''}) * ${mown ? '1.3' : '1.15'};                 // same green-to-dry tint as the ground beneath (wine country's: a third of it, as the terrain)`)
+      vColor.rgb *= mix(vec3(0.8, 0.95, 0.7), vec3(1.3, 1.15, 0.75), fl.w${mown ? ' * 0.3' : ''}) * ${mown ? 'mix(1.7, 1.3, uv.y)' : '1.15'};                 // same green-to-dry tint as the ground beneath (wine country's: a third of it, as the terrain)`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       objectNormal = normalize(vec3(fa.x - fd.x, ${TC.toFixed(1)}, fa.x - fb.x));                  // take the hillside's light, not a flat field's`)
       .replace('#include <begin_vertex>', `

@@ -140,9 +140,13 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
   const pave = (at: (x: number, z: number) => boolean, ground: (x: number, z: number) => number) => {
     for (const g of [...inner, ...outer]) {
       const pos = g.attributes['position']!, a = new Float32Array(pos.count), isInner = inner.includes(g);
+      const kOf = (i: number) => { const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1; return isInner ? lo : (lo === i ? i + 1 : i); };      // the vertex at 5.3 m
+      const on = Array.from({ length: pos.count / 2 }, (_, j) => at(pos.getX(kOf(2 * j)), pos.getZ(kOf(2 * j))));
+      // a street's pavement runs on past a park or a lot with no house mapped by it: gaps of up to 40 m between paved stretches are paved too
+      for (let j = 0, last = -1; j < on.length; j++) if (on[j]) { if (last >= 0 && (j - last) * LEN / road.n <= 40) on.fill(true, last + 1, j); last = j; }
       for (let i = 0; i < pos.count; i += 2) {        // vertex pairs across the strip
-        const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1, k = isInner ? lo : (lo === i ? i + 1 : i);       // the vertex at 5.3 m
-        if (!at(pos.getX(k), pos.getZ(k))) continue;
+        const k = kOf(i);
+        if (!on[i / 2]) continue;
         if (isInner) a[i] = a[i + 1] = 1;
         pos.setY(k, Math.min(pos.getY(k) - dyP + 0.08, ground(pos.getX(k), pos.getZ(k)) + 0.75));      // level with the road (the verge's ground is 0.6 m under it, so the cap only bites where the ground falls further)
       }
