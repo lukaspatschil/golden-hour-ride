@@ -236,3 +236,10 @@ Problems and decisions taken without asking during the autonomous run through th
 - Pasture wobble only where `fl.z > 0` (the mown edge), not across every Wienerwald meadow.
 - Tried: roadside fill only within 10 m of the road (Opus, low confidence): km 6 lost its roadside rows again. Kept 22 m.
 - Open: vineyard tracks missing where OSM's vineyards stop short of them (`build_course.py` keeps 235 of 427), end posts and huts, flat crown cards and bare forest floor (km 12, 24), one window tile on every house.
+
+### Round 10 (Gemini 8.6 / 8.0, Opus code review)
+- 3D rows: a roadside cell plants its far side too, with the `other` neighbour's angle, so the rows run on along the headland instead of stepping back every 20 m (km 6). A piece is no longer dropped because its middle is inside the headland; it is trimmed like the others.
+- Painted alleys: the cell lookup wavers ±3 m (two sines), so grass/straw/earth meet on a ragged line, not the 20 m grid. The grass mowing's ±4 m jitter covers it.
+- Startup: the pasture reads `|tRoad|` instead of a `nearRoad` per terrain point on real courses (Leckhampton too, same values); the forest ground reads `tRoad` (filled in the colour loop now) instead of a second `nearRoad`.
+- Pasture wobble fades in with `smoothstep(0, .15, fl.z)`, no step seam.
+- Not done: Gemini's end-of-cell stub filter (would cut the pieces that continue a row into the next cell), per-tuft side hint for `at()` (streaming frames only).

@@ -6,11 +6,11 @@ import type { Stamp } from './sheep';
 
 /** The meadow: a field of grass that travels with the rider and reads the terrain's height from a texture. */
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean, mown?: (x: number, z: number) => boolean, wood?: (x: number, z: number) => boolean) {
-  const { H, tPos, tMix: mix, X0, Z0, TC, NX, NZ } = terrain;
+  const { H, tPos, tMix: mix, tRoad, X0, Z0, TC, NX, NZ } = terrain;
   const data = new Float32Array(NX * NZ * 4);
   for (let k = 0; k < NX * NZ; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
-    const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, nr = road.nearRoad(x, z);
-    data.set([H[k]!, nr ? Math.min(nr.d, 100) : 100, Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) || wood?.(x, z) ? 1 : 0), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);   // none between vine rows: the ground there is mown or tilled
+    const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, nr = tRoad ? null : road.nearRoad(x, z);      // a real course's terrain has it already
+    data.set([H[k]!, tRoad ? Math.min(Math.abs(tRoad[k]!), 100) : nr ? Math.min(nr.d, 100) : 100, Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) || wood?.(x, z) ? 1 : 0), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);   // none between vine rows: the ground there is mown or tilled
   }
   for (const s of stamps) {            // grazed pasture and stubble: shorter grass, or none
     const i0 = Math.round((s.x - X0) / TC), j0 = Math.round((s.z - Z0) / TC), n = Math.ceil(s.r / TC);
@@ -51,7 +51,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
       .replace('#include <begin_vertex>', `
       vec2 dc = abs(wxz - uMeadowC);
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
-                 * smoothstep(12.5, 16.5, fl.y) * (1. - smoothstep(0.15, 0.5, fl.z${mown ? ' + step(0.01, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.12' : ''}));        // thin out far away, off the road, off the rock (by the vines: on a ragged line, not the 20 m grid)
+                 * smoothstep(12.5, 16.5, fl.y) * (1. - smoothstep(0.15, 0.5, fl.z${mown ? ' + smoothstep(0., 0.15, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.12' : ''}));        // thin out far away, off the road, off the rock (by the vines: on a ragged line, not the 20 m grid)
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);

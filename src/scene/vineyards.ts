@@ -132,36 +132,39 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(0, 1, 0), az = new THREE.Vector3();
   let flip = 0;
   for (let iz = 0; iz < nz; iz++) for (let ix = 0; ix < nx; ix++) {
-    const deg = rows[iz * nx + ix]!, cx = x0 + ix * cell, cz = z0 + iz * cell;
-    if (deg >= 180 || !near(cx, cz)) continue;
-    const a = deg * Math.PI / 180, vigour = spotRandom(cx, cz);
+    const ci = iz * nx + ix, cx = x0 + ix * cell, cz = z0 + iz * cell, own = rows[ci]!;
+    if (own >= 180 || !near(cx, cz)) continue;
+    const vigour = spotRandom(cx, cz), close = cells.side[ci]! > 0, side = cells.side[ci] === 128 ? -1 : 1;
     ay.set(0, 0.82 + vigour * 0.1, 0);      // canopy tops 1.6–1.8 m: from the saddle you look over the near rows
-    az.set(-Math.sin(a), 0, Math.cos(a));
-    const ci = iz * nx + ix, close = cells.side[ci]! > 0, side = close ? (cells.side[ci] === 128 ? -1 : 1) : 0;
-    for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
-      const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2;
-      if (house(mx0, mz0) || treeAt.has(tk(mx0, mz0)) || track(mx0, mz0) || track(x1, z1) || track(x2, z2)) continue;     // a house, a tree, a track
-      // a piece is within 14.1 m of its cell's centre: from a cell 30 m off the road it never reaches the headland
-      if (close) {
-        const nr = road.nearRoad(mx0, mz0), dm = nr?.d ?? 99;
-        if (nr && side && Math.sign(nr.side) !== side) continue;      // the far side of the road
-        const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
-        if ((d1 < HEADLAND && d2 < HEADLAND) || dm < HEADLAND) continue;
-        if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
-          let lo = 0, hi = 1;
-          for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
-          const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
-          if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
-          if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+    // a cell by the road reaches across it: its own rows on its own side, the far side's neighbour's rows over there
+    for (const far of close && cells.other[ci]! < 180 ? [false, true] : [false]) {
+      const deg = far ? cells.other[ci]! & 0xfc : own, a = deg * Math.PI / 180;
+      az.set(-Math.sin(a), 0, Math.cos(a));
+      for (let [x1, z1, x2, z2] of rowPieces(cx, cz, cell / 2, deg, ROW, PIECE)) {
+        const mx0 = (x1 + x2) / 2, mz0 = (z1 + z2) / 2;
+        if (house(mx0, mz0) || treeAt.has(tk(mx0, mz0)) || track(mx0, mz0) || track(x1, z1) || track(x2, z2)) continue;     // a house, a tree, a track
+        // a piece is within 14.1 m of its cell's centre: from a cell 30 m off the road it never reaches the headland
+        if (close) {
+          const nr = road.nearRoad(mx0, mz0);
+          if (nr && (Math.sign(nr.side) === side) === far) continue;      // the other pass's side of the road
+          const d1 = roadD(x1, z1), d2 = roadD(x2, z2);
+          if (d1 < HEADLAND && d2 < HEADLAND) continue;
+          if (d1 < HEADLAND || d2 < HEADLAND) {         // the row ends at the headland along the road, not wherever its piece began
+            let lo = 0, hi = 1;
+            for (let it = 0; it < 8; it++) { const t = (lo + hi) / 2; if ((roadD(x1 + (x2 - x1) * t, z1 + (z2 - z1) * t) < HEADLAND) === d1 < HEADLAND) lo = t; else hi = t; }
+            const t = (lo + hi) / 2, cx2 = x1 + (x2 - x1) * t, cz2 = z1 + (z2 - z1) * t;
+            if (d1 < HEADLAND) { x1 = cx2; z1 = cz2; } else { x2 = cx2; z2 = cz2; }
+            if (Math.hypot(x2 - x1, z2 - z1) < 1.8) continue;      // no stubs standing alone at the headland
+          }
         }
+        const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+        const y1 = meshH(x1, z1), y2 = meshH(x2, z2), o = (flip ^= 1) ? 0.01 : -0.01;      // neighbours overlap: a centimetre apart, no flicker
+        const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1).multiplyScalar(1.08), ay, az).setPosition(mx + az.x * o, (y1 + y2) / 2 - 0.06, mz + az.z * o);
+        const k = Math.floor(mx / TILE) * 4096 + Math.floor(mz / TILE);
+        if (!tiles.has(k)) { tiles.set(k, []); tints.set(k, []); }
+        tiles.get(k)!.push(m);
+        tints.get(k)!.push(col.setRGB(0.88 + vigour * 0.2, 0.9 + vigour * 0.12, 0.85 + vigour * 0.1).clone());
       }
-      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
-      const y1 = meshH(x1, z1), y2 = meshH(x2, z2), o = (flip ^= 1) ? 0.01 : -0.01;      // neighbours overlap: a centimetre apart, no flicker
-      const m = new THREE.Matrix4().makeBasis(ax.set(x2 - x1, y2 - y1, z2 - z1).multiplyScalar(1.08), ay, az).setPosition(mx + az.x * o, (y1 + y2) / 2 - 0.06, mz + az.z * o);
-      const k = Math.floor(mx / TILE) * 4096 + Math.floor(mz / TILE);
-      if (!tiles.has(k)) { tiles.set(k, []); tints.set(k, []); }
-      tiles.get(k)!.push(m);
-      tints.get(k)!.push(col.setRGB(0.88 + vigour * 0.2, 0.9 + vigour * 0.12, 0.85 + vigour * 0.1).clone());
     }
   }
   let n = 0;
@@ -193,7 +196,8 @@ function stripes(terrain: Terrain, real: RealCourse, cells: Rows) {
     s.fragmentShader = 'uniform sampler2D uRows, uSide, uOther;\n' + s.fragmentShader.replace('vec3 r1 = texture2D(uRock', `
     {
       vec2 wp = vMapUv * 4., dw = fwidth(wp);          // derivatives outside the branch, which differs pixel to pixel at a vineyard's edge
-      ivec2 ci = clamp(ivec2(floor((wp - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${cell.toFixed(1)} + 0.5)), ivec2(0), ivec2(${nx - 1}, ${nz - 1}));
+      vec2 wj = wp + vec2(sin(wp.y * 0.13 + sin(wp.x * 0.05) * 2.), sin(wp.x * 0.13 + sin(wp.y * 0.05) * 2.)) * 3.;     // a parcel's edge wavers a few metres, not on the 20 m grid
+      ivec2 ci = clamp(ivec2(floor((wj - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${cell.toFixed(1)} + 0.5)), ivec2(0), ivec2(${nx - 1}, ${nz - 1}));
       float code = floor(texelFetch(uRows, ci, 0).r * 255. + 0.5), sd = texelFetch(uSide, ci, 0).r;
       if (sd > 0.01 && (sd > 0.75) != (vRoad >= 0.)) code = floor(texelFetch(uOther, ci, 0).r * 255. + 0.5);
       float tone = mod(code, 4.);

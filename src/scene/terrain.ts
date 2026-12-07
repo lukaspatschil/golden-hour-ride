@@ -74,14 +74,15 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     const FOREST = new THREE.Color(0.06, 0.22, 0.09), LITTER = new THREE.Color(0.2, 0.16, 0.1), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
+      if (real) { const nr = road.nearRoad(x, z); if (nr) tRoad[k] = nr.side < 0 ? -nr.d : nr.d; }       // aRoad: signed, so it interpolates through 0 across the road; 1e4 where no road is near
       let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
       const sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)) * (real?.osm.vines ? 0.3 : 1));      // wine country's meadows stay green in the photos
       if (coast) col.lerp(gorse, smooth(0.6, 0.72, fbm(x / 16 + 3, z / 16 + 8, 3)) * 0.75).lerp(heath, smooth(0.58, 0.7, fbm(x / 38 + 21, z / 38 + 4, 3)) * 0.6);   // gorse in yellow drifts, heather in dusty purple
       if (woods && real!.wood(x, z)) {         // under a closed canopy the ground reads as the crowns from afar: dark, mottled green
-        const nr = road.nearRoad(x, z), m = fbm(x / 24 + 11, z / 24 + 5, 3);
-        tWood[k] = smooth(5, 18, nr ? nr.d : 99);
-        col.lerp(LITTER, smooth(4, 9, nr ? nr.d : 99) * 0.8);      // in the shade of the trees: last year's leaves, not meadow
+        const rd = Math.abs(tRoad[k]!), m = fbm(x / 24 + 11, z / 24 + 5, 3);
+        tWood[k] = smooth(5, 18, rd);
+        col.lerp(LITTER, smooth(4, 9, rd) * 0.8);      // in the shade of the trees: last year's leaves, not meadow
         col.lerp(FOREST, tWood[k]!).multiplyScalar(0.75 + 0.5 * m);      // crowns in light and shade
         rk *= 0.15;          // a steep wooded slope is still canopy, not rock
       } else if (real && (real.vine(x, z) || (real.vine(x - TC, z) && real.vine(x + TC, z)) || (real.vine(x, z - TC) && real.vine(x, z + TC)))) {
@@ -104,7 +105,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       const cav = Math.min(1.2, Math.max(0.6, 1 - (around - 4 * hk) * 0.06));
       tCol[k * 3]! *= cav; tCol[k * 3 + 1]! *= cav; tCol[k * 3 + 2]! *= cav;
       let lit = 1, far = coast ? 0 : smooth(450, 650, Math.hypot(x, z));      // the coast's storm has no sun to cast them
-      if (real) { const nr = road.nearRoad(x, z); far = smooth(120, 220, nr ? nr.d : 999); if (nr) tRoad[k] = nr.side < 0 ? -nr.d : nr.d; }       // on a real course the road goes everywhere: bake wherever the live shadows can't reach; aRoad: signed, so it interpolates through 0 across the road
+      if (real) far = smooth(120, 220, Math.abs(tRoad[k]!));       // on a real course the road goes everywhere: bake wherever the live shadows can't reach
       if (far > 0) for (let t = 20; t < 1400; t += 22 + t * 0.06) {   // walk toward the sun, longer strides further out; does a ridge get in the way?
         const px = x + sunDir.x * t, pz = z + sunDir.z * t;
         if (px < X0 || px > X1 || pz < Z0 || pz > Z1) break;
@@ -155,7 +156,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, tRoad, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
+  return { H, tPos, tCol, tMix, tRoad: real ? tRoad : undefined, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
 }
 export type Terrain = ReturnType<typeof build>;
 
