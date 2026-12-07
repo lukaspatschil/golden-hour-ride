@@ -139,10 +139,10 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
         diffuseColor.rgb *= mix(1., mix(mix(0.45, 1.3, crown), 0.92, aa), vWood);
       } else diffuseColor.rgb *= mix(1., 0.92, vWood);
       // and clumps of crowns about 25 m across, light and dark, that still read on a hillside a kilometre or two away
-      vec2 cq = vMapUv * 4. / 25., iq = mod(floor(cq), 289.), fq = fract(cq), uq = fq * fq * (3. - 2. * fq);
+      vec2 cq = vMapUv * 4. / 25., iq = floor(cq), fq = fract(cq), uq = fq * fq * (3. - 2. * fq);
       float aq = smoothstep(1.2, 3., length(fwidth(cq)));
       if (vWood > 0.01 && aq < 0.99) {
-        #define HQ(o) fract(sin(dot(iq + o, vec2(127.1, 311.7))) * 43758.5453)
+        #define HQ(o) fract(sin(dot(mod(iq + o, 289.), vec2(127.1, 311.7))) * 43758.5453)      // wrapped after the offset: no seam
         float nq = mix(mix(HQ(vec2(0)), HQ(vec2(1, 0)), uq.x), mix(HQ(vec2(0, 1)), HQ(vec2(1)), uq.x), uq.y);
         diffuseColor.rgb *= mix(1., mix(0.7 + nq * 0.55, 0.96, aq), vWood);
       }
@@ -151,7 +151,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, mat, mesh };
+  return { H, tPos, tCol, tMix, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
 }
 export type Terrain = ReturnType<typeof build>;
 

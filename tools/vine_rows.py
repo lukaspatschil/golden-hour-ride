@@ -99,7 +99,7 @@ def measure(course, lat0, lon0):
                 j = (iz + dz) * nx + ix + dx
                 if (dx or dz) and j in raw and 0 <= ix + dx < nx:
                     ax, ay, ac = raw[j]
-                    if ac >= FAINT: sx += ax * ac; sy += ay * ac; seen += 1
+                    if ac >= FAINT and j not in bare: sx += ax * ac; sy += ay * ac; seen += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
         if i in bare or (coh < FAINT and seen < 5): out[i] = NO_ROWS; continue
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180

@@ -131,13 +131,13 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
   const shoulders = [strip(road, -6.8, -0.72, -3.5, 0.005, 1, 0, LEN / 5), strip(road, 3.5, 0.005, 6.8, -0.72, 0, 1, LEN / 5)];
   for (const g of shoulders) { const m = new THREE.Mesh(g, shoulderMat); m.receiveShadow = true; scene.add(m); }
   /** In towns (at(x, z)) the shoulder is a pavement: level with the road and grey, not a ditch. */
-  const pave = (at: (x: number, z: number) => boolean) => {
+  const pave = (at: (x: number, z: number) => boolean, ground: (x: number, z: number) => number) => {
     for (const g of shoulders) {
       const pos = g.attributes['position']!, a = new Float32Array(pos.count);
       for (let i = 0; i < pos.count; i += 2) {        // vertex pairs across the strip: one at the tarmac, one outside
         const k = i + (pos.getY(i) < pos.getY(i + 1) ? 0 : 1);       // the outer, lowered one
         if (!at(pos.getX(k), pos.getZ(k))) continue;
-        a[i] = a[i + 1] = 1; pos.setY(k, pos.getY(k) + 0.8);
+        a[i] = a[i + 1] = 1; pos.setY(k, Math.min(pos.getY(k) + 0.8, ground(pos.getX(k), pos.getZ(k)) + 0.03));      // level, but down to the yard where it is lower: no ledge
       }
       pos.needsUpdate = true; g.setAttribute('aPave', new THREE.BufferAttribute(a, 1)); g.computeVertexNormals();
     }

@@ -18,8 +18,11 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
 export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: number; z: number } }[], m: number) {
   const cells = new Set<number>(), key = (x: number, z: number) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
   for (const { b: [, , w, d, ang], fit: { x, z } } of houses) {      // the house's own turned rectangle, m wider all round, in 5 m cells
-    const c = Math.cos(ang!), sn = Math.sin(ang!), hu = w! / 2 + m, hv = d! / 2 + m;
-    for (let u = -hu; u <= hu + 2.5; u += 2.5) for (let v = -hv; v <= hv + 2.5; v += 2.5) cells.add(key(x + Math.min(u, hu) * c - Math.min(v, hv) * sn, z + Math.min(u, hu) * sn + Math.min(v, hv) * c));
+    const c = Math.cos(ang!), sn = Math.sin(ang!), hu = w! / 2 + m + 3.6, hv = d! / 2 + m + 3.6, r = Math.hypot(hu, hv);     // 3.6: half a cell's diagonal
+    for (let i = Math.floor((x - r) / 5); i <= Math.floor((x + r) / 5); i++) for (let j = Math.floor((z - r) / 5); j <= Math.floor((z + r) / 5); j++) {
+      const dx = i * 5 + 2.5 - x, dz = j * 5 + 2.5 - z;
+      if (Math.abs(dx * c + dz * sn) <= hu && Math.abs(-dx * sn + dz * c) <= hv) cells.add(i * 65536 + j);
+    }
   }
   return (x: number, z: number) => cells.has(key(x, z));
 }

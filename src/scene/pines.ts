@@ -133,7 +133,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const broad = spots.length;      // mapped and garden trees are broadleaf: walnut, lime, fruit trees
   const per = forest ? treesPer(road.len) : 1;
   const gap = forest ? 7 : 11, far = forest ? nearRoute(road.P, 250) : null;     // beyond 250 m the ground is the canopy (terrain.ts); the Wienerwald's beeches stand close to the road
-  for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
+  for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length - emergent.size < (real ? 26000 * per : 7000); n++) {      // the far crowns have their own budget
     // on a real course most tries go within 300 m of the road, so mapped forest reads as forest where you ride
     const by = real && rnd() < 0.7 ? road.P[rnd() * road.n | 0]! : null;
     const x = by ? by.x + (rnd() - 0.5) * 600 : (X0 + X1) / 2 + (rnd() - 0.5) * (X1 - X0) * 0.78;
@@ -145,7 +145,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     if (real) {            // trees where the map says there is woodland, and never on a building
       if (!real.wood(x, z) || built.has(cellKey(x, z))) continue;
       // beyond 250 m the raised ground is the canopy; a few big crowns poke out of it, so a wooded ridge has a ragged skyline
-      if (far && !far(x, z)) { if (by || rnd() > 0.3) continue; emergent.add(spots.length); }
+      if (far && !far(x, z)) { if (by || rnd() > 0.3 || emergent.size > 3000 * per || terrain.canopy(x, z) < 8) continue; emergent.add(spots.length); }
     } else if (lane?.clear(x, z) || !(forest > 0.53 || (d < 55 && rnd() < (xmas ? 0.42 : lane ? 0.3 : 0.1)))) continue;
     const y = meshH(x, z);
     if (!real && y > 240) continue;
