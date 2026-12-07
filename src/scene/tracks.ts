@@ -24,7 +24,7 @@ export function build(scene: THREE.Scene, real: RealCourse, terrain: Terrain, im
       const ux = -(qz - pz) / len, uz = (qx - px) / len;      // across the track
       if (i > 0) v += Math.hypot(x - pts[i - 1]![0], z - pts[i - 1]![1]);
       const base = P.length / 3;
-      for (const s of [-1, 1]) { const X = x + ux * HALF * s, Z = z + uz * HALF * s; P.push(X, terrain.meshH(X, Z) + 0.05, Z); UV.push((s + 1) / 2, v / 4); }
+      for (const s of [-1, 1]) { const X = x + ux * HALF * s, Z = z + uz * HALF * s; P.push(X, terrain.meshH(X, Z) + 0.08, Z); UV.push((s + 1) / 2, v / 4); }
       if (i > 0) I.push(base - 2, base, base - 1, base - 1, base, base + 1);
       for (let a = -3; a <= 3; a += 2) for (let b = -3; b <= 3; b += 2) cells.add(key(x + a, z + b));
     });
@@ -35,7 +35,7 @@ export function build(scene: THREE.Scene, real: RealCourse, terrain: Terrain, im
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
     geo.setIndex(I); geo.computeVertexNormals();
     const map = new THREE.Texture(img.gravel); map.needsUpdate = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = GL.maxAniso;
-    const mat = new THREE.MeshStandardMaterial({ map, color: 0xe6dccb, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mat = new THREE.MeshStandardMaterial({ map, color: 0xf0e8d8, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; scene.add(mesh);
   }
   return (x: number, z: number) => cells.has(key(x, z));

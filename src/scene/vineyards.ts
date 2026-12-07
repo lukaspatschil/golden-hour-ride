@@ -54,8 +54,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   g.strokeStyle = '#888c8e'; g.lineWidth = 1.2;
   for (const m of [0.68, 1.05, 1.4]) { g.beginPath(); g.moveTo(0, py(m, 1)); g.lineTo(W, py(m, 1)); g.stroke(); }
-  g.fillStyle = '#7a8083'; g.fillRect(W / 2, py(1.5, 1), 4, py(0, 1) - py(1.5, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
-  g.fillStyle = '#5c6164'; g.fillRect(W / 2 + 3, py(1.5, 1), 1, py(0, 1) - py(1.5, 1));
+  g.fillStyle = '#9ba2a6'; g.fillRect(W / 2, py(1.65, 1), 5, py(0, 1) - py(1.65, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
+  g.fillStyle = '#6a7074'; g.fillRect(W / 2 + 4, py(1.65, 1), 1, py(0, 1) - py(1.65, 1));
   const leaf = (x: number, y: number, r: number, h: number, sat: number, l: number) => {
     g.fillStyle = `hsl(${h},${sat}%,${l}%)`; g.beginPath(); g.ellipse(x, y, r, r * 0.8, rand() * 3.14, 0, 6.283); g.fill();
     g.beginPath(); g.ellipse(x + r * 0.5, y - r * 0.4, r * 0.6, r * 0.5, 0, 0, 6.283); g.fill();     // a lobe, so the edge is ragged
@@ -93,6 +93,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   quad([-.5, 0, lo], [.5, 0, lo], [.5, HIGH, hi], [-.5, HIGH, hi], [0, ly, lz], [0, .5, 1, .5, 1, 1, 0, 1]);
   quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1.37, .5, .37, .5, .37, 1, 1.37, 1]);
   quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, ly, lz], [0, 0, 1, 0, 1, .5, 0, .5]);
+  quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, ly, lz], [.63, .5, 1.63, .5, 1.63, 1, .63, 1]);     // leaves down the middle too, so a row seen end-on is not hollow
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -176,13 +177,13 @@ function stripes(terrain: Terrain, real: RealCourse) {
         float a = radians(code), f = dot(wp, vec2(-sin(a), cos(a))) / ${ROW.toFixed(2)};
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
         vec2 pc = mod(floor(vec2(f / 9., dot(wp, vec2(cos(a), sin(a))) / 110.)), 289.);      // parcels: strips of 9 rows, 110 m long
-        float h = fract(sin(dot(pc + code * 0.37, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
+        float h = fract(sin(dot(pc, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass by parcel; bare earth under each row
         vec3 alley = h < 0.25 ? vec3(l) * vec3(1.3, 1.05, 0.72) : h < 0.6 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
-        float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = 1. - smoothstep(0.08 - w, 0.13 + w, r);
+        float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., vRoad);     // no bare earth on the headland, where no row stands
         float far = smoothstep(${(NEAR * 0.7).toFixed(1)}, ${NEAR.toFixed(1)}, length(vViewPosition));
         vec3 vine = mix(mix(alley, under, strip), mix(alley * 0.8, leaf, band), far);
         // from a rider's eye the walls hide the alleys within a few tens of metres: further out a vineyard is canopy, lit and shaded in bands

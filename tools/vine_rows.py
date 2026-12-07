@@ -25,8 +25,10 @@ CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
 NO_ROWS = 255
 FAINT = 0.12                      # coherence below this: no rows to see
 BARE_COH, BARE_GREEN = 0.25, 5     # weak rows on brown ground: a bare or tilled strip, not vines
-BROWN = -4                         # the middle 12 m browner than this: a bare strip, whatever its edges show
+BROWN = -4                         # the middle 12 m browner than this: a bare strip, whatever its edges show...
+ROWS_E, RESCUE_E = 0.3, 0.15       # ...unless the photo has the rows' rhythm (2.2-3.6 m) this strongly: dry straw alleys
 MEADOW_COH, MEADOW_GREEN = 0.22, 12   # faint rows on clearly green ground: a meadow
+ROAD = 15                         # metres from the route
 STEP = 4                          # degrees: cells of one parcel, a degree or two apart in the photo, share one lattice
 
 
@@ -75,37 +77,61 @@ def tensor(g):
     return -(jxx - jyy) / s, -2 * jxy / s, coh
 
 
+def period(g, m_px):
+    """Share of the 1-30 m pattern energy at a vine row spacing of 2.2-3.6 m."""
+    n = g.shape[0]; w = np.hanning(n)
+    p = np.abs(np.fft.fft2((g - g.mean()) * np.outer(w, w))) ** 2
+    f = np.hypot(*np.meshgrid(np.fft.fftfreq(n, m_px), np.fft.fftfreq(n, m_px)))   # cycles a metre
+    band = p[(f >= 1 / 30) & (f <= 1)].sum() + 1e-9
+    return float(p[(f >= 1 / 3.6) & (f <= 1 / 2.2)].sum() / band)
+
+
 def measure(course, lat0, lon0):
     t = course['terrain']; x0, z0, cell, nx, nz = t['x0'], t['z0'], t['cell'], t['nx'], t['nz']
     bits = base64.b64decode(course['osm']['vines'])
     cells = [i for i in range(nx * nz) if (bits[i >> 3] >> (i & 7)) & 1]
     lat_c = math.radians((course['route']['lat'][0]))
     half = int(round(12 / (156543.03392 * math.cos(lat_c) / 2 ** Z)))         # 24 m of photo
-    tiles, raw, bare, green = {}, {}, set(), set()
+    m_px = 12 / half
+    tiles, raw, bare, green, brown, energy = {}, {}, set(), set(), set(), {}
     for k, i in enumerate(cells):
         ix, iz = i % nx, i // nx
         la, lo = tm_inverse(x0 + ix * cell, -(z0 + iz * cell), lat0, lon0)
-        raw[i] = tensor(window(*merc(la, lo), half, tiles))
+        g = window(*merc(la, lo), half, tiles)
+        raw[i] = tensor(g); energy[i] = period(g, m_px)
         px = window(*merc(la, lo), half, tiles, rgb=True)
         q = half // 2; c, m = px.reshape(-1, 3).mean(0), px[q:2 * half - q, q:2 * half - q].reshape(-1, 3).mean(0)
-        if (raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN) or m[1] - m[0] < BROWN: bare.add(i)
+        if raw[i][2] < BARE_COH and c[1] - c[0] < BARE_GREEN: bare.add(i)
+        elif m[1] - m[0] < BROWN and energy[i] < ROWS_E: brown.add(i)
         if c[1] - c[0] > MEADOW_GREEN: green.add(i)
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
+    for i in brown:      # a weaker rhythm still counts next to a cell with clear rows
+        if energy[i] >= RESCUE_E and any(energy.get(j, 0) >= ROWS_E for j in (i - 1, i + 1, i - nx, i + nx)): continue
+        bare.add(i)
+    # cells within 15 m of the road: its edge, not the rows, sets their tensor, so they take their neighbours' angle
+    road = set()
+    for x, z in zip(course['route']['x'][::4], course['route']['z'][::4]):
+        for dz in range(-2, 3):
+            for dx in range(-2, 3):
+                ix, iz = round((x - x0) / cell) + dx, round((z - z0) / cell) + dz
+                if 0 <= ix < nx and 0 <= iz < nz and math.hypot(x0 + ix * cell - x, z0 + iz * cell - z) < ROAD: road.add(iz * nx + ix)
     out = {}
     for i in cells:
         ix, iz = i % nx, i // nx
         cx, cy, coh = raw[i]
-        sx, sy = 2 * cx * coh, 2 * cy * coh           # the cell itself counts double
+        w = 0 if i in road and coh >= FAINT else 2      # the cell itself counts double, or not at all next to the road
+        sx, sy = w * cx * coh, w * cy * coh
         seen = 0
         for dz in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 j = (iz + dz) * nx + ix + dx
                 if (dx or dz) and j in raw and 0 <= ix + dx < nx:
                     ax, ay, ac = raw[j]
-                    if ac >= FAINT and j not in bare: sx += ax * ac; sy += ay * ac; seen += 1
+                    if ac >= FAINT and j not in bare and j not in road: sx += ax * ac; sy += ay * ac; seen += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
         if i in bare or (coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
+        if not seen and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     out = bytearray(out[i] for i in cells)
     return out, len(cells)

@@ -67,7 +67,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV);
+  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV), tRoad = new Float32Array(NV).fill(99);
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
@@ -84,7 +84,10 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
         col.lerp(LITTER, smooth(4, 9, nr ? nr.d : 99) * 0.8);      // in the shade of the trees: last year's leaves, not meadow
         col.lerp(FOREST, tWood[k]!).multiplyScalar(0.75 + 0.5 * m);      // crowns in light and shade
         rk *= 0.15;          // a steep wooded slope is still canopy, not rock
+      } else if (real?.vine(x, z)) {      // a vineyard: the rows' own colours, no dry-grass drift or rock
+        col.copy(gA); rk *= 0.1;
       }
+      if (real?.osm.vines) { const nr = road.nearRoad(x, z); if (nr) tRoad[k] = nr.d; }      // where a vineyard's headland along the road is
       col.lerp(white, rk);   // tint the grass, leave rock alone
       if (xmas) { const d = 0.9 + 0.2 * fbm(x / 30, z / 30, 3); col.setRGB(d, d, d * 1.04); }          // drifts: faint light and shade across the snow
       tCol.set([col.r, col.g, col.b], k * 3); tMix.set([rk, sn], k * 2);
@@ -92,6 +95,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     tGeo.setAttribute('color', new THREE.BufferAttribute(tCol, 3));
     tGeo.setAttribute('aMix', new THREE.BufferAttribute(tMix, 2));
     tGeo.setAttribute('aWood', new THREE.BufferAttribute(tWood, 1));
+    tGeo.setAttribute('aRoad', new THREE.BufferAttribute(tRoad, 1));
     // Relief that reads from far away: gullies darker, crests lighter, and ridges casting long shadows across distant slopes.
     const shade = new Float32Array(NV);
     for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
@@ -116,8 +120,8 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   mat.onBeforeCompile = s => {      // grass on the flats, rock on the steeps, snow up high; a second, larger sample hides the tiling
     s.uniforms['uRock'] = { value: rockMap }; s.uniforms['uSunAmt'] = U.sunAmt;
     const tp = coast ? ' varying vec3 vTP, vTN;' : '';        // the coast's cliffs are sampled from three sides
-    s.vertexShader = 'attribute vec2 aMix; attribute float aShade, aWood; varying vec2 vMix; varying float vShade, vWood;' + tp + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vWood = aWood;' + (coast ? ' vTP = position; vTN = normal;' : ''));
-    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade, vWood;' + tp + '\n' + s.fragmentShader.replace('#include <map_fragment>', `
+    s.vertexShader = 'attribute vec2 aMix; attribute float aShade, aWood, aRoad; varying vec2 vMix; varying float vShade, vWood, vRoad;' + tp + '\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMix = aMix; vShade = aShade; vWood = aWood; vRoad = aRoad;' + (coast ? ' vTP = position; vTN = normal;' : ''));
+    s.fragmentShader = 'uniform sampler2D uRock; uniform float uSunAmt; varying vec2 vMix; varying float vShade, vWood, vRoad;' + tp + '\n' + s.fragmentShader.replace('#include <map_fragment>', `
     vec3 gc = mix(texture2D(map, vMapUv).rgb, texture2D(map, vMapUv * 0.137).rgb, 0.15);
     gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.05, gc.g * 0.35), 0.4);                       // lean the bare ground toward the grass colour, so the meadow's edge doesn't show
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;

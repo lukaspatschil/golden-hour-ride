@@ -146,3 +146,18 @@ Problems and decisions taken without asking during the autonomous run through th
 - Round 12b: each road shoulder is two strips on the same slope (3.5–5.3 m and 5.3–6.8 m), so other courses look the same; in towns the inner strip is a 1.8 m pale concrete pavement level with the road, with a granite kerb line, and the outer strip slopes down to the yard.
 - Round 13: Weingartenwege. `build_course.py` takes OSM `highway=track` (own cached query `osm/<id>/tracks.json`, only when the course has vineyards) and keeps the tracks with a third of their points in vineyard cells: 235 lines in `osm.tracks`. `src/scene/tracks.ts` lays them as 2.8 m pale gravel strips on the ground, and vine rows keep off them. Thickets (`natural=scrub`) are now a mask of their own, ORed into the woods, so neither's holes cut the other, and only for a course with `"scrub": true` (Wienerwald). Code review r5 fixes: a house by the road stands on the real profile (pavement to 5.3 m, then the shoulder's slope), the pavement comes down to a lower yard again, overlapping vine pieces sit a centimetre apart (no flicker), zero-height verge tufts go under the ground instead of lying flat as black strokes on the pavement.
 - Round 13b: gabled roofs (Satteldach) for six in ten pitched houses whose width runs along the long side, ridge along it, with plaster gable ends in the wall's colour; the rest stay hipped.
+
+### Wienerwald r6 (2026-12-07): r5 look and map findings
+- `vine_rows.py`: the brown-centre rule now only blanks a cell whose photo lacks the 2.2–3.6 m row rhythm (FFT share < 0.3, or < 0.15 next to a clear-row cell). This brings back 183 cells of vineyard with dry straw alleys (880 → 697 bare). Cells within 15 m of the route take their inland neighbours' angle so the road edge can't set it. Bare cells: 711. No unit test: the test suite runs without numpy, and `period()` was checked by hand (a 2.8 m sine gives 0.998, noise gives 0.16).
+- Terrain: vineyard ground has no dry-grass drift and almost no rock (`rk*0.1`). A per-vertex road distance (`vRoad`, every vertex on courses with vines) fades the bare earth under the rows on the 7 m headland. It is interpolated over the 20 m grid, so the fade is approximate.
+- The parcel hash no longer includes the cell's angle code, so 4° steps between cells no longer show as 20 m squares.
+- Rows have a leaf plane down the middle (8 instead of 6 triangles per piece), so they are no longer hollow end-on. The posts are paler and taller (`#9ba2a6`, 5 px, 1.65 m).
+- No spruce within 40 m of a vineyard: scrub copses stay broadleaf.
+- Tracks: lifted 8 cm, with a paler tint.
+- Deferred:
+  - Neutral anthracite roofs: `ROOFS` is shared, and Leckhampton's blue slate should stay.
+  - Dry-road puddle glints: affects all courses.
+  - Narrower Weinstraße without a centre line.
+  - Leithagebirge horizon.
+  - Bark texture and a fourth crown card.
+  - Brown stripes in tree clearings among the rows.

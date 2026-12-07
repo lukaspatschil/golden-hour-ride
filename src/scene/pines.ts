@@ -153,7 +153,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   // kind: 0 broadleaf, 2 conifer; +1 beyond 150 m of the road, where a tree casts no shadow (the forest's shadow pass would cost millions of triangles)
   const shade = forest ? nearRoute(road.P, 150) : null;
-  const kind = spots.map(([x, , z], i) => shade ? (rnd() < 0.25 && i >= broad ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
+  // copses among the vineyards are oak, ash and shrubs: no spruce within 40 m of a vine
+  const byVines = (x: number, z: number) => !!real && [[-40, 0], [40, 0], [0, -40], [0, 40], [0, 0]].some(([a, b]) => real.vine(x + a!, z + b!));
+  const kind = spots.map(([x, , z], i) => shade ? (rnd() < 0.25 && i >= broad && !byVines(x, z) ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
   const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   const pineTrunk = new THREE.CylinderGeometry(0.06, 0.32, 10.8, 6).translate(0, 5.4, 0);
