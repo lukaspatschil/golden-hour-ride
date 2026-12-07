@@ -144,7 +144,7 @@ export function build(scene: THREE.Scene, road: Road, img: Images, xmas: boolean
       const kOf = (i: number) => { const lo = pos.getY(i) < pos.getY(i + 1) ? i : i + 1; return isInner ? lo : (lo === i ? i + 1 : i); };      // the vertex at 5.3 m
       const on = Array.from({ length: pos.count / 2 }, (_, j) => at(pos.getX(kOf(2 * j)), pos.getZ(kOf(2 * j))));
       // a street's pavement runs on past a park or a lot with no house mapped by it: gaps of up to 40 m between paved stretches are paved too
-      for (let j = 0, last = -1; j < on.length; j++) if (on[j]) { if (last >= 0 && (j - last) * LEN / road.n <= 40) on.fill(true, last + 1, j); last = j; }
+      for (let j = 0, last = -1; j < on.length; j++) if (on[j]) { if (last >= 0 && (j - last) * LEN / road.n <= 40.5) on.fill(true, last + 1, j); last = j; }
       if (isInner) sides.push(on);
       for (let i = 0; i < pos.count; i += 2) {        // vertex pairs across the strip
         const k = kOf(i);

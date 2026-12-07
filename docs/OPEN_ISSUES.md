@@ -290,7 +290,13 @@ Problems and decisions taken without asking during the autonomous run through th
 - r15's pavement rule cost ~75 ms at the first frame: a 40 m `nearHouse` over 7,000 big houses, asked about 477 small ones only. `townHouses` (course/placement.ts, tested) now asks each small house directly, with the big houses bucketed by their reach; houses lay their 18 m yards once (paved + lone, unioned) instead of twice. Wienerwald first frame ~1600 ms (was ~1700).
 
 ### Round 16 (Gemini 9.3 / 9.2: "minor polish a rider at speed would hardly notice, you could reasonably stop here"; Opus map: only kerb gaps left)
-- Town pavements run on across gaps of up to 40 m between paved stretches (a park, a lot with no house mapped by it: km 0.56, 17.7, 24.46, 26.5, 28.09–28.12, 30.27). `pave` runs on town courses only.
+- Town pavements run on across gaps of up to 40 m between paved stretches (a park, a lot with no house mapped by it: km 17.7, 26.5, 28.09–28.12, 30.27; 40.5 m, as the road's points are 2.00004 m apart). `pave` runs on town courses only.
 - Headland grass to 10 m (straw still peeked under the end posts at km 5 and 3.08: `vRoad` interpolates over the 20 m grid); Wienerwald meadow tufts lighter at the root.
 - Left as polish: textured plinths on hillside houses, bark texture on beeches, roof tiles, forest floor litter.
 - The gap-filled pavement also cuts the verge tufts (`pave` returns what it paved, by side and road point; grass asks it). Not bridged: a gap across the loop's seam (km 30.4 → 0).
+
+### Round 17 (Gemini 9.4 / 9.3: no regressions, no new findings; Opus map and code: nothing worth fixing but a rounding nit)
+- Left open: km 0.56–0.65, 86 m with no kerb beside the HTL block (empty lot and car park, real pavements; no house's 18 m yard reaches the road, and a longer fill would pave the forest road at km 24.35). Gaps of 40–90 m at km 14.08, 17.41, 17.53, 20.30, 26.18, 28.36, 30.07, 30.15 not checked on an ortho. km 28.38–28.43 right: one continuous fill along mapped wood, unchecked.
+- `townHouses` paves exactly the kerb points r15's rule did (3 far sheds moved to lone). The loop's seam has no gap (point 0 is paved).
+- Grass asks the kerb only within 4.8 m (`d > 4.8` first).
+- Remaining polish, deliberately left: plinth texture on hillside houses, beech bark texture, roof tiles, forest floor litter.
