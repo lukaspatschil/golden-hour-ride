@@ -107,31 +107,41 @@ def measure(course, lat0, lon0):
         if len(tiles) > 500: tiles.clear()
         if k % 2000 == 0: print('  %d / %d cells' % (k, len(cells)))
     for i in brown:      # a weaker rhythm still counts next to a cell with clear rows
-        if energy[i] >= RESCUE_E and any(energy.get(j, 0) >= ROWS_E for j in (i - 1, i + 1, i - nx, i + nx)): continue
+        ix = i % nx
+        side = [i - nx, i + nx] + [i + d for d in (-1, 1) if 0 <= ix + d < nx]
+        if energy[i] >= RESCUE_E and any(energy.get(j, 0) >= ROWS_E and j not in bare for j in side): continue
         bare.add(i)
     # cells within 15 m of the road: its edge, not the rows, sets their tensor, so they take their neighbours' angle
-    road = set()
-    for x, z in zip(course['route']['x'][::4], course['route']['z'][::4]):
+    # (only from the same side of the road: the far side's parcels run their own way)
+    road = {}                                          # cell -> (distance, road point, tangent)
+    rx, rz = course['route']['x'], course['route']['z']
+    for k in range(0, len(rx) - 1, 4):
+        x, z, tx, tz = rx[k], rz[k], rx[k + 1] - rx[k], rz[k + 1] - rz[k]
         for dz in range(-2, 3):
             for dx in range(-2, 3):
                 ix, iz = round((x - x0) / cell) + dx, round((z - z0) / cell) + dz
-                if 0 <= ix < nx and 0 <= iz < nz and math.hypot(x0 + ix * cell - x, z0 + iz * cell - z) < ROAD: road.add(iz * nx + ix)
+                d = math.hypot(x0 + ix * cell - x, z0 + iz * cell - z)
+                if 0 <= ix < nx and 0 <= iz < nz and d < ROAD and d < road.get(iz * nx + ix, (99,))[0]: road[iz * nx + ix] = (d, x, z, tx, tz)
+    side = lambda r, j: (r[3] * (z0 + j // nx * cell - r[2]) - r[4] * (x0 + j % nx * cell - r[1])) > 0
     out = {}
     for i in cells:
         ix, iz = i % nx, i // nx
         cx, cy, coh = raw[i]
         w = 0 if i in road and coh >= FAINT else 2      # the cell itself counts double, or not at all next to the road
         sx, sy = w * cx * coh, w * cy * coh
-        seen = 0
+        seen = inland = 0
         for dz in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 j = (iz + dz) * nx + ix + dx
                 if (dx or dz) and j in raw and 0 <= ix + dx < nx:
                     ax, ay, ac = raw[j]
-                    if ac >= FAINT and j not in bare and j not in road: sx += ax * ac; sy += ay * ac; seen += 1
+                    if ac < FAINT or j in bare: continue
+                    seen += 1
+                    if j in road or (i in road and side(road[i], j) != side(road[i], i)): continue
+                    sx += ax * ac; sy += ay * ac; inland += 1
         # a faint cell is a fallow parcel, unless it is a lone gap with rows all round it
         if i in bare or (coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
-        if not seen and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
+        if not inland and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
     out = bytearray(out[i] for i in cells)
     return out, len(cells)

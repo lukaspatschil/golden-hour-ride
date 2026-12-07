@@ -161,3 +161,9 @@ Problems and decisions taken without asking during the autonomous run through th
   - Leithagebirge horizon.
   - Bark texture and a fourth crown card.
   - Brown stripes in tree clearings among the rows.
+- r6 code review fixes:
+  - The middle leaf quad is gone again. It was coplanar with the stems quad and hid the post. The stems band's canopy core is denser instead (150 clumps), mostly clear of the post.
+  - Road cells in `vine_rows.py` average only neighbours on their own side of the road, using the route tangent.
+  - Road neighbours still count towards `seen`, so 697 cells are bare again instead of 711.
+  - The rescue loop no longer wraps around the grid edge.
+  - The terrain's road distance is filled in the shade loop's existing `nearRoad` call.

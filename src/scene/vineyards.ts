@@ -67,9 +67,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (let j = 0; j < k * 0.2; j++) leaf(sx + (rand() - 0.5) * spread * 1.6, py(sy, 0) - rand() * spread * 0.8, 3 + rand() * 2.5, 82 + rand() * 14, 40 + rand() * 10, 30 + rand() * 10);
     if (rand() < 0.3) { g.strokeStyle = '#46602a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx, py(sy, 0)); g.quadraticCurveTo(sx + 8, py(sy + 0.25, 0), sx + (rand() - 0.5) * 26, py(Math.min(HIGH - 0.02, sy + 0.4), 0)); g.stroke(); }
   }
-  for (let i = 0; i < 60; i++) {                      // the canopy's middle, so a row seen end-on is full, not two thin walls
+  for (let i = 0; i < 150; i++) {                     // the canopy's middle, so a row seen end-on is full, not two thin walls
     const sx = rand() * W, sy = 0.8 + rand() * 0.85;
-    for (let j = 0; j < 12; j++) leaf(sx + (rand() - 0.5) * 30, py(sy, 1) + (rand() - 0.5) * 24, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 10 + rand() * 9);
+    if (Math.abs(sx - W / 2 - 2) < 14 && rand() < 0.7) continue;      // keep mostly clear of the post, so it shows
+    for (let j = 0; j < 14; j++) leaf(sx + (rand() - 0.5) * 36, py(sy, 1) + (rand() - 0.5) * 28, 4 + rand() * 3, 90 + rand() * 16, 34 + rand() * 10, 10 + rand() * 9);
   }
   for (let i = 0; i < 70; i++) {                      // shoots poking above the top wire, so the canopy's top is ragged, not ruled
     const sx = rand() * W, sy = 1.62 + rand() * 0.28;
@@ -93,7 +94,6 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   quad([-.5, 0, lo], [.5, 0, lo], [.5, HIGH, hi], [-.5, HIGH, hi], [0, ly, lz], [0, .5, 1, .5, 1, 1, 0, 1]);
   quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1.37, .5, .37, .5, .37, 1, 1.37, 1]);
   quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, ly, lz], [0, 0, 1, 0, 1, .5, 0, .5]);
-  quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, ly, lz], [.63, .5, 1.63, .5, 1.63, 1, .63, 1]);     // leaves down the middle too, so a row seen end-on is not hollow
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
