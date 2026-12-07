@@ -71,7 +71,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
-    const FOREST = new THREE.Color(0.08, 0.17, 0.13), LITTER = new THREE.Color(0.3, 0.24, 0.16), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
+    const FOREST = new THREE.Color(0.09, 0.2, 0.1), LITTER = new THREE.Color(0.2, 0.16, 0.1), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
       let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
@@ -138,6 +138,14 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
         float crown = 1. - smoothstep(0.12, 0.55, dmin);
         diffuseColor.rgb *= mix(1., mix(mix(0.45, 1.3, crown), 0.92, aa), vWood);
       } else diffuseColor.rgb *= mix(1., 0.92, vWood);
+      // and clumps of crowns about 25 m across, light and dark, that still read on a hillside a kilometre or two away
+      vec2 cq = vMapUv * 4. / 25., iq = mod(floor(cq), 289.), fq = fract(cq), uq = fq * fq * (3. - 2. * fq);
+      float aq = smoothstep(1.2, 3., length(fwidth(cq)));
+      if (vWood > 0.01 && aq < 0.99) {
+        #define HQ(o) fract(sin(dot(iq + o, vec2(127.1, 311.7))) * 43758.5453)
+        float nq = mix(mix(HQ(vec2(0)), HQ(vec2(1, 0)), uq.x), mix(HQ(vec2(0, 1)), HQ(vec2(1)), uq.x), uq.y);
+        diffuseColor.rgb *= mix(1., mix(0.7 + nq * 0.55, 0.96, aq), vWood);
+      }
     }`);
   };
   const mesh = new THREE.Mesh(tGeo, mat);

@@ -17,7 +17,10 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
 /** Within m metres of a drawn house: gardens and yards, mown short. */
 export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: number; z: number } }[], m: number) {
   const cells = new Set<number>(), key = (x: number, z: number) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
-  for (const { b: [, , w, d], fit: { x, z } } of houses) { const r = Math.max(w!, d!) / 2 + m; for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) cells.add(key(x! + dx, z! + dz)); }
+  for (const { b: [, , w, d, ang], fit: { x, z } } of houses) {      // the house's own turned rectangle, m wider all round, in 5 m cells
+    const c = Math.cos(ang!), sn = Math.sin(ang!), hu = w! / 2 + m, hv = d! / 2 + m;
+    for (let u = -hu; u <= hu + 2.5; u += 2.5) for (let v = -hv; v <= hv + 2.5; v += 2.5) cells.add(key(x + Math.min(u, hu) * c - Math.min(v, hv) * sn, z + Math.min(u, hu) * sn + Math.min(v, hv) * c));
+  }
   return (x: number, z: number) => cells.has(key(x, z));
 }
 

@@ -124,7 +124,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       for (let k = 0; k < n; k++) {
         const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 5 + rnd() * 8);
         const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c, nr = road.nearRoad(x, z);
-        if ((nr && nr.d < 12) || inHouse(x, z)) continue;      // the street side stays open; a garden is behind the house, not in the next one
+        if ((nr && nr.d < 8) || inHouse(x, z)) continue;      // the street side stays open; a garden is behind the house, not in the next one
         spots.push([x, meshH(x, z), z]);
       }
     }
@@ -161,7 +161,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const fol = sets[0]!.fol;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
-    const s = i >= g0 && i < broad ? 0.5 + rnd() * 0.4 : 0.9 + rnd() * 0.9;      // garden trees: fruit and ornamental, smaller than the forest's
+    const s = i >= g0 && i < broad ? 0.65 + rnd() * 0.5 : 0.9 + rnd() * 0.9;      // garden trees: fruit and ornamental, smaller than the forest's
     const set = sets[kind[i]!]!, j = set.at++;
     ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
     m4.compose(ps, q, sc); set.fol.setMatrixAt(j, m4); set.trunk.setMatrixAt(j, m4);

@@ -83,13 +83,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping; map.anisotropy = GL.maxAniso;
 
   // x along the row (a unit, stretched to the piece), y up and z across in metres, so the normals are not skewed by the
-  // instance's scale: two leaf faces leaning in from 0.64 m apart at the foot to 0.24 m at the top, the stems between,
+  // instance's scale: two leaf faces leaning in a little, 0.54 m apart at the foot and 0.4 m at the top, the stems between,
   // and a leaf card across the row so a row seen end-on is full. Normals lean up: a row shades like a rounded hedge.
   const geo = new THREE.BufferGeometry(), P: number[] = [], N: number[] = [], UV: number[] = [];
   const quad = (a: number[], b: number[], cc: number[], d: number[], n: number[], uv: number[]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...[a, b, cc, d][i]!); N.push(...n); UV.push(uv[i * 2]!, uv[i * 2 + 1]!); }
   };
-  const lo = 0.32, hi = 0.12, ly = 0.7, lz = 0.71, eu = 0.6 / PIECE;
+  const lo = 0.27, hi = 0.2, ly = 0.7, lz = 0.71, eu = 0.6 / PIECE;
   quad([-.5, 0, lo], [.5, 0, lo], [.5, HIGH, hi], [-.5, HIGH, hi], [0, ly, lz], [0, .5, 1, .5, 1, 1, 0, 1]);
   quad([.5, 0, -lo], [-.5, 0, -lo], [-.5, HIGH, -hi], [.5, HIGH, -hi], [0, ly, -lz], [1, .5, 0, .5, 0, 1, 1, 1]);
   quad([-.5, 0, 0], [.5, 0, 0], [.5, HIGH, 0], [-.5, HIGH, 0], [0, 1, 0], [0, 0, 1, 0, 1, .5, 0, .5]);
@@ -105,10 +105,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         vMapUv.x *= length(instanceMatrix[0].xyz) / ${PIECE.toFixed(1)};
       #endif`);
     if (m !== mat) return;
-    // the leaning walls take real back-face light; the stems and the end card (normal up) are lit from either side
-    s.vertexShader = 'varying float vUp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vUp = step(0.99, normal.y);');
-    s.fragmentShader = 'varying float vUp;\n' + s.fragmentShader.replace('#include <normal_fragment_begin>',
-      THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '(gl_FrontFacing || vUp > .5) ? 1.0 : -1.0'));
+    // a back face turns its normal round across the row but keeps it leaning up (view space, near enough world up for a
+    // rider): leaves seen from behind still catch the sky, never black
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
+      THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= faceDirection; normal.y = abs(normal.y);'));
   };
 
   // trees in the vineyards (walnuts, cherries) keep a little room
@@ -174,18 +174,19 @@ function stripes(terrain: Terrain, real: RealCourse) {
       if (code < 180.) {
         float a = radians(code), f = dot(wp, vec2(-sin(a), cos(a))) / ${ROW.toFixed(2)};
         float w = (abs(sin(a)) * dw.x + abs(cos(a)) * dw.y) / ${ROW.toFixed(2)}, r = min(fract(f), 1. - fract(f));
-        float h = fract(sin(dot(vec2(ci / 3) + code * 0.37, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground
+        vec2 pc = mod(floor(vec2(f / 9., dot(wp, vec2(cos(a), sin(a))) / 110.)), 289.);      // parcels: strips of 9 rows, 110 m long
+        float h = fract(sin(dot(pc + code * 0.37, vec2(12.9898, 78.233))) * 43758.5453);    // each parcel its own ground and vigour
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass by parcel; bare earth under each row
         vec3 alley = h < 0.25 ? vec3(l) * vec3(1.3, 1.05, 0.72) : h < 0.6 ? vec3(l) * vec3(1.15, 1.12, 0.62) : gc * vec3(0.9, 1.0, 0.8);
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
-        vec3 leaf = vec3(l) * vec3(0.62, 0.88, 0.3) * (0.85 + h * 0.25);      // the canopy, seen from afar
+        vec3 leaf = vec3(l) * mix(vec3(0.62, 0.88, 0.3), vec3(0.72, 0.86, 0.3), h) * (0.78 + h * 0.4);      // the canopy, seen from afar
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = 1. - smoothstep(0.08 - w, 0.13 + w, r);
         float far = smoothstep(${(NEAR * 0.7).toFixed(1)}, ${NEAR.toFixed(1)}, length(vViewPosition));
         vec3 vine = mix(mix(alley, under, strip), mix(alley * 0.8, leaf, band), far);
         // from a rider's eye the walls hide the alleys within a few tens of metres: further out a vineyard is canopy, lit and shaded in bands
-        float cover = smoothstep(25., 90., length(vViewPosition));
-        vine = mix(vine, mix(leaf * 0.72, leaf, band) * mix(1., 0.86, far), cover * far);
+        float cover = smoothstep(50., 200., length(vViewPosition));
+        vine = mix(vine, mix(leaf * 0.6, leaf * 1.1, band) * mix(1., 0.86, far), cover * far);
         // under a pixel the rows average out, but not to one flat green: looking down a row's alleys shows them, looking across shows only canopy,
         // and each parcel has its own vigour
         vec2 vd = normalize(wp - cameraPosition.xz);
