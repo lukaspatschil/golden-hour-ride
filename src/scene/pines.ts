@@ -119,14 +119,14 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
     g0 = spots.length;
-    const inHouse = gardens ? nearHouse(gardens, 2) : () => false;
-    if (gardens) for (const { b: [, , w, d, ang], fit: { x: bx, z: bz } } of gardens) {     // a tree or three in each garden, behind the house from the road
+    const inHouse = gardens ? nearHouse(gardens, 0.5) : () => false;
+    if (gardens) for (const { b: [, , w, d, ang], fit: { x: bx, z: bz } } of gardens) {     // a tree or three in each garden, in front of the house or behind
       const c = Math.cos(ang!), sn = Math.sin(ang!), n = 3 + Math.floor(rnd() * 4);
-      for (let k = 0; k < n; k++) {
-        const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 5 + rnd() * 8);
+      for (let k = 0, got = 0; k < n * 4 && got < n; k++) {      // a few tries each: most gardens are narrow
+        const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 4 + rnd() * 14);
         const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c, nr = road.nearRoad(x, z);
-        if ((nr && nr.d < 8) || inHouse(x, z)) continue;      // the street side stays open; a garden is behind the house, not in the next one
-        spots.push([x, meshH(x, z), z]);
+        if ((nr && nr.d < 6.8) || inHouse(x, z)) continue;      // off the pavement, and in this garden, not the next house
+        spots.push([x, meshH(x, z), z]); got++;
       }
     }
   }
