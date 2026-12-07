@@ -154,25 +154,28 @@ def measure(course, lat0, lon0):
         if i in bare or (energy[i] < ROWS_E and coh < (MEADOW_COH if i in green else FAINT) and seen < 5): out[i] = NO_ROWS; continue
         if not inland and not w: sx, sy = cx, cy        # nothing inland to go by: its own angle after all
         out[i] = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
-    # a parcel on one lattice: a cell a step or two off the angle most of its neighbours share takes that angle,
-    # so its rows run on instead of breaking at the cell's edge
-    # (never more than 8° from what the photo showed, and only from its own side of the road)
+    # a parcel on one lattice: cells within 8° of a seed (the clearest cell not yet taken), reached cell to cell on its own
+    # side of the road, share their mean angle, so the rows run on across the parcel instead of breaking at cell edges;
+    # a cell never moves more than 8° from what its photo showed
     ad = lambda a, b: min(abs(a - b), 180 - abs(a - b))
-    seen_at = dict(out)
-    for _ in range(2):
-        snap = {}
-        for i in cells:
-            if out[i] == NO_ROWS: continue
-            ix, near = i % nx, {}
+    group = {}
+    for s0 in sorted((i for i in cells if out[i] != NO_ROWS), key=lambda i: -raw[i][2]):
+        if s0 in group: continue
+        members, todo = [], [s0]; group[s0] = s0
+        while todo:
+            i = todo.pop(); members.append(i); ix = i % nx
             for dz in (-1, 0, 1):
                 for dx in (-1, 0, 1):
                     j = i + dz * nx + dx
-                    if not (0 <= ix + dx < nx) or out.get(j, NO_ROWS) == NO_ROWS or ad(out[j], seen_at[i]) > 2 * STEP: continue
-                    if j != i and (j in road or (i in road and side(road[i], j) != side(road[i], i))): continue
-                    near[out[j]] = near.get(out[j], 0) + 1
-            best = max(near, key=lambda a: (near[a], a == out[i], -ad(a, out[i])))
-            if near[best] > near.get(out[i], 0): snap[i] = best
-        out.update(snap)
+                    if j in group or not (0 <= ix + dx < nx) or out.get(j, NO_ROWS) == NO_ROWS or ad(out[j], out[s0]) > 2 * STEP: continue
+                    if j in road or i in road: continue           # road cells keep their own-side angle (above)
+                    group[j] = s0; todo.append(j)
+        if len(members) < 2: continue
+        sx = sum(raw[i][2] * math.cos(math.radians(2 * out[i])) for i in members)
+        sy = sum(raw[i][2] * math.sin(math.radians(2 * out[i])) for i in members)
+        mean = round(math.degrees(math.atan2(sy, sx) / 2) / STEP) * STEP % 180
+        for i in members:
+            if ad(mean, out[i]) <= 2 * STEP: out[i] = mean
     out = bytearray(out[i] if out[i] == NO_ROWS else out[i] + tone[i] for i in cells)      # the alleys' ground in the low bits
     return out, len(cells)
 
