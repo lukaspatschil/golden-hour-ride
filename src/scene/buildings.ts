@@ -9,7 +9,19 @@ const V3 = THREE.Vector3;
 
 /** Buildings, hedges and dry-stone walls from the map (real courses); returns whether a spot has a drawn house. Leckhampton leaves its modern town out;
  *  a course with the 'town' scenery (Wienerwald) draws every mapped house, in plaster under red-brown tiles. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false): (x: number, z: number) => boolean {
+/** The houses a 'town' course draws (on the road or on a cliff they are left out), with their fitted walls. */
+export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number) => number) {
+  const roadAt = (x: number, z: number) => road.nearRoad(x, z)?.d ?? null;
+  return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, meshH); return fit ? [{ b, fit }] : []; });
+}
+/** Within m metres of a drawn house: gardens and yards, mown short. */
+export function nearHouse(houses: ReturnType<typeof drawn>, m: number) {
+  const cells = new Set<number>(), key = (x: number, z: number) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
+  for (const { b: [x, z, w, d] } of houses) { const r = Math.max(w!, d!) / 2 + m; for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) cells.add(key(x! + dx, z! + dz)); }
+  return (x: number, z: number) => cells.has(key(x, z));
+}
+
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false, houseList?: ReturnType<typeof drawn>): (x: number, z: number) => boolean {
   if (!real.osm.buildings.length) return () => false;
   const { meshH } = terrain;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
@@ -42,9 +54,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
-  if (town) B.forEach(b => {        // 19th-century Leckhampton leaves its modern town out
-    const [x, z, w, d, ang] = b, fit = houseFit(b, road.nearRoad(x, z)?.d ?? null, meshH);
-    if (!fit) return;
+  if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
+    const [x, z, w, d, ang] = b;
     const span = fit, h = fit.h, r = Math.max(w, d) / 2;
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     const i = nw++;

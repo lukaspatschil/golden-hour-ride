@@ -10,7 +10,7 @@ const V3 = THREE.Vector3;
 
 /** Trees: pines (a trunk plus whorls of needle cards) round the valley, English broadleaves on a real course where the
  *  map says there is woodland. At Christmas, fairy lights wound round the trees beside the road. */
-export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null, forest = false) {
+export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse | null, chalets: readonly Chalet[], xl: Lights, xmas: boolean, snowAt: [number, number] | null = null, lane: { clear: (x: number, z: number) => boolean } | null = null, forest = false, gardens?: readonly { b: readonly number[] }[]) {
   const { meshH, X0, Z0, X1, Z1 } = terrain;
   const [bc, bg] = canvas2d(256, 256);
   bg.lineCap = 'round';
@@ -112,10 +112,20 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
     for (const b of real.osm.buildings) { const [bx, bz, w0, d0] = b, w = Math.max(w0, d0);
-      if (forest && !houseFit(b, road.nearRoad(bx, bz)?.d ?? null, meshH)) continue;      // a skipped house leaves no clearing
+      if (forest && !houseFit(b, (x, z) => road.nearRoad(x, z)?.d ?? null, meshH)) continue;      // a skipped house leaves no clearing
       for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
+    if (gardens) for (const { b: [bx, bz, w, d, ang] } of gardens) {     // a tree or three in each garden, behind the house from the road
+      const c = Math.cos(ang!), sn = Math.sin(ang!), n = 1 + Math.floor(rnd() * 3);
+      for (let k = 0; k < n; k++) {
+        const u = (rnd() - 0.5) * (w! + 16), v = (rnd() < 0.5 ? -1 : 1) * (d! / 2 + 5 + rnd() * 8);
+        const x = bx! + u * c - v * sn, z = bz! + u * sn + v * c, nr = road.nearRoad(x, z);
+        if (nr && nr.d < 8) continue;
+        spots.push([x, meshH(x, z), z]);
+      }
+    }
   }
+  const broad = spots.length;      // mapped and garden trees are broadleaf: walnut, lime, fruit trees
   const per = forest ? treesPer(road.len) : 1;
   const gap = forest ? 7 : 11;      // the Wienerwald's beeches stand close to the road
   for (let n = 0; n < (real ? 320000 * per : 70000) && spots.length < (real ? 26000 * per : 7000); n++) {
@@ -136,7 +146,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   // kind: 0 broadleaf, 2 conifer; +1 beyond 150 m of the road, where a tree casts no shadow (the forest's shadow pass would cost millions of triangles)
   const shade = forest ? nearRoute(road.P, 150) : null;
-  const kind = spots.map(([x, , z]) => shade ? (rnd() < 0.25 ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
+  const kind = spots.map(([x, , z], i) => shade ? (rnd() < 0.25 && i >= broad ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
   const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });
   const pineTrunk = new THREE.CylinderGeometry(0.06, 0.32, 10.8, 6).translate(0, 5.4, 0);

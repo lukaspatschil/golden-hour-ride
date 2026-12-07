@@ -9,8 +9,17 @@ export function houseSpan(lo: number, hi: number, h: number): { base: number; to
   return hi - lo > h ? null : { base: lo - 0.4, top: hi + h };
 }
 
-/** Does a house of w × d, centred d0 m from the road's middle, sit on the road? */
-export const onRoad = (d0: number | null, w: number, d: number) => d0 !== null && d0 < Math.hypot(w, d) / 2 + 5;
+/** Does any part of a house of w × d at x, z, turned ang, come within 4.5 m of the road's middle (the tarmac and a kerb)?
+ *  roadAt(x, z) is the distance to the road's middle, null when far. The footprint is checked every 4 m or less, so a
+ *  long building beside the road stays, where a check by its centre and size would drop it. */
+export function onRoad(roadAt: (x: number, z: number) => number | null, x: number, z: number, w: number, d: number, ang: number) {
+  const c = Math.cos(ang), sn = Math.sin(ang), nu = Math.ceil(w / 4), nv = Math.ceil(d / 4);
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+    const u = (i / nu - 0.5) * w, v = (j / nv - 0.5) * d, r = roadAt(x + u * c - v * sn, z + u * sn + v * c);
+    if (r !== null && r < 4.5) return true;
+  }
+  return false;
+}
 
 /** Most houses in Lower Austria are pitched; flat for sheds and for wide blocks (factories, halls). */
 export const pitched = (w: number, d: number, h: number) => h >= 3 && d <= 20 && w <= 60;
@@ -20,7 +29,7 @@ export const treesPer = (len: number) => Math.max(1, len / 12000);
 
 /** Plaster walls and tiled roofs, as [hue, saturation, lightness], picked by r in [0, 1). */
 const WALLS = [[0.11, 0.2, 0.86], [0.12, 0.35, 0.8], [0.1, 0.5, 0.7], [0.13, 0.55, 0.78], [0.1, 0.05, 0.72]] as const;
-const ROOFS = [[0.02, 0.6, 0.24], [0.03, 0.5, 0.2], [0.05, 0.35, 0.18], [0.08, 0.06, 0.25]] as const;
+const ROOFS = [[0.03, 0.65, 0.36], [0.04, 0.62, 0.31], [0.05, 0.6, 0.4], [0.035, 0.55, 0.27], [0.6, 0.04, 0.2], [0.08, 0.06, 0.25]] as const;   // terracotta, a third anthracite
 export const wallHSL = (r: number): [number, number, number] => [... WALLS[Math.floor(r * WALLS.length) % WALLS.length]!];
 export const roofHSL = (r: number): [number, number, number] => [... ROOFS[Math.floor(r * ROOFS.length) % ROOFS.length]!];
 
@@ -28,9 +37,9 @@ export const roofHSL = (r: number): [number, number, number] => [... ROOFS[Math.
 export const spotRandom = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 /** The drawn house for an OSM building [x, z, w, d, ang, h], or null when it is skipped: on the road, or on a cliff.
- *  roadD is the distance to the road's middle (null: far); ground(x, z) the terrain height. */
-export function houseFit([x, z, w, d, ang, h0]: readonly number[], roadD: number | null, ground: (x: number, z: number) => number) {
-  if (onRoad(roadD, w!, d!)) return null;
+ *  roadAt(x, z) is the distance to the road's middle (null: far); ground(x, z) the terrain height. */
+export function houseFit([x, z, w, d, ang, h0]: readonly number[], roadAt: (x: number, z: number) => number | null, ground: (x: number, z: number) => number) {
+  if (onRoad(roadAt, x!, z!, w!, d!, ang!)) return null;
   const c = Math.cos(ang!), sn = Math.sin(ang!), h = storeysHeight(h0!, spotRandom(x!, z!));
   let lo = 1e9, hi = -1e9;
   for (const [u, v] of [[0, 0], [w! / 2, d! / 2], [w! / 2, -d! / 2], [-w! / 2, d! / 2], [-w! / 2, -d! / 2]] as const) {

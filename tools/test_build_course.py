@@ -72,5 +72,17 @@ class Files(unittest.TestCase):
         bc.check_course(c, 12)
         with self.assertRaises(ValueError): bc.check_course(c, 10)
 
+class Footprints(unittest.TestCase):
+    def test_wings(self):
+        import build_leckhampton_osm as osm
+        rect = [(0, 0), (20, 0), (20, 10), (0, 10), (0, 0)]
+        self.assertEqual(len(osm.wings(rect)), 1)
+        ell = [(0, 0), (60, 0), (60, 12), (12, 12), (12, 48), (0, 48), (0, 0)]     # an L: a 60 m wing and a 36 m wing
+        boxes = osm.wings(ell)
+        self.assertGreater(len(boxes), 1)
+        covered = sum(w * d for _, _, w, d, _ in boxes)
+        self.assertAlmostEqual(covered, osm.area(ell), delta=osm.area(ell) * 0.2)    # the courtyard of the L stays open
+        for x, z, w, d, _ in boxes: self.assertTrue(-1 <= x <= 61 and -1 <= z <= 49)
+
 if __name__ == '__main__':
     unittest.main()

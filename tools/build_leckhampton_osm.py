@@ -21,6 +21,30 @@ def best_box(pts):                       # smallest rectangle around a footprint
             best = (w * d, cu * ux - cv * uz, cu * uz + cv * ux, w, d, math.atan2(uz, ux))
     return best
 
+def area(pts):
+    return abs(sum(x1 * z2 - x2 * z1 for (x1, z1), (x2, z2) in zip(pts, pts[1:]))) / 2
+
+def wings(pts, depth=12.0):
+    """An L-, U- or long footprint as boxes (x, z, w, d, ang): strips depth m deep across its best box, each cut to
+    where the footprint really is, so a school's wings stand as wings and the courtyard stays open. A plain
+    footprint that fills its box stays one box."""
+    b = best_box(pts)
+    if not b: return []
+    _, cx, cz, w, d, ang = b
+    if w * d <= 0 or (area(pts) / (w * d) > 0.8 and max(w, d) <= 60): return [(cx, cz, w, d, ang)]
+    c, sn = math.cos(ang), math.sin(ang)
+    loc = [((x - cx) * c + (z - cz) * sn, -(x - cx) * sn + (z - cz) * c) for x, z in pts]     # u along the box's width, v across
+    if loc[0] != loc[-1]: loc.append(loc[0])
+    out, n = [], max(1, round(d / depth))
+    for k in range(n):
+        v = -d / 2 + (k + 0.5) * d / n
+        xs = sorted(u1 + (v - v1) / (v2 - v1) * (u2 - u1) for (u1, v1), (u2, v2) in zip(loc, loc[1:]) if (v1 <= v < v2) or (v2 <= v < v1))
+        for a, bb in zip(xs[::2], xs[1::2]):
+            if bb - a < 2: continue
+            u = (a + bb) / 2
+            out.append((cx + u * c - v * sn, cz + u * sn + v * c, bb - a, d / n, ang))
+    return out
+
 def height(t):
     ok = lambda v: max(2.5, min(60.0, v)) if math.isfinite(v) else None      # cap towers, reject "inf"/"nan" so the JSON stays valid
     try:
@@ -41,6 +65,14 @@ def layers(els, local, inside, road_dist):
     local(lat, lon) -> (x, z); inside(x, z, margin) -> on the terrain grid; road_dist(x, z) -> metres to the road."""
     ring = lambda geom: [local(p['lat'], p['lon']) for p in geom]
     buildings, woods, holes, trees, lines = [], [], [], [], []
+    def building(pts, t):
+        h = height(t)
+        for x, z, w, d, ang in wings(pts):
+            if w < d: w, d, ang = d, w, ang + math.pi / 2
+            if not inside(x, z, 40) or w > 160 or w < 2 or d < 2: continue
+            rd = road_dist(x, z)
+            if rd > 700 or rd < 4.5: continue          # skip what you'd never see; the game checks the footprint against the road
+            buildings.append([round(x, 1), round(z, 1), round(w, 1), round(d, 1), round(ang, 3), round(h, 1), 0 if (h < 3.5 or d > 14) else 1])
     for e in els.values():
         t = e.get('tags', {})
         if e['type'] == 'node':
@@ -51,15 +83,7 @@ def layers(els, local, inside, road_dist):
         if e['type'] == 'way' and 'geometry' in e:
             pts = ring(e['geometry'])
             if t.get('building') and len(pts) >= 4:
-                b = best_box(pts)
-                if not b: continue
-                _, x, z, w, d, ang = b
-                if w < d: w, d, ang = d, w, ang + math.pi / 2
-                if not inside(x, z, 40) or w > 90 or w < 2 or d < 2: continue
-                rd = road_dist(x, z)
-                if rd > 700 or rd < d / 2 + 4.5: continue          # skip what you'd never see, and anything overlapping the road
-                h = height(t); small = h < 3.5
-                buildings.append([round(x, 1), round(z, 1), round(w, 1), round(d, 1), round(ang, 3), round(h, 1), 0 if (small or d > 14) else 1])
+                building(pts, t)
             elif t.get('natural') == 'wood' or t.get('landuse') == 'forest':
                 if len(pts) >= 4: woods.append(pts)
             elif t.get('barrier') in ('hedge', 'wall', 'retaining_wall'):
@@ -70,6 +94,9 @@ def layers(els, local, inside, road_dist):
                         ax, az = x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n; bx, bz = x1 + (x2 - x1) * (k + 1) / n, z1 + (z2 - z1) * (k + 1) / n
                         mx, mz = (ax + bx) / 2, (az + bz) / 2
                         if inside(mx, mz, 20) and 4.4 < road_dist(mx, mz) < 400: lines.append([round(ax, 1), round(az, 1), round(bx, 1), round(bz, 1), kind])
+        elif e['type'] == 'relation' and t.get('building'):         # a multipolygon building: each outer ring
+            for m in e.get('members', []):
+                if m.get('type') == 'way' and m.get('role') != 'inner' and 'geometry' in m and len(m['geometry']) >= 4: building(ring(m['geometry']), t)
         elif e['type'] == 'relation' and (t.get('natural') == 'wood' or t.get('landuse') == 'forest'):
             for m in e.get('members', []):
                 if m.get('type') == 'way' and 'geometry' in m and len(m['geometry']) >= 3:

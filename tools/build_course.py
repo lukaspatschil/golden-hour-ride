@@ -240,6 +240,12 @@ def overpass(cid, s, w, n, e):
     body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/overpass.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
     return {(el['type'], el['id']): el for el in json.loads(body)['elements']}
 
+def building_relations(cid, s, w, n, e):
+    """Multipolygon buildings (schools, halls with courtyards); a query of its own so the main cache stays."""
+    q = '[out:json][timeout:180];relation["building"]({b});out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % (s, w, n, e))
+    body = fetch('https://overpass-api.de/api/interpreter', 'osm/%s/building_relations.json' % cid, data=urllib.parse.urlencode({'data': q}).encode())
+    return {(el['type'], el['id']): el for el in json.loads(body)['elements']}
+
 def vineyards(cid, s, w, n, e):
     """landuse=vineyard outlines (ways and relation outers), as lists of (lat, lon); a query of its own so the main cache stays."""
     q = '[out:json][timeout:180];(way["landuse"="vineyard"]({b});relation["landuse"="vineyard"]({b}););out geom;'.replace('{b}', '%.5f,%.5f,%.5f,%.5f' % (s, w, n, e))
@@ -333,6 +339,7 @@ def build(cid):
     # OSM: everything near the grid, then bridges for the road heights
     corners = [tm_inverse(x, -z, lat0, lon0) for x in (x0, x1) for z in (z0, z1)]
     els = overpass(cid, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners))
+    els.update(building_relations(cid, min(c[0] for c in corners), min(c[1] for c in corners), max(c[0] for c in corners), max(c[1] for c in corners)))
     from collections import defaultdict
     hashed = defaultdict(list)
     for x, z, _, _ in pts: hashed[(int(x // 50), int(z // 50))].append((x, z))

@@ -12,9 +12,13 @@ describe('placement', () => {
     expect(houseSpan(100, 107, 6)).toBeNull();
   });
   it('keeps houses off the road', () => {
-    expect(onRoad(null, 10, 10)).toBe(false);
-    expect(onRoad(8, 10, 10)).toBe(true);
-    expect(onRoad(30, 10, 10)).toBe(false);
+    const roadX0 = (x: number) => Math.abs(x);              // a road along x = 0
+    expect(onRoad(() => null, 50, 0, 10, 10, 0)).toBe(false);
+    expect(onRoad(roadX0, 8, 0, 10, 10, 0)).toBe(true);        // its near wall 3 m from the road's middle
+    expect(onRoad(roadX0, 30, 0, 10, 10, 0)).toBe(false);
+    expect(onRoad(roadX0, 14, 0, 12, 80, 0)).toBe(false);      // a long block 8 m off the road: stays, though its circle reaches the road
+    expect(onRoad(roadX0, 14, 0, 80, 12, 0)).toBe(true);       // the same block across the road
+
   });
   it('pitches houses, not sheds or halls', () => {
     expect(pitched(15, 11, 6)).toBe(true);
@@ -35,12 +39,12 @@ describe('houseFit and nearRoute', () => {
   const flat = () => 100;
   it('fits a house on flat ground the same way every time, and skips one on the road or a cliff', () => {
     const b = [10, 20, 12, 9, 0.3, 5.6];
-    const f = houseFit(b, null, flat)!;
-    expect(f).toEqual(houseFit(b, null, flat));
+    const f = houseFit(b, () => null, flat)!;
+    expect(f).toEqual(houseFit(b, () => null, flat));
     expect(f.base).toBeCloseTo(99.6);
     expect([3.2, 6]).toContain(f.h);
-    expect(houseFit(b, 3, flat)).toBeNull();
-    expect(houseFit(b, null, (x) => x * 2)).toBeNull();
+    expect(houseFit(b, () => 3, flat)).toBeNull();
+    expect(houseFit(b, () => null, (x) => x * 2)).toBeNull();
   });
   it('knows a point 180 m from the route, not one 400 m away', () => {
     const P = Array.from({ length: 200 }, (_, k) => ({ x: k * 2, z: 0 }));
