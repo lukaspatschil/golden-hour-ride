@@ -38,8 +38,7 @@ export const inRows = (real: RealCourse, road: Road, sd: Float32Array) => {
     if (rows[i] !== NOT_VINE || d(i) > 22 || wood(i)) continue;
     // the map's vineyards stop short of the road, the rows in the photos don't: a cell on the road takes a neighbour's rows,
     // one on the verge only its inland neighbour's (a meadow's head by the road stays meadow)
-    const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j) && !apart(i, j)) : around(i).filter(j => same(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
-    if (from !== undefined && d(i) > 10 && apart(i, from)) continue;
+    const from = d(i) <= 10 ? around(i).find(j => rows[j]! < 180 && same(i, j) && !apart(i, j)) : around(i).filter(j => same(i, j) && !apart(i, j)).reduce((a, j) => d(j) > d(a) ? j : a, i);
     if (from !== undefined && rows[from]! < 180) fill.push([i, rows[from]!, alleys[from]!]);
   }
   for (const [i, v, a] of fill) { rows[i] = v; alleys[i] = a; }
@@ -92,8 +91,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   }
   g.strokeStyle = '#888c8e'; g.lineWidth = 1.2;
   for (const m of [0.68, 1.05, 1.4]) { g.beginPath(); g.moveTo(0, py(m, 1)); g.lineTo(W, py(m, 1)); g.stroke(); }
-  g.fillStyle = '#9ba2a6'; g.fillRect(W / 2, py(1.65, 1), 5, py(0, 1) - py(1.65, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
-  g.fillStyle = '#6a7074'; g.fillRect(W / 2 + 4, py(1.65, 1), 1, py(0, 1) - py(1.65, 1));
+  g.fillStyle = '#7c8286'; g.fillRect(W / 2, py(1.65, 1), 5, py(0, 1) - py(1.65, 1));      // the galvanised post, once a stretch, mid-piece so a cut row end has none
+  g.fillStyle = '#585e62'; g.fillRect(W / 2 + 4, py(1.65, 1), 1, py(0, 1) - py(1.65, 1));
   const leaf = (x: number, y: number, r: number, h: number, sat: number, l: number) => {
     g.fillStyle = `hsl(${h},${sat}%,${l}%)`; const t = rand() * 3.14;
     for (const o of [-W, 0, W]) if (x + o > -2 * r && x + o < W + 2 * r) {      // across the texture's seam too, so it tiles along the row
@@ -149,7 +148,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     // a back face turns its normal round across the row but keeps it leaning up (view space, near enough world up for a
     // rider): leaves seen from behind still catch the sky, never black
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
-      THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= faceDirection; normal.y = abs(normal.y);'));
+      THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= faceDirection; normal.y = abs(normal.y);'))
+      // against the low sun thin vine leaves glow warm yellow-green, as in the photos, not a dark hedge
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+          float back = max(0., dot(-normalize(vViewPosition), directionalLights[0].direction));
+          reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.15, 1.05, 0.45) * directionalLights[0].color * back * back * 0.35;
+        #endif`);
   };
 
   // trees in the vineyards (walnuts, cherries) keep a little room
@@ -253,7 +258,7 @@ function stripes(terrain: Terrain, real: RealCourse, cells: Rows) {
         float l = dot(gc, vec3(0.333));
         // between the rows: tilled earth, dry straw or mown grass, from the orthophoto; bare earth under each row
         vec3 alley = tone > 1.5 ? vec3(l) * vec3(1.4, 0.98, 0.62) : tone > 0.5 ? vec3(l) * vec3(1.38, 1.1, 0.58) : gc * vec3(0.9, 1.0, 0.8);     // as the photo shows the cell
-        alley = mix(gc * vec3(0.9, 1.0, 0.8), alley, smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad)));     // the headland is a grass turning strip, whatever the rows' alleys hold
+        alley = mix(gc * vec3(0.9, 1.0, 0.8), alley, smoothstep(${HEADLAND + 0.5}, ${HEADLAND + 3.5}, abs(vRoad)));     // the headland is a grass turning strip, whatever the rows' alleys hold
         vec3 under = vec3(l) * vec3(0.95, 0.78, 0.58) * 0.75;
         vec3 leaf = vec3(l) * mix(vec3(0.55, 0.85, 0.5), vec3(0.62, 0.84, 0.44), h) * (0.78 + h * 0.4);      // the orthophoto's vineyards: a muted, cool green
         float band = 1. - smoothstep(0.17 - w, 0.21 + w, r), strip = (1. - smoothstep(0.08 - w, 0.13 + w, r)) * smoothstep(${HEADLAND - 1}., ${HEADLAND + 2}., abs(vRoad));     // no bare earth on the headland, where no row stands

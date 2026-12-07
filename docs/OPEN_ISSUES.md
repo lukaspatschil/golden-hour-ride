@@ -270,3 +270,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - Wienerwald only (`town`): four kinds of window bay, one per house (the old 2×2, a tall casement with green shutters, a small window in plain plaster; blocks of 8.5 m and more the wide modern window), from a 256² atlas drawn with its own random numbers; sampled with `textureGrad` so the bay seams don't show. Other courses keep the one bay and their shader.
 - Open: forest floor texture, shaded rows' translucency, inland corner stubs, end posts at tracks.
 - Map review r13: a house of 4 m or less across (Wienerwald `town`) stands at most 4.5 m to the eaves (the chapel at km 3.83, OSM 1064437248, had 13 m from its levels); the alleys' earth or straw turns to grass on the headland, as the bare strip under the rows already did. Skipped: 'service'/'cabin' in `build_leckhampton_osm.py`'s 2.6 m list (shared tool, needs a rebuild of every course).
+
+### Round 14 (Gemini 8.9 / 8.5, Opus map: nothing left worth fixing, Opus code review)
+- Footprints of 20 m² or less (wayside chapels, kiosks) are one storey (3.2 m), whatever their levels; the 4.4 × 2.8 m chapel east of km 6 had stood on the skyline as a 13 m tower. Only houses over 40 m² lay pavements: a lone chapel at km 3.83 had paved 45 m of the Weinstraße through the vines.
+- The headland's alleys turn to grass from 7.5 to 10.5 m off the road (was 6 to 9: straw peeked out in front of the row ends).
+- Vine leaves glow warm against the low sun (back-light term on the first directional light); painted mid-row posts darker, as the 3D end posts.
+- Wienerwald only (`forest`): a crown card seen edge-on fades out (screen-space face normal), so no razor blades cut through roadside beeches.
+- Code review: the window atlas paints its plaster once and copies it (2,700 → 900 fillRects); a verge cell takes the most inland neighbour on its side of every track (one rule with the road cell's); hut top renamed.
+- Skipped: dry-road puddle glints, shoulder gravel colour, town pavement joints (road.ts is shared by every course); doors, garden fences, forest floor litter, end posts at tracks and parcel breaks; meadow tufts' base colour.

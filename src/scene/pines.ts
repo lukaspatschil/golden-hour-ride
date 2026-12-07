@@ -111,6 +111,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>',
       THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0'));
+    // Wienerwald: a crown card seen edge-on fades out, so no razor-thin blade cuts through a roadside crown
+    if (forest) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>',
+      'diffuseColor.a *= smoothstep(0.2, 0.45, abs(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))).z));\n#include <alphatest_fragment>');
   };
   const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
   const spots: [number, number, number][] = [];

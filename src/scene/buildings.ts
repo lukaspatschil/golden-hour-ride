@@ -53,10 +53,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const [, ag] = atlas; let seed = 7;
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     ag.drawImage(wc, 0, 0);
-    for (const [qx, qy] of [[128, 0], [0, 128], [128, 128]] as const) {
-      ag.fillStyle = '#d9d2c2'; ag.fillRect(qx, qy, 128, 128);
-      for (let i = 0; i < 900; i++) { const l = 205 + (r() - 0.5) * 50 | 0; ag.fillStyle = `rgba(${l},${l - 4},${l - 14},0.5)`; ag.fillRect(qx + r() * 128, qy + r() * 128, 2 + r() * 5, 1 + r() * 2); }
-    }
+    ag.fillStyle = '#d9d2c2'; ag.fillRect(128, 0, 128, 128);
+    for (let i = 0; i < 900; i++) { const l = 205 + (r() - 0.5) * 50 | 0; ag.fillStyle = `rgba(${l},${l - 4},${l - 14},0.5)`; ag.fillRect(128 + r() * 128, r() * 128, 2 + r() * 5, 1 + r() * 2); }
+    ag.drawImage(atlas[0], 128, 0, 128, 128, 0, 128, 128, 128); ag.drawImage(atlas[0], 128, 0, 128, 128, 128, 128, 128, 128);      // one plaster for the three new bays
     const box = (x: number, y: number, w: number, h: number, c: string) => { ag.fillStyle = c; ag.fillRect(x, y, w, h); };
     // tall double casement, green shutters
     box(128 + 30, 26, 14, 72, '#5f6b4a'); box(128 + 84, 26, 14, 72, '#5f6b4a');
@@ -108,19 +107,19 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
-    const span = fit, h = Math.max(w, d) <= 4 ? Math.min(fit.h, 4.5) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a chapel or kiosk this small is no tower, whatever its mapped levels
+    const span = fit, h = w * d <= 20 ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
-      const top = span.top - fit.h + Math.min(fit.h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
-      shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, top - span.base, d)));      // one storey, whatever the map's default height
+      const hutTop = span.top - fit.h + Math.min(fit.h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
+      shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, hutTop - span.base, d)));      // one storey, whatever the map's default height
       shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
       const endC = col.clone();
       q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
       const [rw, rd] = long ? [w, d] : [d, w];
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, endC);
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, hutTop, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, hutTop - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, endC);
       return;
     }
     const i = nw++;
