@@ -23,10 +23,11 @@ Behaviour to keep:
 | `src/scene/riders.ts` | change | `buildRider` rebuilt from upstream; `Rider` gains `roll(dt, v)` and `wheels`, `cranks`; jersey colour goes into the body's vertex colours; static bike parts merged per material. `fade()` and `liveRiderRigs()` keep working. |
 | `src/ui/pacer.ts` | change | Line 43: after `rider.pedal()` call `rider.roll(dt, <pacer speed>)`. |
 | `src/ui/ghost.ts` | change | Line 72: after `rider.pedal()` call `rider.roll(dt, now.v)`. |
-| `src/main.ts` | change | Only if a test hook is added (`st.built.rider`), see e2e. `buildRider(scene, ghost, colour)` keeps its signature. |
+| `src/main.ts` | change | The test hook `st.built.rider`, see e2e. `buildRider(scene, ghost, colour)` keeps its signature. |
+| `src/core/opponents.ts`, `src/net/live.ts` (or wherever `LiveRider` is filled) | change | Pass the peer's `spd` through as `v` (step 4). |
 | `e2e/riders.spec.ts` | new | See tests. |
 
-No change to `core/opponents.ts`, the minimap or name tags.
+No change to the minimap or name tags.
 
 ## Steps
 
@@ -41,7 +42,10 @@ No change to `core/opponents.ts`, the minimap or name tags.
    - `who.rig` becomes the local `rig`; `scene.add(rig)` at the end as now.
    - `mergeGeometries` from `three/addons/utils/BufferGeometryUtils.js` (already in the `three` package).
    - **Jersey colour:** upstream's `C.jersey = [1.0, 0.62, 0.18]` is a linear vertex colour. Keep exactly that for the default (pacer, `colour` omitted); for a live rider use `new THREE.Color(colour).toArray()` (three 0.160 converts the sRGB hex to linear, which is what vertex colours expect). Change the default parameter to `colour?: number` so "omitted" is detectable. The helmet stays white; shoulders take the jersey colour.
-   - **Fewer draw calls:** upstream makes ~45 meshes per rider. Merge every part that never moves relative to the rig (frame tubes, fork, saddle, seat post, stem, bars, hoods, levers, bottle, cassette, rear mech, chain) with `mergeGeometries` into one mesh per material (`frameM`, `blackM`, `alloyM`, `tapeM`, bottle). Keep as separate meshes: the two wheel groups, the crank group, the four limb segments, joints, shoes, the torso and the head group. Bake each part's position/rotation into its geometry before merging (`applyMatrix4` with the mesh's matrix).
+   - **Fewer draw calls:** upstream makes about 63 meshes per rider (about 40 for the bike, 23 for the rider). Merge, with `mergeGeometries`, one mesh per material:
+     - every bike part that never moves relative to the rig (frame tubes, fork, BB shell, saddle, seat post, stem, bar tape, hoods, levers, bottle, cassette, rear mech, chain);
+     - every rider part that never moves after build: the torso, shoulders, hips, neck, and the arms and elbows (arms are solved once at build time), all on the vertex-coloured body material; the head sphere, helmet and glasses per material (the head group is fixed).
+     Each wheel merges its rim, tyre, spokes and hub per material (about 3 meshes per wheel); the crank group its chainring and arms/pedals (2). Only the legs stay as separate meshes: 4 segments, 2 knees, 2 shoes. That is about 25 meshes per rider. Bake each part's matrix into its geometry before merging (`applyMatrix4(mesh.matrix)` after `updateMatrix()`, or the matrix set by upstream's `place` for the arms). Merging needs matching attributes: give the plain-material parts no `color` attribute and keep the vertex-coloured body parts in their own merge.
    - `pedal()` uses `pedalAt`, `ankleAt` and `reach` from step 1; `place()` (upstream's matrix basis helper) stays in the scene module. Rename upstream's inner `place` to `aim` to avoid clashing with our exported `place(who, side)`.
    - Add `roll(dt, v)`: `for (const w of wheels) w.rotation.x += wheelTurn(v, dt)`.
    - Extend `export interface Rider` with `roll(dt: number, v: number): void`.
@@ -49,7 +53,7 @@ No change to `core/opponents.ts`, the minimap or name tags.
 4. **Callers.**
    - `src/ui/pacer.ts:43`: `rider.crank += …; rider.pedal(); rider.roll(dt, pacer.v)` (use the pacer's own speed field in `core/pacer.ts`).
    - `src/ui/ghost.ts:72`: `rider.roll(dt, now.v)` inside the same `if`.
-   - `src/scene/riders.ts` `liveRiderRigs`: peers have no speed in `Opponent`. Keep the last `s` per rig (a field on the pooled entry) and roll by `clamp((o.s - last) / dt, 0, 30)`; skip when the rider is stale (`opacity < 1`) as the pedalling does.
+   - `src/scene/riders.ts` `liveRiderRigs`: positions already carry the rider's speed (`spd` in `src/net/peers.ts` `Pos`, clamped 0–30 m/s), but `LiveRider` and `Opponent` drop it. Add an optional `v` to both (set for peers only, from the newest `spd`), cover it in `core/opponents.test.ts`, and roll by `o.v ?? 0`; skip when the rider is stale (`opacity < 1`), as the pedalling does.
 5. **No viewer.** Upstream's `rider-test.html` fetches `index.html` and evals the builder out of it. Do not port it: the e2e below checks the rider, and the ride itself shows it (turn the pacer on).
 6. **README credit:** add "The road bike and rider (pacer, ghost, live riders): ported from the same, MIT." under Credits.
 7. **OPEN_ISSUES:** one bullet "Road bike rider (upstream 16)" with the decisions taken (merged static parts, jersey colour handling, peer wheel speed from `s`).
@@ -239,7 +243,7 @@ Unit (`src/core/rider-pose.test.ts`, Vitest, ≥ 90 % lines/branches of `rider-p
 - `wheelTurn`: 0 at v = 0, `2π` after `2π · 0.335 m` of travel.
 
 e2e (`e2e/riders.spec.ts`, Playwright, `gate` project):
-- `/?course=valley`, wait for first frame, turn the pacer on through Settings (as `settings.spec.ts` does), let it ride 1 s with `ride.power` set; read a new hook `ride.built.rider` (set in `main.ts`: `{ meshes, wheels: () => pacerRider.wheels[0].rotation.x }` or a plain number for the mesh count) and check the wheel angle grew and the mesh count of one rig is ≤ 30 (guards the merge in step 2).
+- `/?course=valley`, wait for first frame, turn the pacer on through Settings (as `settings.spec.ts` does), let it ride 1 s with `ride.power` set; read a new hook `ride.built.rider` (set in `main.ts`: `{ meshes, wheels: () => pacerRider.wheels[0].rotation.x }` or a plain number for the mesh count) and check the wheel angle grew and the mesh count of one rig is ≤ 30 (about 25 expected after the merge in step 2; unmerged it is about 63).
 - `pageErrors` stays empty.
 - Existing gates that must still pass: `e2e/multiplayer-gate.spec.ts` (frame time with 5 riders), `e2e/smoke.spec.ts` first-frame budget, `e2e/multiplayer.spec.ts` (live rider fade).
 

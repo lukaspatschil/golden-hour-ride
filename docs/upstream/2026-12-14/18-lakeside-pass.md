@@ -31,14 +31,14 @@ Interface of the world module (`build({ scene, camera, renderer })` returns):
    | Builder | On Lakeside |
    |---|---|
    | `sky.build` | runs; its meshes hidden, `S.sun.intensity = 0`, hemi 0, no fog, no environment (the world's own light) |
-   | `terrain.build` | runs (its height function is needed by nothing else here) but `visible = false`, as upstream; better: skip it and pass the world's `H` as `ground.meshH` (saves first-frame time; see risks) |
+   | `terrain.build` | runs, then `ground.mesh.visible = false` (as upstream; `weather.build` needs `ground.mat`, so building it is simpler than a stub). The lap post and the birds take heights from the world's `H`, not `ground.meshH`. If the first-frame budget fails, replace it by a stub `{ mat, meshH: H }` then. |
    | `roads.build` (tarmac) | `visible = false` (the world draws the road) |
-   | `grass`, `pasture`, `pines`, `clouds`, `dust`, `horizon` | not built |
-   | `weather.build` | runs for `wx` and `setWeather`, which refuses every weather here; `#wx` is removed and the Weather row hidden, as on the coast |
+   | `grass`, `pasture`, `pines`, `clouds`, `dust`, `horizon` | not built: `verge`, `meadow` and `trees` become `null` on this course (`trees` already is on the coast), and `frame()` guards `verge?.update(…)`; `U.meadow` may still be set (nothing reads it). |
+   | `weather.build` | runs for `wx` and `setWeather`, which refuses every weather here; `#wx` is removed and the Weather row hidden, as on the coast. **`sky2.stepWeather(dt)` must not run on this course**: every frame it sets `S.sun.intensity`, `S.hemi.intensity`, fog and `renderer.toneMappingExposure` (`src/scene/weather.ts` L170–189), which would undo the world's light (upstream: `if (!PASS) stepWeather(dt)`). Also skip `post.aim`. |
    | `lens.build` | built (other code reads `post.read()`), never rendered here |
    | `cockpit`, riders, lap post, minimap, HUD | as on every course; the lap post's height from the world's `H` |
 7. **The evening is pure.** `EVE`, `eve(t)` and `EV_NAMES` move to `src/core/evening.ts` (tested); the world imports them.
-8. **The glance at the top.** Upstream turns the head left once, 20–45 m before the viewpoint (`gaze.glance = -0.7; gaze.left = 4.5`). Our look-around (`initLook`, plan 06) has a glance; call it the same way, never while the rider is dragging or the phone holds a look, and not in scenery mode.
+8. **The glance at the top.** Upstream turns the head once, 20–45 m before the viewpoint, to the **right**, out over the lake (heading south on the ridge, the lake lies west): `gaze.glance = -0.7; gaze.left = 4.5` (upstream L4895: `'right'` is `-1`). Ours has the same sign: `src/core/gaze.ts` `glanceGaze(g, 'right')` sets `glance = -1`. Add an optional strength to `glanceGaze` (or set `g.glance = -0.7; g.left = 4.5` directly) and call it from `main.ts`; never while the rider is dragging (`g.held`), while the phone holds a look (`g.far`), or in scenery mode. Fire once per pass (upstream's `looked` latch).
 9. **Sounds.** Add `lakeside: { bed: ['pines', 0.35], flocks: false, at: [{ name: 'stream', f: 0.02, side: -1, off: 14, range: 120, gain: 0.45 }, { name: 'birds', f: 0.25, side: 1, off: 30, range: 220, gain: 0.4 }] }` to `SOUNDS` in `src/course/sounds.ts`. No recordings are committed (as for every course), so it stays silent until `src/audio/files.json` lists them.
 10. **Assets.** Upstream loads six textures from `assets/`. We have five in `public/textures/` (`asphalt_02_diff_2k`, `asphalt_02_nor_gl_2k`, `leafy_grass_diff_2k`, `rock_face_03_diff_1k`, `gravel_ground_01_diff_1k`). Missing: `bark_brown_02_diff_1k.jpg` (Poly Haven, CC0: fetch from polyhaven.com yourself, do not copy upstream's file) and `waternormals.jpg`, which upstream fetches at run time from `cdn.jsdelivr.net/npm/three@0.160.0/examples/textures/waternormals.jpg`. Vendor that file into `public/textures/` from the three.js repository (MIT, same version 0.160) and load it locally: the ride must not depend on a CDN. Credit both in the README.
 11. **Each rider their own evening** on a group ride (like the Four Seasons' year): `et` comes from your own distance. Accept, as for the seasons.
@@ -48,7 +48,7 @@ Interface of the world module (`build({ scene, camera, renderer })` returns):
 
 | File | New / change | What |
 |---|---|---|
-| `src/course/lakeside.ts` | new | Pure: `CP`, `ANCHOR`, `TUN`, `VIEW`, `WATER`; `lakesideControl()` (for the export tool, see step 2); `profile(S, idx, LEN)` heights; `marks(route)` giving `{ tun: [s0, s1], view, shoreEnd, layby }` from the course's own points (nearest point to each control point). |
+| `src/course/lakeside.ts` | new | Pure (in the 90 % gate: `src/course/**` is in `PURE` in `vitest.config.ts`): `CP`, `ANCHOR`, `TUN`, `VIEW`, `WATER`; `profile(S, idx, LEN)` heights; `marks(route)` giving `{ idx, tun: [s0, s1], view, shoreEnd, layby }` from the course's own points (`idx[k]` = the point nearest control point `k`; the shore polygon at L97 needs `idx[5]` and `idx[33]`). |
 | `src/course/lakeside.test.ts` | new | Unit tests. |
 | `src/core/evening.ts`, `.test.ts` | new | `EVE`, `eve(t)`, `EV_NAMES`, `lapEvening(dist, len, lap0)` (= `et`). |
 | `src/scene/lakeside.ts` | new | The world, ported from `lakeside-world.js` to TypeScript: land, sky, textures, terrain sheet, road shader, tunnel, lake, guardrail, boathouse and viewpoint, trees, verges, film look, `step`, `render`, `resize`, plus `H(x, z)` for the lap post. Takes `{ renderer, scene, camera, road, pose }`. Uses `scene/util.ts` noise only if identical; otherwise keeps its own seeded `rnd` (seed 11) so the shared sequence is untouched. |
@@ -57,7 +57,7 @@ Interface of the world module (`build({ scene, camera, renderer })` returns):
 | `src/main.ts` | change | `LAKE = ENTRY.scenery.includes('lakeside')`; the builder gates of decision 6; build the world before `roads.build`; in `frame()` the glance, `world.step(dt, et, st.v)` and `world.render()` instead of `post.composer.render()`; resize listener. |
 | `src/scene/weather.ts` | change | `setWeather` refuses every weather on this course (as it takes only `storm` on the coast). |
 | `src/ui/menu.ts`, `src/devices/controller.ts`, `public/remote-laptop.js` | change | Same as the coast: no weather buttons; the phone and controller say "The course sets the weather". |
-| `tools/export-legacy-courses.ts`, `.test.ts` | change | `INVENTED.lakeside = lakesideControl`; the test checks length, start and anchor heights. |
+| `tools/export-legacy-courses.ts`, `.test.ts` | change | `lakesideControl()` lives here, beside `valleyControl` and `seasonsControl` (it needs three.js for the spline); `INVENTED.lakeside = lakesideControl`; the test checks length, start and anchor heights. |
 | `public/courses/lakeside/course.json` | new (generated) | `npx vite-node tools/export-legacy-courses.ts lakeside`. |
 | `public/textures/bark_brown_02_diff_1k.jpg`, `public/textures/waternormals.jpg` | new | Decision 10. |
 | `e2e/lakeside.spec.ts` | new | See tests. |
@@ -68,16 +68,16 @@ Interface of the world module (`build({ scene, camera, renderer })` returns):
 
 ## Steps
 
-1. **Pure route.** Port `CP`, `ANCHOR`, `TUN`, `VIEW`, `WATER` and the height part of upstream `R` (anchors, linear between them in distance, the shore roll, the 4-pass smoothing) into `src/course/lakeside.ts`. The Catmull-Rom curve and spaced points need three.js, so they stay in the tool, as for the coast: export `lakesideControl()` returning the road every 4 m at crown height (`Y + 0.13`), exactly the `road` array the world returns, so the course matches upstream's ride point for point. Keep three.js out of `course/`.
+1. **Pure route.** Port `CP`, `ANCHOR`, `TUN`, `VIEW`, `WATER` and the height part of upstream `R` (anchors, linear between them in distance, the shore roll, the 4-pass smoothing) into `src/course/lakeside.ts`. The Catmull-Rom curve and spaced points need three.js, so they stay in the tool: put `lakesideControl()` in `tools/export-legacy-courses.ts`, returning the road every 4 m at crown height (`Y + 0.13`), exactly the `road` array the world returns, so the course matches upstream's ride point for point. Keep three.js out of `course/`.
 2. **course.json.** Add `lakeside` to `INVENTED` in `tools/export-legacy-courses.ts`. The tool samples the closed centripetal curve through the control points it is given; check it uses the same curve type as upstream's game for the 4 m road (`CatmullRomCurve3(ctrl, true)`, default `'centripetal'`). Run it, commit the JSON. Expect about 5.5 km; `terrain: null`, `start: 0`.
 3. **Evening.** `src/core/evening.ts` with the table and `eve` verbatim (typed), plus `lapEvening(dist, len, lap0 = 0) = dist / len + lap0`. Support `?lap=<n>` as upstream (start later in the evening), validated to 0–3.
 4. **World.** Port `lakeside-world.js` section by section into `src/scene/lakeside.ts` (TypeScript, no behaviour change), with these edits:
-   - The road and `R` come from the course (`road.P`, `road.at`, `road.len`) and `marks()`: `R.X/Y/Z/S/TX/TZ` filled from the course's points, `R.nearest` built on them, `tun`, `view`, `shoreEnd` from `marks()`.
+   - The road and `R` come from the course (`road.P`, `road.at`, `road.len`) and `marks()`: `R.X/Y/Z/S/TX/TZ` filled from the course's points, `R.nearest` built on them, `idx`, `tun`, `view`, `shoreEnd` from `marks()`. The course's heights are the crown (`Y + 0.13`, see step 1), so `R.Y = point.y - 0.13`: the road mesh (L248–309), the land (`H`, L115) and the guardrail are built from `R.Y`. Our course points are about 1.5 m apart (upstream's `R` is 1 m); `R.nearest` and the grid work on any spacing.
    - Textures from `textures/…` (decision 10).
    - Renderer: tone mapping, exposure, shadow map type and pixel ratio as upstream, only while this course runs; camera far 14000, near unchanged (decision 3).
    - `step()` takes `pose` for the sun's shadow box instead of reading `camera.position` only if the head turn (look around) moves the shadow box visibly; otherwise keep upstream.
    - Return `H` for the lap post and the birds' height clamp (plan 17).
-5. **main.ts wiring** per decision 6; set `st.built.lakeside = { trees, rails, lamps }` counts for e2e, and `st.evening = () => names[floor(et)]`.
+5. **main.ts wiring** per decision 6 (including `if (!LAKE) sky2.stepWeather(dt)` and `verge?.update`); set `st.built.lakeside = { trees, rails, lamps }` counts for e2e, and `st.evening = () => names[floor(et)]`.
 6. **Weather off**, the phone and controller text as on the coast.
 7. **Glance at the viewpoint** (decision 8).
 8. **Sounds** (decision 9).
@@ -1084,7 +1084,7 @@ Unit:
 e2e (`e2e/lakeside.spec.ts`):
 - Course menu from `/?course=valley` lists "Lakeside Pass" and goes to `/?course=lakeside`.
 - `/?course=lakeside`: first frame, `ride.lane` is −1.75, `#wx` hidden with no buttons, `ride.weather('golden')` leaves `weatherNow()` unchanged, `ride.built.lakeside.trees > 0`, `ride.evening()` is "Sunset"; with `?lap=2.5` it is "Blue hour".
-- Skip to the viewpoint (`ride.s = view - 40`), ride 1 s: the gaze yaw turns left (`ride.gaze.yaw < 0`) and comes back.
+- Skip to the viewpoint (`ride.s = view - 40`), ride 1 s: the head turns right, out over the lake (yaw goes negative, as `glanceGaze(g, 'right')` does; expose the yaw through a hook if `window.ride` has none), and comes back within 6 s.
 - `pageErrors` empty; no request leaves the origin (watch `page.on('request')` for hosts other than the test server, which catches the CDN water normals).
 - Update `e2e/coast.spec.ts`'s menu list; add `/?course=lakeside` to the first-frame budget in `e2e/smoke.spec.ts` and its baseline.
 
