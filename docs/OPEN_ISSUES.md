@@ -541,8 +541,9 @@ Problems and decisions taken without asking during the autonomous run through th
       (OSM `width` is on few ways). Left as is.
   - Checks (tools/landuse_check.py, tools/roof_check.py → test-results/phase2/landuse.html, roofs.html; ref sheet
     test-results/phase2/index.html, before: tools/.cache/phase1r2):
-    - Landuse, 40 points against the orthophoto: 37 match (92.5 %, target 85 %). Misses: #9 residential under a
-      wood edge, #11 vineyard on a wood edge, #21 meadow on a crop field (tram lines).
+    - Landuse, 40 points against the orthophoto: 35 match (87.5 %, target 85 %), by the Map reviewer's rule (the class
+      covering most of the 20 m cell; my first count said 37). Misses: #9 residential under a wood edge, #11 vineyard
+      on a wood edge, #21 meadow on a crop field (tram lines), #20 wood on a house and drive, #32 meadow on a road.
     - Roof form, 20 photo buildings against the orthophoto: 16 (target 16). The DSM read none for 3 (#3 under trees,
       #7 and #8 small sheds: the guess stays), and #16 is drawn pitched where the orthophoto shows a pale flat roof
       (a stepped block; DSM 3.1 m eaves to ridge).
@@ -566,3 +567,17 @@ Problems and decisions taken without asking during the autonomous run through th
       - Village lawn under DSM canopy on wooded slopes (forest-24.35, roofs-28.4). The paint knows OSM woods, not the DSM crowns; for Phase 3, whose ground colour replaces it there.
       - A bare-earth cell at km 2 from the older orthophoto.
       - A stubby tower at church-29.25: the DSM says 30.4 m, and the shaft isn't stretched past the measurement.
+  - Map NOT OK (round 1). Blocking: roof colour against the street photos was 4–5 of 7 visible.
+    - #6 was the check's error, not the game's. roof_check read only the wing nearest the outline's middle. The red
+      barn facing the road is wing 3596, read red and drawn red (km-20.500 game shot). roof_check now lists every wing.
+    - #19 was a real miss: a pale flat annex won the sunlit median over the brown hipped roof. `roof_class` now lets
+      tiles win a grey or anthracite reading when a third of the roof, without its shaded quarter, reads as tiles
+      (tested). Result: red 1 566, brown 1 393, anthracite 1 486, grey 3 027, guess 35; 2.8 % of a 600-roof sample
+      changed, all from grey or anthracite to tiles. #19 now reads brown.
+    - Visible photo roofs after the fix: 7 of 7 by the reviewer's matching (#7 uncertain). Target reading: the
+      photos show only ~7 of the 20 roofs, so "16 of 20" is read as 80 % of the visible ones. This is an open
+      decision for the user.
+    - Also from Map: grey and anthracite read lilac (fixed above, warm dark); leaf_type can only show beech, since
+      0.01 km² is tagged needleleaved (#36 is a clear conifer plantation drawn mixed), so DSM or orthophoto conifer
+      detection is a candidate for later.
+    - Wienerwald version 7. Gate 76/76; other courses pixel-identical. Review material: tools/.cache/phase2r3.

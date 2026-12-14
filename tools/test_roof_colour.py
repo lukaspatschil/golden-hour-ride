@@ -14,6 +14,12 @@ class Classes(unittest.TestCase):
     def test_sunlit_half(self):
         self.assertEqual(rc.sunlit_median([(10, 10, 10), (20, 20, 20), (200, 100, 90), (210, 110, 100)]), [210, 110, 100])
 
+    def test_tiles_beside_a_pale_annex(self):
+        pale, tile, dark = (200, 202, 204), (126, 100, 93), (40, 40, 42)
+        self.assertEqual(rc.roof_class([pale] * 5 + [tile] * 4 + [dark] * 3), rc.BROWN)      # the median reads the annex
+        self.assertEqual(rc.roof_class([pale] * 9 + [tile] * 2 + [dark] * 3), rc.GREY)       # a few tile pixels don't
+        self.assertEqual(rc.roof_class([(203, 163, 143)] * 4), rc.RED)
+
 
 if __name__ == '__main__':
     unittest.main()

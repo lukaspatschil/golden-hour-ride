@@ -41,6 +41,16 @@ def sample(win, cx, cy, w, d, ang, m_px):
     return out
 
 
+def roof_class(px):
+    """A footprint's class: the sunlit median's, unless a third of the roof (its shaded quarter left out) reads as tiles:
+    a pale flat annex, terrace or skylight beside a tiled roof otherwise wins the median."""
+    m = sunlit_median(px); base = colour_class(m) if m else 0
+    if base not in (ANTHRACITE, GREY): return base
+    cls = [colour_class(p) for p in sorted(px, key=lambda p: sum(p))[len(px) // 4:]]
+    n = len(cls) - cls.count(0); red, brown = cls.count(RED), cls.count(BROWN)
+    return base if not n or red + brown < n / 3 else RED if red >= brown else BROWN
+
+
 def sunlit_median(px):
     px = sorted(px, key=lambda p: sum(p))[len(px) // 2:]
     return [sorted(p[c] for p in px)[len(px) // 2] for c in range(3)] if px else None
@@ -68,8 +78,7 @@ def main(cid):
             for tx in range((int(px) - half) // 256, (int(px) + half) // 256 + 1):
                 if not os.path.exists('%s/%d/%d/%d.jpg' % (vr.CACHE, vr.Z, ty, tx)): time.sleep(0.2); fetched += 1
         win = vr.window(px, py, half, tiles, rgb=True)
-        m = sunlit_median(sample(win, half + (px - int(px)), half + (py - int(py)), w, d, ang, m_px))
-        cls = colour_class(m) if m else 0
+        cls = roof_class(sample(win, half + (px - int(px)), half + (py - int(py)), w, d, ang, m_px))
         o = 12 + 5 * i + 4
         kind = raw[o] & 3
         if tags[i] and tags[i].get('roof:shape') == 'flat' and kind == dsm.PITCHED:       # the map's tag over the laser's reading
