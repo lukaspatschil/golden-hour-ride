@@ -47,6 +47,9 @@ describe('parseCourse', () => {
     expect([c.trees!.x[0], c.trees!.z[0], c.trees!.h[0], c.trees!.r[0], c.trees!.w]).toEqual([0, -20, 15, expect.closeTo(4.4, 5), 80]);
     expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer.slice(0, 17), trees: trees.buffer })).toThrow(/roofs.bin should hold 2 buildings/);
     expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: null })).toThrow(/trees.bin is missing/);
+    expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: trees.buffer.slice(0, 9) })).toThrow(/trees.bin should be 10 bytes for 1 trees/);
+    const one = new DataView(roofs.buffer.slice(0)); one.setUint32(8, 1, true);           // the right size, the wrong count
+    expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: one.buffer, trees: trees.buffer })).toThrow(/roofs.bin should hold 2 buildings/);
     expect(parseCourse(valley, { ...f, dsm: undefined }, new ArrayBuffer(8)).roofs).toBeNull();      // a course without them is as before
   });
 });

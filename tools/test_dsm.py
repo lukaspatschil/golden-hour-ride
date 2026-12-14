@@ -1,5 +1,5 @@
 """Offline checks for dsm.py's roof reading:  python3 -m unittest discover tools"""
-import math, os, random, sys, unittest
+import json, math, os, random, sys, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsm  # noqa: E402
@@ -78,20 +78,34 @@ class Trees(unittest.TestCase):
         self.assertEqual(len(dsm.block_tops(H, 0.0, 0.0, lambda E, N: False)), 1)
         self.assertEqual(dsm.block_tops(H, 0.0, 0.0, lambda E, N: True), [])
 
+
+class Thinning(unittest.TestCase):
     def test_spacing_keeps_the_taller_and_caps_height(self):
         out = dsm.spaced([(12, 0.0, 0.0, 3), (31, 3.0, 0.0, 4), (9, 10.0, 0.0, 2)])
         self.assertEqual(out, [(3.0, 0.0, 28.0, 4), (10.0, 0.0, 9, 2)])
 
     def test_the_cap_counts_second_crowns(self):
         self.assertEqual(dsm.crowns([10, 18, 18.2, 25]), 6)
+        self.assertEqual(dsm.CAP, 22051)
+
+
+class Save(unittest.TestCase):
+    def test_nothing_is_written_over_the_limit(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, 'heights.bin'), 'wb').write(b'x' * 100)
+            path, course = os.path.join(d, 'course.json'), {'credit': 'Route.', 'dsm': {'trees': 'trees.bin'}}
+            dsm.save(path, course, {'trees.bin': b'y' * 10})
+            self.assertTrue(json.load(open(path))['credit'].endswith(dsm.CREDIT))
+            with self.assertRaises(SystemExit): dsm.save(path, course, {'trees.bin': b'z' * dsm.bc.LIMIT})
+            self.assertEqual(open(os.path.join(d, 'trees.bin'), 'rb').read(), b'y' * 10)
 
 
 class Hash(unittest.TestCase):
     def test_spot_hash_matches_the_game(self):
-        # src/scene/util.ts spotRandom(3, 4) = frac(sin(3 * 12.9898 + 4 * 78.233) * 43758.5453)
-        v = math.sin(3 * 12.9898 + 4 * 78.233) * 43758.5453
-        self.assertAlmostEqual(dsm.spot_hash(3, 4), v - math.floor(v))
-        self.assertTrue(0 <= dsm.spot_hash(-17.5, 902.25) < 1)
+        # spotRandom in src/course/placement.ts, run in node
+        self.assertAlmostEqual(dsm.spot_hash(3, 4), 0.03433192502734528, places=7)
+        self.assertAlmostEqual(dsm.spot_hash(-17.5, 902.25), 0.022131064491986763, places=7)
 
 
 if __name__ == '__main__':

@@ -15,8 +15,8 @@ import json, math, os, random, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_course as bc  # noqa: E402
 
-EAVES_T, GABLE_T, WALL_T = math.tan(math.radians(12)), math.tan(math.radians(5)), math.tan(math.radians(60))
-PITCH_MIN, PITCH_MAX = math.radians(15), math.radians(55)
+EAVES_T, WALL_T = math.tan(math.radians(12)), math.tan(math.radians(60))
+PITCH_MAX = math.radians(55)
 NONE, FLAT, PITCHED = 0, 1, 2
 AREA = 5      # m2 of an edge's band an eaves fit needs (5, 8 and 12 all read 69-72 % on the tagged houses; 5 fits the most)
 
@@ -35,10 +35,10 @@ def pct(v, q):
     v = sorted(v); return v[min(len(v) - 1, int(q * len(v)))]
 
 
-def roof(w, d, surface, ground, rng, step=0.5, shift=int(os.environ.get('SHIFT', 0))):
+def roof(w, d, surface, ground, rng, step=0.5, shift=0):
     """One building box w × d (u along w, v along d, both centred). surface(u, v) / ground(u, v): DSM / DTM height or None.
     Returns (kind, eaves, ridge, ground, why) with absolute heights; kind NONE keeps the game's guess.
-    The box is first slid up to `shift` m (1 m steps) to where the roof stands out most from the ring round it: OSM
+    The box can be slid up to `shift` m (1 m steps) to where the roof stands out most from the ring round it: OSM
     outlines sit a metre or two off the laser's. The DSM is sampled every `step` m (each sample its nearest 1 m pixel)."""
     edges = [(1, 0, w / 2, d), (-1, 0, w / 2, d), (0, 1, d / 2, w), (0, -1, d / 2, w)]       # outward normal (nu, nv), half-size along it, length
     grid = [(-w / 2 + (i + 0.5) * w / max(1, round(w / step)), -d / 2 + (j + 0.5) * d / max(1, round(d / step)))
@@ -167,7 +167,7 @@ def spaced(cands):
     return out
 
 
-PHASE0_INSTANCES = 73503      # Wienerwald's tree instances in Phase 0 (docs/OPEN_ISSUES.md); real crowns add at most 30 %
+CAP = math.ceil(73503 * 0.3)      # real crowns add at most 30 % to Wienerwald's 73 503 tree instances in Phase 0 (docs/OPEN_ISSUES.md)
 
 
 def crowns(hs):
@@ -242,23 +242,23 @@ def main(cid, mode='roofs', w=150):
     lo, hi = t['min'], max(t['max'], max((e[2] for e in out if e[0]), default=t['max']))
     q = lambda v: max(0, min(65535, round((v - lo) / (hi - lo) * 65535)))
     blob = struct.pack('<ffI', lo, hi, len(out)) + b''.join(struct.pack('<HHB', q(e), q(r), k) for k, e, r, _ in out)
-    out_dir = os.path.dirname(path)
-    open(os.path.join(out_dir, 'roofs.bin'), 'wb').write(blob)
     course.setdefault('dsm', {})['roofs'] = 'roofs.bin'
-    save(path, course)
+    save(path, course, {'roofs.bin': blob})
     print('wrote roofs.bin, %d KB' % (len(blob) // 1024))
 
 
 CREDIT = ' Roofs and trees: Datenquelle BEV, ALS DSM 1 m, CC BY 4.0.'
 
 
-def save(path, course):
-    """course.json with the DSM credit, held with heights.bin and the sidecars to build_course's 4 MB."""
+def save(path, course, new):
+    """course.json with the DSM credit and the new sidecars {name: bytes}, held with heights.bin and the other sidecar
+    to build_course's 4 MB; nothing is written if it doesn't fit."""
     if CREDIT.strip() not in course['credit']: course['credit'] += CREDIT
     text = json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode()
     d = os.path.dirname(path)
-    size = len(text) + sum(os.path.getsize(os.path.join(d, f)) for f in ['heights.bin'] + [course['dsm'][k] for k in ('roofs', 'trees') if k in course['dsm']])
+    size = len(text) + sum(len(new[f]) if f in new else os.path.getsize(os.path.join(d, f)) for f in ['heights.bin'] + [course['dsm'][k] for k in ('roofs', 'trees') if k in course['dsm']])
     if size > bc.LIMIT: raise SystemExit('course is %.2f MB with the DSM sidecars, over the 4 MB limit' % (size / 2 ** 20))
+    for f, b in new.items(): open(os.path.join(d, f), 'wb').write(b)
     open(path, 'wb').write(text)
 
 
@@ -306,11 +306,10 @@ def trees(cid, path, course, lat0, lon0, dsm, dtm, frame, W):
         qx, qz = round((x - t['x0']) / 0.2), round((z - t['z0']) / 0.2)
         if 0 <= qx < 65536 and 0 <= qz < 65536: t0.append((qx, qz, min(255, round(h / 0.2)), min(255, round(rad / 0.2))))
     n = crowns([v[2] * 0.2 for v in t0])
-    if n > PHASE0_INSTANCES * 3 // 10: raise SystemExit('%d crown instances, over the cap of %d: narrow W' % (n, PHASE0_INSTANCES * 3 // 10))
+    if n > CAP: raise SystemExit('%d crown instances, over the cap of %d: narrow W' % (n, CAP))
     blob = struct.pack('<I', len(t0)) + b''.join(struct.pack('<HHBB', *v) for v in t0)
-    open(os.path.join(os.path.dirname(path), 'trees.bin'), 'wb').write(blob)
     course.setdefault('dsm', {}).update(trees='trees.bin', w=W)
-    save(path, course)
+    save(path, course, {'trees.bin': blob})
     hs = sorted(v[2] * 0.2 for v in t0)
     print('trees: %d (%d crowns) out to %d m (W %d; %d thinned in the seam), %d KB; heights median %.1f m, radius median %.1f m' % (
         len(t0), n, W + 20, W, faded, len(blob) // 1024, hs[len(hs) // 2] if hs else 0, sorted(v[3] * 0.2 for v in t0)[len(t0) // 2] if t0 else 0))

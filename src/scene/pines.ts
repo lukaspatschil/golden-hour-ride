@@ -116,9 +116,10 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       'diffuseColor.a *= smoothstep(0.2, 0.45, abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))));\n#include <alphatest_fragment>');
   };
   const trunkGeo = real || lane ? new THREE.CylinderGeometry(0.16, 0.3, 5.2, 6).translate(0, 2.6, 0) : new THREE.CylinderGeometry(0.04, 0.25, 10.8, 6).translate(0, 5.4, 0);
-  const spots: [number, number, number][] = [], spotD: number[] = [];       // spotD: the scatter's distance to the road, as the scatter loop saw it
+  const spots: [number, number, number][] = [], spotD: number[] = [];       // spotD: a garden's or the scatter's distance to the road, as its loop saw it
   let g0 = Infinity;
   const emergent = new Set<number>();
+  const inHouse = real && gardens ? nearHouse(gardens, 1.5) : () => false;
   const built = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (real) {
     for (const b of real.osm.buildings) { const [bx, bz, w0, d0] = b, w = Math.max(w0, d0);
@@ -126,7 +127,6 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       for (let dx = -w / 2 - 4; dx <= w / 2 + 4; dx += 10) for (let dz = -w / 2 - 4; dz <= w / 2 + 4; dz += 10) built.add(cellKey(bx + dx, bz + dz)); }
     for (const [x, z] of real.osm.trees) { const nr = road.nearRoad(x, z); if (!nr || nr.d > 5.5) spots.push([x, meshH(x, z), z]); }     // mapped street and field trees
     g0 = spots.length;
-    const inHouse = gardens ? nearHouse(gardens, 1.5) : () => false;
     let seed = 57;      // the gardens' own sequence, so the rest of the world stays put however many tries they take
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     if (gardens) for (const { b: [, , w, d, ang], fit: { x: bx, z: bz } } of gardens) {     // a tree or three in each garden, in front of the house or behind
@@ -137,6 +137,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
         if (inHouse(x, z)) continue;
         const nr = road.nearRoad(x, z);
         if (nr && nr.d < 6.8) continue;      // off the pavement, and in this garden, not the next house
+        spotD[spots.length] = nr ? nr.d : 1e9;
         spots.push([x, meshH(x, z), z]); got++;
       }
     }
@@ -177,13 +178,13 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     return { at: 0, fol: new THREE.InstancedMesh(c ? folGeo : pineGeo!, c ? folMat : pineMat, n), trunk: new THREE.InstancedMesh(c ? trunkGeo : pineTrunk, c && forest ? beechMat : trunkMat, n), shadow: !(k & 1) };
   });
   const fol = sets[0]!.fol;
-  const hidden = real?.trees && forest ? realTrees(scene, real.trees, spots, spotD, g0, broad, road, meshH, folGeo, folMat, trunkGeo, beechMat, gardens) : null;
+  const hidden = real?.trees && forest ? realTrees(scene, real.trees, spots, spotD, g0, broad, meshH, folGeo, folMat, trunkGeo, beechMat, inHouse) : null;
+  const slot = new Int32Array(spots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
     const s = i >= g0 && i < broad ? 0.65 + rnd() * 0.5 : (0.9 + rnd() * 0.9) * (emergent.has(i) ? 1.5 : 1);      // garden trees: fruit and ornamental, smaller than the forest's
-    const set = sets[kind[i]!]!, j = set.at++;
+    const set = sets[kind[i]!]!, j = slot[i] = set.at++;
     ps.set(x, y - 0.3 - (forest && kind[i]! < 2 ? 1.6 * s : 0) - (emergent.has(i) ? 7 : 0), z); q.setFromAxisAngle(up, rnd() * 6.283); sc.set(s * (0.85 + rnd() * 0.3), s, s * (0.85 + rnd() * 0.3));   // forest beech: a shorter trunk under the crown
-    if (hidden?.[i]) sc.set(0, 0, 0);      // a real tree stands here: drawn at zero scale, so the draws and the draw count stay
     m4.compose(ps, q, sc); set.fol.setMatrixAt(j, m4); set.trunk.setMatrixAt(j, m4);
     if (xmas && xl.p.length < 110000 * 3) {            // fairy lights wound round the trees beside the road
       const nr = road.nearRoad(x, z);
@@ -198,8 +199,20 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     }
     set.fol.setColorAt(j, col.setRGB(0.7 + rnd() * 0.3, 0.75 + rnd() * 0.25, 0.6 + rnd() * 0.3));
   });
+  if (hidden) hide(sets, kind, slot, hidden);
   for (const { fol: f, trunk: t, shadow } of sets) for (const m of [f, t]) { if (!m.count && m !== fol) continue; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
   return fol;
+}
+
+/** Where a real tree stands, the game's own goes to zero scale after the draw loop, which stays as it was: the shared
+ *  sequence and the instance counts don't move. */
+export function hide(sets: readonly { fol: THREE.InstancedMesh; trunk: THREE.InstancedMesh }[], kind: readonly number[], slot: Int32Array, hidden: Uint8Array) {
+  const m4 = new THREE.Matrix4(), zero = new V3(0, 0, 0);
+  hidden.forEach((h, i) => {
+    if (!h) return;
+    const { fol, trunk } = sets[kind[i]!]!;
+    for (const m of [fol, trunk]) { m.getMatrixAt(slot[i]!, m4); m.setMatrixAt(slot[i]!, m4.scale(zero)); }      // keeps its place, so the bounds stay
+  });
 }
 
 /** The Wienerwald's real trees from the surface model (Phase 1 of docs/designs/wienerwald-realism.md), in their own
@@ -207,10 +220,11 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
  *  crown (at least 3 m), and the garden trees inside W - 20 m of the road (fading back in beyond; the build already
  *  thins the real trees over W - 20 ... W + 20). Real trees on a drawn house are left out. */
 export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']>, spots: readonly [number, number, number][], spotD: readonly number[], g0: number, broad: number,
-  road: Road, meshH: (x: number, z: number) => number, folGeo: THREE.BufferGeometry, folMat: THREE.Material, trunkGeo: THREE.BufferGeometry, barkMat: THREE.Material,
-  gardens?: readonly { b: readonly number[]; fit: { x: number; z: number } }[]) {
+  meshH: (x: number, z: number) => number, folGeo: THREE.BufferGeometry, folMat: THREE.Material, trunkGeo: THREE.BufferGeometry, barkMat: THREE.Material,
+  inHouse: (x: number, z: number) => boolean) {
   const t0 = performance.now(), n = T.x.length;
-  const inHouse = gardens ? nearHouse(gardens, 0) : () => false, draw: number[] = [];
+  if (!n) return new Uint8Array(spots.length);
+  const draw: number[] = [];
   // 8 m cells over the trees' box, each a list (head, next): a crown reaches 7 m at most, so 3 x 3 cells find it
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (let i = 0; i < n; i++) { x0 = Math.min(x0, T.x[i]!); x1 = Math.max(x1, T.x[i]!); z0 = Math.min(z0, T.z[i]!); z1 = Math.max(z1, T.z[i]!); }
@@ -225,7 +239,7 @@ export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']
   for (let s = 0; s < spots.length; s++) {
     const [x, , z] = spots[s]!, cx = Math.floor((x - x0) / C) + 2, cz = Math.floor((z - z0) / C) + 2;
     if (s >= g0 && s < broad) {            // gardens: the real ones stand there inside W - 20, fading back in beyond
-      const nr = road.nearRoad(x, z), d = nr ? nr.d : 1e9;
+      const d = spotD[s] ?? 1e9;
       if (d < T.w + 20 && spotRandom(x, z) >= (d - inner) / 40) { hidden[s] = 1; continue; }
     } else if (s >= broad && spotD[s]! > T.w + 27) continue;      // scatter beyond the real trees' reach (plus a crown)
     if (cx < 1 || cz < 1 || cx > nx - 2 || cz > nz - 2) continue;          // over a cell from every real tree
@@ -241,6 +255,7 @@ export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']
   let seed = 91;      // their own sequence: the shared one, and every other tree, stay as they were
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
+  const q2 = new THREE.Quaternion(), turn = new THREE.Quaternion().setFromAxisAngle(up, 1.1);
   let c = 0;
   draw.forEach((i, j) => {
     const x = T.x[i]!, z = T.z[i]!, h = T.h[i]!, y = meshH(x, z), sy = Math.min(1.6, Math.max(0.5, h / 11)), w = Math.min(1.6, sy * 1.3, Math.max(0.5, T.r[i]! / 4.2));      // never a flat umbrella
@@ -248,7 +263,9 @@ export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']
     q.setFromAxisAngle(up, rand() * 6.283);
     col.setRGB(0.7 + rand() * 0.3, 0.75 + rand() * 0.25, 0.6 + rand() * 0.3);
     crowns.setMatrixAt(c, m4.compose(ps.set(x, base, z), q, sc.set(w, sy, w))); crowns.setColorAt(c++, col);
-    if (h > 18) { crowns.setMatrixAt(c, m4.compose(ps.set(x, base - 5 * sy, z), q, sc.set(w * 0.9, sy, w * 0.9))); crowns.setColorAt(c++, col); }
+    if (h > 18) {      // well into the upper crown, wider and turned, so the two read as one crown, not a snowman
+      crowns.setMatrixAt(c, m4.compose(ps.set(x, base - 3.5 * sy, z), q2.multiplyQuaternions(q, turn), sc.set(Math.min(1.6, w * 1.15), sy, Math.min(1.6, w * 1.15)))); crowns.setColorAt(c++, col);
+    }
     const stem = Math.max(1, base + 3.2 * sy - y + 1);      // up into the lowest crown
     trunks.setMatrixAt(j, m4.compose(ps.set(x, y - 0.3, z), q, sc.set(0.7 + w * 0.4, stem / 5.2, 0.7 + w * 0.4)));
   });

@@ -434,6 +434,7 @@ def build(cid):
     out = 'public/courses/%s' % cid; os.makedirs(out, exist_ok=True)
     open(out + '/course.json', 'wb').write(text); open(out + '/heights.bin', 'wb').write(heights)
     print('wrote', out)
+    if os.path.exists(out + '/roofs.bin'): print('now run tools/dsm.py %s roofs and trees: this course.json has no DSM sidecars, credit or their size check yet' % cid)
 
 if __name__ == '__main__':
     build(sys.argv[1] if len(sys.argv) > 1 else 'wienerwald')

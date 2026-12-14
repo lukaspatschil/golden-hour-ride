@@ -425,8 +425,13 @@ Problems and decisions taken without asking during the autonomous run through th
       height scale (no umbrellas), a second crown below over 18 m; own random sequence (seed 91).
     - W = 80: 15 671 trees stored (5 587 thinned in the seam), 20 555 crown instances (cap 22 051), 91 KB; heights
       median 14.6 m, crown radius median 4.4 m. In the game 15 267 drawn (the rest stand in a drawn house's garden
-      box), 4 857 with two crowns, 12 598 of the game's own spots replaced.
-  - Cost: P1 = decode 2 ms + trees 23–26 ms ≈ 25 ms, at the share. First frame, Wienerwald: 1 540–1 555 ms at load
+      box), 4 857 with two crowns, 12 598 of the game's own spots replaced. Since review round 1: 14 731 drawn (real
+      trees within 1.5 m of a drawn house now dropped, the same test the gardens use), 4 818 with two crowns, 12 578
+      replaced.
+  - Cost: P1 = decode 2 ms + trees 23–26 ms ≈ 25 ms at first, at the share. Review round 1 (Code: not shown to
+    hold): the drawn-house test now reuses the gardens' one instead of building its own over 7 000 houses (10 ms),
+    and the gardens keep the road distance their loop already measured instead of asking `nearRoad` again (8 ms):
+    **P1 = 2 + 14–16 ms ≈ 17 ms** over five loads (load 18–30). Earlier figures: First frame, Wienerwald: 1 540–1 555 ms at load
     17–33 (machine busy with other work), median ~1 600 over five earlier runs, budget 1 760; one gate run under
     load went over and passed on retry (flaky, not a trend). Sidecars 127 KB; course 2.0 MB of the 4 MB limit (the
     sidecars now count in it).
@@ -435,3 +440,33 @@ Problems and decisions taken without asking during the autonomous run through th
     storeys in `houseFit`, the sidecars in `parseCourse` and the replaced trees without a draw of the shared
     sequence (`pines.test.ts`). The plan named `test_build_course.py`; the checks live next to the code they test.
   - The multiplayer gate test now takes the course version from the registry (it had `cv: 1` written in).
+  - Review round 1:
+    - Map OK: storeys match on 10 of the 12 photo buildings that can be judged (8 of 20 are hidden or out of
+      frame). Trees: recall ≈ 61 % raw (285 of 465 crowns), ≈ 72 % without km 20.08 and 21.96, where the nDSM has
+      no tall canopy at all (checked: the tops found there equal the trees placed; young or low growth, or the
+      flight is older than the 2025 orthophoto); precision ≈ 93 % (304 of 328). Map scores up at km 0.5, 20.5,
+      24.5, forest-24.35; none down.
+    - Code NOT OK, fixed: P1 (above); the replaced trees are zeroed in a pass of their own after the draw loop
+      (`hide()`, tested), so the loop is as it was; `realTrees` with no trees returns at once; `roofs.bin` and
+      `trees.bin` are written only after the size check; the cap is 22 051 (ceil); the spot-hash test compares
+      with values from the game's code run in node; spacing and the cap are tested without numpy; the dropped
+      shift-registration env and unused constants are gone.
+    - Not done, known: the tree mask has buildings, walls and the road only; bridges, the aqueduct, pylons and masts
+      are not in the course data (Phase 4 adds the aqueduct and masks it then). `block_tops` stops at the 512 px
+      block edge, so a crown on a seam can come out small or be lost (one block edge per 512 m). Rebuilding with
+      `build_course.py` writes a course.json without the DSM sidecars and says so: run `dsm.py` after it.
+    - Street trees by the road are lost to the 4.5 m road mask, centred on the GPX line a few metres off the real
+      road (km 8.0, forest-21, trees-0.935): for Phase 2, mask the real road outline.
+    - Look OK: 6 viewpoints up, 7 level, none down (seam-left-9.45 4 → 6: the "park" forest is now closed;
+      forest-24.35 5 → 6.5; roofs-0.4 5 → 6). Fixed: the two crowns of a tree over 18 m pinched into a "snowman";
+      the lower one now sits 3.5 (was 5) crown units down, 1.15 × as wide (at most 1.6) and turned 63°.
+    - Open after round 1:
+      - The seam shot (seam-left-9.45) can't show the W band: the forest starts 40 m out, so the 60–100 m fade is
+        behind the front rows and in shade. Re-aim it when a phase next touches the seams.
+      - Near roadside trees in fields-2.5 read a little like parasols (crown base high, flat under). Left as is.
+      - Across W on the hillside (seam-right-24.6) the closed real canopy turns into the Phase 0 lollipops. That is
+        a fault of the far forest fill, not of the seam.
+      - The block at km 0.4 (wings 7436 and 7437, no OSM tags): the DSM gives 28 and 25 m to the eaves, and that is
+        right (a clean plateau on flat ground). The real building has 5 tall storeys plus an attic; the game draws
+        3 m storeys, so it shows about 9 rows of windows. Map flagged it; Look scored the view up (5 → 6). Taller
+        storeys for such blocks would need their era or use, which Phase 2's OSM tags may give.
