@@ -682,7 +682,7 @@ Problems and decisions taken without asking during the autonomous run through th
       - Hard seams at the 45° axis switch on round towers, each with a possible 1-pixel mip line (fix: textureGrad or triplanar blend).
       - The Amphitheater's two arcs read a little like two walls.
       - Earlier notes, as listed above.
-- **Phase 3 (ground colour near the road)**, Wienerwald version 10. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
+- **Phase 3 (ground colour near the road)**, Wienerwald version 10, then 11 after the round-1 fixes. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
   - **Entry:**
     - Phase 2's Look left "village lawn under the DSM canopy" and "fields-2.5 straw into the low sun" for Phase 3.
     - Of the 59 street photos, 20 or more show open ground (fields, meadows, vines beyond the verge): km 1.5, 2, 2.5, 3.5, 4, 5, 6, 6.5, 7.5, 8.5, 9, 12, 12.5, 14, 16, 16.5, 17, 19, 19.5, 20, 21, 21.5, 22. That is over the plan's 15, so no user decision was needed.
