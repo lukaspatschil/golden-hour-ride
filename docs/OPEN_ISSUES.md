@@ -682,7 +682,7 @@ Problems and decisions taken without asking during the autonomous run through th
       - Hard seams at the 45° axis switch on round towers, each with a possible 1-pixel mip line (fix: textureGrad or triplanar blend).
       - The Amphitheater's two arcs read a little like two walls.
       - Earlier notes, as listed above.
-- **Phase 3 (ground colour near the road)**, Wienerwald version 10, then 11 after the round-1 fixes. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
+- **Phase 3 (ground colour near the road)**, Wienerwald version 10, then 11 after the round-1 fixes, then 12 after round 2. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
   - **Entry:**
     - Phase 2's Look left "village lawn under the DSM canopy" and "fields-2.5 straw into the low sun" for Phase 3.
     - Of the 59 street photos, 20 or more show open ground (fields, meadows, vines beyond the verge): km 1.5, 2, 2.5, 3.5, 4, 5, 6, 6.5, 7.5, 8.5, 9, 12, 12.5, 14, 16, 16.5, 17, 19, 19.5, 20, 21, 21.5, 22. That is over the plan's 15, so no user decision was needed.
@@ -703,7 +703,7 @@ Problems and decisions taken without asking during the autonomous run through th
   - **Cost:**
     - `TIMING P3 ground` is 0.9–1.2 ms, including the texture upload (`initTexture`). The share is 5 ms.
     - First frame: median 1 579 ms after, 1 654 ms before (HEAD 23f613c). Both runs were under host load averages of 16–37, so the plan's under-4 condition was not met. They were taken in the same session.
-  - **Tests:** `tools/test_ground.py` covers the masks, fill (no wrap at the grid edge), weight, balance and encode. `src/scene/ground.test.ts` checks it is Wienerwald only, the grid shape, RGBA and the cap.
+  - **Tests:** `tools/test_ground.py` covers the masks, fill (no wrap at the grid edge), weight, classes and encode. `src/scene/ground.test.ts` checks it is Wienerwald only, the grid shape, RGBA and the cap.
   - **Credit:** "Vine rows, fields, roof and ground colours: Datenquelle basemap.at, CC BY 4.0."
   - **Not done:** grass tufts are still drawn on bare and paved cells (in the plan; not part of the done-when).
   - **Round 1:** Code OK, Look OK (but the tint was barely visible). Map NOT OK:
@@ -717,3 +717,10 @@ Problems and decisions taken without asking during the autonomous run through th
     - The shader tints the game's meadow **before** the Phase 2 paint (`gc0`), so the photo's hue wins over the paint's on ground cells. The km 2 straw-over-green came from that paint. Phase 2 still sets the brightness.
     - The departure is strengthened (^1.5 in linear light).
     - Grass tufts are still untinted; they cover the near fields.
+  - **Round 2 (HEAD 2452695):** Code OK. Map NOT OK: the per-channel balance turned green fields lavender in the texture and brown in the game; km 16 went from a match to a miss. km 2 was still tan.
+  - **Fixes, Wienerwald version 12:**
+    - Classes instead of colours: each cell is green ground, straw or stubble, or bare earth, by the orthophoto's green − red (`landuse.tone`'s thresholds). Red 255 marks straw, green 255 earth. The game paints Phase 2's straw and earth colours (now shared constants in `landuse.ts`) or its own meadow, at the brightness the game and its paint give. Near cells: 83 % green, 10 % straw, 7 % earth.
+    - ground.png is 64 KB (was 394 KB). Texture without sRGB decode, since it holds classes.
+    - km 16 renders green again.
+    - km 2: ground.png is green there (3 % straw within 60 m). Seen with the sun behind, the ground is green. The tan look is the low sun's back-light (golden-hour lighting), not the ground colour; it is outside Phase 3.
+    - `TIMING P3 ground` 1.2–1.3 ms. Gate 76/76. The other four courses render pixel-identically.

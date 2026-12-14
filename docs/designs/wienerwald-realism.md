@@ -326,8 +326,10 @@ still look wrong.
   colour), cap 400 KB. **Changed at the start of Phase 3 to follow the user's "Alles vor dem 1. Bild" (see Phase 5):**
   it is fetched and decoded with the other sidecars and uploaded before the first frame, with no fade and no change
   during the ride. To fit the P3 share, a texel is 10 m, not 5 m. That is a quarter of the upload, and still finer
-  than any field. The orthophoto's cool aerial haze is taken out by a white balance: the median ground cell is grey,
-  and the game tints its own ground by each cell's departure from it. Alpha fades from 250 to 300 m, and is 0 on woods
+  than any field. **Changed in Phase 3 round 2:** the texel stores a class, not a colour: green ground, straw or
+  stubble, or bare earth, by the orthophoto's green − red, as Phase 2 classes a field. The game paints Phase 2's
+  straw and earth colours, or its own meadow, at its own brightness. A colour taken from the hazy aerial photo turned
+  green fields brown and straw lavender. Alpha fades from 250 to 300 m, and is 0 on woods
   and vine rows. The shader also leaves the road and verge alone. Grass tufts on bare and paved cells are not
   suppressed yet (logged).
 - **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,

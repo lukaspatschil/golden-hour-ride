@@ -4,6 +4,8 @@ import { LANDUSE } from '../course/format';
 import type { RealCourse } from './real-course';
 import type { Terrain } from './terrain';
 
+const STRAW = 'vec3(1.45, 1.18, 0.6)', EARTH = 'vec3(1.02, 0.765, 0.527)';      // a field's straw and bare earth, over its grey (Phase 2's, ground.png's too)
+
 /** Painted under the meadow, vineyard and wood: on fields their crop, stubble or bare earth as the orthophoto shows each
  *  field, in villages and allotments mown lawn (docs/designs/wienerwald-realism.md Phase 2). Edges waver as the
  *  vineyards' do, and fade out by the road, so neither a field's edge nor a village's lawn steps or crosses the tarmac. */
@@ -21,7 +23,7 @@ export function paint(terrain: Terrain, real: RealCourse) {
       float code = floor(texelFetch(uUse, ci, 0).r * 255. + 0.5), cls = mod(code, 8.), tone = mod(floor(code / 32.), 4.);
       float on = smoothstep(5., 9., abs(vRoad)) * (1. - vWood), l = dot(gc, vec3(0.333));
       if (cls == ${LANDUSE.farmland}.) {
-        vec3 field = tone > 1.5 ? vec3(l) * vec3(1.2, 0.9, 0.62) * 0.85 : tone > 0.5 ? vec3(l) * vec3(1.45, 1.18, 0.6) : gc * vec3(0.82, 1.08, 0.55);
+        vec3 field = tone > 1.5 ? vec3(l) * ${EARTH} : tone > 0.5 ? vec3(l) * ${STRAW} : gc * vec3(0.82, 1.08, 0.55);
         float drill = 0.94 + 0.06 * sin(dot(wp, vec2(0.6, 0.8)) * 6.283 / 0.25);      // drill lines a quarter metre apart, only up close
         gc = mix(gc, field * mix(drill, 1., smoothstep(10., 40., length(vViewPosition))), on);
       } else if (cls == ${LANDUSE.residential}. || cls == ${LANDUSE.allotments}.) {
@@ -32,13 +34,14 @@ export function paint(terrain: Terrain, real: RealCourse) {
   });
 }
 
-/** Phase 3: the orthophoto's ground colour near the road (ground.png, tools/ground.py), over the landuse paint. It gives
- *  hue and saturation only, as a tint on the game's own ground; the brightness stays the game's, lit for golden hour. Not on woods, vine rows (alpha 0 there),
- *  the tarmac or the verge's first metres. Uploaded here, before the first frame. */
+/** Phase 3: the ground near the road classed from the orthophoto (ground.png, tools/ground.py): straw or stubble (red),
+ *  bare earth (green), else green ground; over the landuse paint. Straw and earth take Phase 2's field colours, green
+ *  ground the game's own meadow, all at the brightness the game and its paint give (lit for golden hour). Not on woods,
+ *  vine rows (alpha 0 there), the tarmac or the verge's first metres. Uploaded here, before the first frame. */
 export function ground(terrain: Terrain, real: RealCourse, gl: THREE.WebGLRenderer) {
   const { x0, z0, cell, nx, nz, ground: img } = real;
   if (!img) return;
-  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = false; tex.flipY = false; tex.needsUpdate = true;
+  const tex = new THREE.Texture(img); tex.premultiplyAlpha = false; tex.flipY = false; tex.needsUpdate = true;      // classes, not colours: no sRGB decode
   const step = (nx - 1) * cell / (img.width - 1);
   if (Math.abs((nz - 1) * cell / (img.height - 1) - step) > 1e-6) throw new Error(`ground.png is ${img.width} x ${img.height}, not the grid's shape`);
   gl.initTexture(tex);
@@ -49,8 +52,8 @@ export function ground(terrain: Terrain, real: RealCourse, gl: THREE.WebGLRender
     s.fragmentShader = 'uniform sampler2D uGround;\n' + s.fragmentShader.replace(lean, lean + ' vec3 gc0 = gc;').replace('vec3 r1 = texture2D(uRock', `
     {
       vec4 o = texture2D(uGround, ((vMapUv * 4. - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${step.toFixed(3)} + 0.5) / vec2(${img.width}., ${img.height}.));
-      float w = o.a * smoothstep(5., 9., abs(vRoad)) * (1. - vWood);
-      vec3 t = gc0 * pow(max(o.rgb / max(dot(o.rgb, vec3(0.333)), 1e-3), vec3(0.05)), vec3(1.5));      // the game's meadow tinted by the photo's departure from its median (grey in ground.png), strengthened (a hazy photo's departures are small); the photo wins over the landuse paint's hue
+      float w = o.a * smoothstep(5., 9., abs(vRoad)) * (1. - vWood), g0 = dot(gc0, vec3(0.333));
+      vec3 t = mix(mix(gc0, vec3(g0) * ${STRAW}, o.r), vec3(g0) * ${EARTH}, o.g);      // the photo's class wins over the landuse paint's hue
       gc = mix(gc, t * dot(gc, vec3(0.333)) / max(dot(t, vec3(0.333)), 1e-4), w);      // at the brightness the game and its paint give
     }
     vec3 r1 = texture2D(uRock`);
