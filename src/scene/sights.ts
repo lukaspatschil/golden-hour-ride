@@ -27,6 +27,9 @@ export function rect(flat: readonly number[]) {
 export function ruinWall(flat: readonly number[], h: number, meshH: (x: number, z: number) => number, pos: number[]) {
   const P = pts(flat), seed = spotRandom(P[0]![0], P[0]![1]) * 6;
   const quad = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const perim = P.slice(1).reduce((t, [x, z], i) => t + Math.hypot(x - P[i]![0], z - P[i]![1]), 0), closed = P.length > 2 && Math.hypot(P[0]![0] - P.at(-1)![0], P[0]![1] - P.at(-1)![1]) < 0.01;
+  const wave = (len: number) => closed ? perim / Math.max(1, Math.round(perim / (2 * Math.PI * len))) / (2 * Math.PI) : len;      // a closed wall's waves fit its perimeter, so the top meets itself where it closes
+  const w1 = wave(6), w2 = wave(2.3);
   let run = 0;
   for (let i = 0; i + 1 < P.length; i++) {
     const [x, z] = P[i]!, [x2, z2] = P[i + 1]!, L = Math.hypot(x2 - x, z2 - z), n = Math.max(1, Math.ceil(L / 1.5));
@@ -35,7 +38,7 @@ export function ruinWall(flat: readonly number[], h: number, meshH: (x: number, 
     let prev: number[][] | null = null;
     for (let k = 0; k <= n; k++) {
       const f = k / n, px = x + (x2 - x) * f, pz = z + (z2 - z) * f, d = run + L * f, g = meshH(px, pz);
-      const top = g + h * Math.max(0.15, 0.5 + 0.3 * Math.sin(d / 6 + seed) + 0.2 * Math.sin(d / 2.3 + seed * 2)) + (spotRandom(px, pz) - 0.5) * 0.5;
+      const top = g + h * Math.max(0.15, 0.5 + 0.3 * Math.sin(d / w1 + seed) + 0.2 * Math.sin(d / w2 + seed * 2)) + (spotRandom(px, pz) - 0.5) * 0.5;
       const c = [[px + ox, g - 1.5, pz + oz], [px + ox, top, pz + oz], [px - ox, g - 1.5, pz - oz], [px - ox, top, pz - oz]];      // left foot, left top, right foot, right top
       if (prev) { quad(prev[0]!, c[0]!, c[1]!, prev[1]!); quad(c[2]!, prev[2]!, prev[3]!, c[3]!); quad(prev[1]!, c[1]!, c[3]!, prev[3]!); }
       if (k === 0 || k === n) quad(c[0]!, c[2]!, c[3]!, c[1]!);      // the end faces close each run and the corners

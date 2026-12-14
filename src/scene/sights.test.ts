@@ -23,6 +23,13 @@ describe('the Wienerwald sights', () => {
     expect(ys.slice(1).every((y, i) => Math.abs(y - ys[i]!) < 0.3 * 8)).toBe(true);
   });
 
+  it('closes a ruin ring at the height it started', () => {
+    const pos: number[] = [];
+    ruinWall([0, 0, 13, 0, 13, 9, 0, 9, 0, 0], 14, () => 0, pos);
+    const at = (x: number, z: number) => new Set(Array.from({ length: pos.length / 3 }, (_, i) => i * 3).filter(i => pos[i + 1]! > 0 && Math.hypot(pos[i]! - x, pos[i + 2]! - z) < 0.7).map(i => pos[i + 1]!.toFixed(4)));
+    expect(at(0, 0).size).toBe(1);      // the first and last samples share one top
+  });
+
   it('builds every kind but the castle, which stays a house', () => {
     const scene = new THREE.Scene(), sq = [0, 0, 6, 0, 6, 6, 0, 6, 0, 0];
     const out = build(scene, [[LOOKOUT, STONE, 15, sq, []], [LOOKOUT, TIMBER, 18, sq, []], [LOOKOUT, ROOFED, 8, sq, []], [RUIN, STONE, 9, sq, []], [TEMPLE, WHITE, 11, sq, []], [CASTLE, WHITE, 15, sq, [1]]], () => 100);

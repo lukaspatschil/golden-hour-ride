@@ -675,3 +675,6 @@ Problems and decisions taken without asking during the autonomous run through th
       - Each closed ruin has one height step at its closing corner.
       - The stone looks rather neat for rubble.
       - Map note: thin closed polygons (Amphitheater, Römerwand) give two parallel walls.
+    - Round 2 Code NOT OK: a closed ruin's top jumped at its closing corner, by up to 8.15 m, because the height ran on the distance walked from 0 to the perimeter. Fixed: on a closed outline both waves fit a whole number of periods into the perimeter. A ring test now checks that the first and last samples share one top. Close-ups: `tools/.cache/sights5-sheet.jpg`. Code notes not taken up:
+      - Open wedge at outer corners (legs ~0.6 m).
+      - DoubleSide stone also draws the towers' hidden faces and both shadow sides.
