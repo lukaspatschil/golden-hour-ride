@@ -61,9 +61,13 @@ export function houseFit([x0, z0, w, d, ang, h0]: readonly number[], roadAt: (x:
  *  (the road's own nearRoad lookup only sees about 64–128 m). */
 export function nearRoute(P: readonly { x: number; z: number }[], radius: number) {
   const C = 25, cells = new Set<number>(), key = (i: number, j: number) => i * 65536 + j, r = Math.ceil(radius / C);
+  const disc: [number, number][] = [], centres = new Set<number>();
+  for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if ((i * i + j * j) * C * C <= radius * radius) disc.push([i, j]);
   for (let k = 0; k < P.length; k += 4) {
-    const i0 = Math.floor(P[k]!.x / C), j0 = Math.floor(P[k]!.z / C);
-    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) if ((i * i + j * j) * C * C <= radius * radius) cells.add(key(i0 + i, j0 + j));
+    const i0 = Math.floor(P[k]!.x / C), j0 = Math.floor(P[k]!.z / C), c = key(i0, j0);
+    if (centres.has(c)) continue;          // a 25 m cell holds three or four route points: lay its disc once
+    centres.add(c);
+    for (const [i, j] of disc) cells.add(key(i0 + i, j0 + j));
   }
   return (x: number, z: number) => cells.has(key(Math.floor(x / C), Math.floor(z / C)));
 }

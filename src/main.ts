@@ -80,6 +80,8 @@ const XMAS = params.get('theme') === 'christmas' && ENTRY.scenery.includes('chal
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
 // the Four Seasons: ?season=spring|summer|autumn|winter or 0–4 is where in the year the ride begins (autumn if none)
 const Y0 = ENTRY.scenery.includes('seasons') ? startYear(params.get('season')) : null;
+// ?still (tests): the world stands still (wind, clouds, weather, physics, the head's sway), so two shots compare pixel for pixel
+const STILL = params.has('still');
 // the Atlantic Coast: the headland in a storm at dusk; ?calm keeps the lightning away unless asked (for tests)
 const COAST = ENTRY.scenery.includes('coast');
 
@@ -207,25 +209,26 @@ const yearRide = newYear(Y0 ?? 0);
 st.yearReset = () => resetYear(yearRide);
 
 function frame(dt: number) {
-  U.time.value += dt;
+  const wdt = STILL ? 0 : dt;          // the world's time, and the camera's sway and lean with it
+  U.time.value += wdt;
   road.at(st.s, pose);
-  physicsStep(st, dt, { slope: pose.t.y, scenery });
+  if (!STILL) physicsStep(st, dt, { slope: pose.t.y, scenery });
   if (lane) {                                    // the year: one season a lap, the weather with it
     const y = st.year = stepYear(yearRide, st.s, course.file.start, LEN), w = weatherFor(y);
     lane.update(dials(y));
     if (w !== year) { setWeather(w, !year); year = w; }
   } else if (scenery) {
-    sceneT += dt;
+    sceneT += wdt;
     if (sceneT >= SCENE_PLAN[sceneI]![1]) { sceneT = 0; sceneI = (sceneI + 1) % SCENE_PLAN.length; setWeather(SCENE_PLAN[sceneI]![0]); }
   }
   if (!st.stopped && st.time - st.sampled >= 1 && st.track.length < 43200) {          // one point a second for the ride file, up to twelve hours
     st.sampled = st.time; st.track.push([Date.now(), pose.p.x, pose.p.y, pose.p.z, st.dist, st.v, st.power, st.s, heartRate(), cadence()]);
     sendPos(st.trainer ? 'trainer' : 'slider');                                       // and where you are to the others, as often
   }
-  st.s = (st.s + st.v * dt) % LEN;
+  st.s = (st.s + st.v * wdt) % LEN;
   st.grade += (pose.t.y * 100 - st.grade) * Math.min(1, dt * 2);
 
-  view.follow(st.s, st.v, st.power, dt);
+  view.follow(st.s, st.v, st.power, wdt);
   U.meadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
   snow?.step(U.time.value); santa?.step(U.time.value); star?.(U.time.value);
   updatePacer(road, dt);
@@ -239,7 +242,7 @@ function frame(dt: number) {
     road.at(o.s, r.pose); place(r, laneAt(st.lane, o.lane));
   }
   updateNameTags(camera, liveRigs(road, list, st.lane, dt));
-  sky2.stepWeather(dt);
+  sky2.stepWeather(wdt);
   sky2.rainVel.copy(pose.t).multiplyScalar(st.v);
   // sun shadow box travels with the rider, pushed forward into the view
   S.sun.target.position.copy(pose.p).addScaledVector(pose.t, 70);
@@ -250,7 +253,7 @@ function frame(dt: number) {
   updateAudio(dt, wx.rain);
   updateHud(dt, bars.drawHeadUnit, list, () => bars.hoodX(-1, camera), !!(gaze.yaw || gaze.pitch));
   updateMinimap(list);
-  shore?.step();
+  if (!STILL) shore?.step();
   post.composer.render();
 }
 

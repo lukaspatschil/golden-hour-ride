@@ -26,14 +26,16 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const rings = woods && real ? [250, 290, 330, 370].map(r => nearRoute(road.P, r)) : null;
   function canopy(x: number, z: number) {
     if (!rings) return 0;
-    const out = rings.reduce((k, near) => k + (near(x, z) ? 0 : 0.25), 0);
+    const out = rings[3]!(x, z) ? rings.reduce((k, near) => k + (near(x, z) ? 0 : 0.25), 0) : 1;      // outside the widest ring is outside all four
     if (!out) return 0;
     let f = 0;
     for (const dx of [-20, 0, 20]) for (const dz of [-20, 0, 20]) f += real!.wood(x + dx, z + dz) ? 1 / 9 : 0;
     return out * f * f * (13 + fbm(x / 16 + 4, z / 16 + 9, 2) * 6) * smooth(0, 300, Math.min(x - X0, X1 - x, z - Z0, Z1 - z));     // down to the ground at the grid's edge, where the far ring takes over
   }
+  let roadD = 1e4;          // the last terrainH's signed distance to the road, so the colour pass needn't ask again
   function terrainH(x: number, z: number) {
     const b = baseH(x, z) + canopy(x, z), n = road.nearRoad(x, z);
+    roadD = n ? (n.side < 0 ? -n.d : n.d) : 1e4;
     if (!n) return open ? open.shape(x, z, b, 99) : b;
     const k = real ? smooth(6, 34, n.d) : coast ? smooth(6.5, 30, n.d) : smooth(9, 62, n.d);     // a real hillside keeps its shape closer to the road
     const h = (n.y - 0.6) * (1 - k) + b * k;
@@ -43,11 +45,12 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   // the headland's is finer (480 cells; upstream 560, too slow to start), so the cliffs keep their edge
   const X0 = real ? real.x0 : -1600, Z0 = real ? real.z0 : -1600, TC = real ? real.cell : coast ? 3200 / 480 : 8, NX = real ? real.nx : coast ? 481 : 401, NZ = real ? real.nz : coast ? 481 : 401;
   const X1 = X0 + (NX - 1) * TC, Z1 = Z0 + (NZ - 1) * TC, NV = NX * NZ;
-  const H = new Float32Array(NV);
+  // aRoad: signed, so it interpolates through 0 across the road; far (1e4) where no road is near, so a signed neighbour's interpolation crosses 0 only beside the near vertex
+  const H = new Float32Array(NV), tRoad = new Float32Array(NV).fill(1e4);
   const tPos = new Float32Array(NV * 3), tUv = new Float32Array(NV * 2), tCol = new Float32Array(NV * 3);
   for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
     const x = X0 + ix * TC, z = Z0 + iz * TC, k = iz * NX + ix, h = terrainH(x, z);
-    H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2);
+    H[k] = h; tPos.set([x, h, z], k * 3); tUv.set([x / 4, z / 4], k * 2); if (real) tRoad[k] = roadD;
   }
   const tIdx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
   for (let iz = 0, q = 0; iz < NZ - 1; iz++) for (let ix = 0; ix < NX - 1; ix++) {
@@ -67,14 +70,13 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
-  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV), tRoad = new Float32Array(NV).fill(1e4);      // far: so a signed neighbour's interpolation crosses 0 only beside the near vertex
+  const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV);
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
     const gA = new THREE.Color(0.8, 0.95, 0.7), gB = new THREE.Color(1.3, 1.15, 0.75), white = new THREE.Color(1, 1, 1);
     const FOREST = new THREE.Color(0.06, 0.22, 0.09), LITTER = new THREE.Color(0.2, 0.16, 0.1), gorse = new THREE.Color(1.5, 1.25, 0.3), heath = new THREE.Color(1.0, 0.72, 0.9);
     for (let k = 0; k < NV; k++) {
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
-      if (real) { const nr = road.nearRoad(x, z); if (nr) tRoad[k] = nr.side < 0 ? -nr.d : nr.d; }       // aRoad: signed, so it interpolates through 0 across the road; 1e4 where no road is near
       let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
       const sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
       col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)) * (real?.osm.vines ? 0.3 : 1));      // wine country's meadows stay green in the photos

@@ -26,3 +26,25 @@ export async function lumaStdDev(page: Page, png: Buffer): Promise<number> {
     await scratch.close();
   }
 }
+
+/** How many pixels differ between two PNG screenshots of the same size (any channel), decoded in a scratch page. */
+export async function pixelsDiffer(page: Page, a: Buffer, b: Buffer): Promise<number> {
+  const scratch = await page.context().newPage();
+  try {
+    return await scratch.evaluate(async ([sa, sb]) => {
+      const read = async (src: string) => {
+        const img = new Image(); img.src = src; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
+        return g.getImageData(0, 0, c.width, c.height).data;
+      };
+      const [pa, pb] = [await read(sa!), await read(sb!)];
+      if (pa.length !== pb.length) return -1;
+      let n = 0;
+      for (let i = 0; i < pa.length; i += 4) if (pa[i] !== pb[i] || pa[i + 1] !== pb[i + 1] || pa[i + 2] !== pb[i + 2]) n++;
+      return n;
+    }, ['data:image/png;base64,' + a.toString('base64'), 'data:image/png;base64,' + b.toString('base64')]);
+  } finally {
+    await scratch.close();
+  }
+}

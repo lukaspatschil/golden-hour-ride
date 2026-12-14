@@ -41,7 +41,7 @@ export const test = base.extend<Options & Fixtures>({
 
   page: async ({ page, storage, bt, baseURL, session, server }, use, info) => {
     if (bt !== 'none') await page.addInitScript(installBluetoothFake, bt);
-    const gate = info.project.name === 'gate';
+    const gate = info.project.name !== 'net';          // gate and shots: the fake Supabase, signed in
     if (gate) { await routeFakeSupabase(page, server); await routeFakeRealtime(page, server); }
     if (gate && session) storage = { ...storage, ...sessionStorageItems() };
     // seed once per test, so a reload sees what the page itself saved, not the fixture again

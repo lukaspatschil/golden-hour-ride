@@ -17,6 +17,8 @@ const baseURL = LIVE ? process.env['LIVE_URL']! : `http://localhost:${PORT}`;
 const NET = !!process.env['NET'];
 const FAKE = { VITE_SUPABASE_URL: 'http://fake-supabase.invalid', VITE_SUPABASE_ANON_KEY: 'gate-anon-key' };
 const NET_ONLY = /(auth|multiplayer)\.spec\.ts$/;
+// pictures for reviews and pixel diffs: need a reference folder or the photo cache, so never in the gate
+const SHOTS_ONLY = /(pixels|zz-shots|zz-time|ref-shots)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -25,8 +27,9 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
-    { name: 'gate', testIgnore: NET_ONLY, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
+    { name: 'gate', testIgnore: [NET_ONLY, SHOTS_ONLY], use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
     { name: 'net', testMatch: NET_ONLY, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
+    { name: 'shots', testMatch: SHOTS_ONLY, retries: 0, use: { browserName: 'chromium', launchOptions: { args: GL_ARGS } } },
   ],
   // test builds go to their own folders: build/ is only ever `npm run build` with the real settings
   webServer: LIVE ? [] : [
