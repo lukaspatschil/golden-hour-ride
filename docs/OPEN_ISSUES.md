@@ -670,3 +670,8 @@ Problems and decisions taken without asking during the autonomous run through th
       - Theresienwarte as an open frame.
       - Sparbach's yellow has no photo source.
       - Aqueduct brick slightly too red.
+    - Round 2: Map OK. Look NOT OK: on round towers the per-vertex axis choice smeared the texture into a flat band. Fixed: the shader now picks the axis per pixel, from the piece's own origin, so a round tower has four hard joins and no smear. Close-ups: `tools/.cache/sights4-sheet.jpg`. Look notes not taken up:
+      - Corner end caps read like folding-screen panels.
+      - Each closed ruin has one height step at its closing corner.
+      - The stone looks rather neat for rubble.
+      - Map note: thin closed polygons (Amphitheater, Römerwand) give two parallel walls.

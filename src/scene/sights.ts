@@ -59,15 +59,18 @@ export function build(scene: THREE.Scene, sights: readonly Sight[], meshH: (x: n
   for (let x = 0; x < 64; x += 8) { tg.fillStyle = `hsl(30, 25%, ${46 + spotRandom(x, 1) * 12}%)`; tg.fillRect(x, 0, 6, 64); }
   const slats = new THREE.CanvasTexture(tc); slats.colorSpace = THREE.SRGBColorSpace; slats.wrapS = slats.wrapT = THREE.RepeatWrapping; slats.repeat.set(3, 6);
   const stone = new THREE.MeshStandardMaterial({ map: stoneMap, roughness: 0.95, side: THREE.DoubleSide }), timber = new THREE.MeshStandardMaterial({ map: slats, roughness: 0.9 });
-  stone.onBeforeCompile = sh => {      // stone laid in world metres (courses ~0.4 m), whatever an instance's scale
-    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+  stone.onBeforeCompile = sh => {      // stone laid in world metres (courses ~0.4 m), whatever an instance's scale; the axis is picked per pixel, so a round tower has hard joins, not a smear
+    sh.vertexShader = 'varying vec3 vSp, vSn;\n' + sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
       {
         mat4 m = modelMatrix;
         #ifdef USE_INSTANCING
         m = m * instanceMatrix;
         #endif
-        vec3 wp = (m * vec4(position, 1.0)).xyz, wn = normalize(mat3(m) * normal);
-        vMapUv = (abs(wn.y) > 0.7 ? wp.xz : vec2(abs(wn.x) > abs(wn.z) ? wp.z : wp.x, wp.y)) / 5.7;      // by the face's main axis, so a round tower wraps too
+        vSp = (m * vec4(position, 1.0)).xyz - m[3].xyz; vSn = mat3(m) * normal;      // from the piece's own origin: small numbers
+      }`);
+    sh.fragmentShader = 'varying vec3 vSp, vSn;\n' + sh.fragmentShader.replace('#include <map_fragment>', `{
+        vec3 n = abs(vSn);
+        diffuseColor *= texture2D(map, (n.y > max(n.x, n.z) ? vSp.xz : vec2(n.x > n.z ? vSp.z : vSp.x, vSp.y)) / 5.7);
       }`);
   };
   const pale = new THREE.MeshStandardMaterial({ color: 0xffe0a0, roughness: 0.85 }), roofMat = new THREE.MeshStandardMaterial({ color: 0x4d4f52, roughness: 0.7 });      // pale: the Husarentempel's OSM building:colour
