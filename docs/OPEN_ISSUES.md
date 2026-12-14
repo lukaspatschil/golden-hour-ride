@@ -332,8 +332,24 @@ Problems and decisions taken without asking during the autonomous run through th
       crosses the road (the orthophoto shows it spanning the road, not 40 m south of it), so it would look along
       the arches from their foot.
     - W seams: left at km 21.75, right at km 11, where OSM wood lines that side from 20 to 250 m.
-  - Sample sets (`tools/sample_sets.py`, seed 20261214 → `tools/courses/wienerwald.samples.json`):
-    - 40 landuse points within 300 m.
-    - 20 of the 917 OSM buildings within 40 m of the road.
-    - 10 tree windows, 100 m along, at km 0.761, 3.766, 5.614, 7.439, 10.644, 12.987, 16.5, 21.251, 27.879 and
-      30.24. Their width across the road is set in Phase 1.
+  - Sample sets (`tools/sample_sets.py`, seed 20261214, one stream per set → `tools/courses/wienerwald.samples.json`),
+    redrawn after the Map review:
+    - 40 landuse points within 300 m, at least 15 m off every stretch of the road and 50 m apart.
+    - 20 photo buildings, out of the 146 that stand 10–100 m ahead of a 500 m shot point within 35° of its view, so a
+      photo can show them. Phase 2's roof-form check uses the same 20 (plan updated).
+    - 10 tree windows, 100 m along, at km 0.935, 5.346, 6.633, 9.104, 15.251, 18.823, 20.078, 21.962, 22.397 and
+      29.477. Their width across the road is set in Phase 1.
+  - Map baseline (Map reviewer, orthophoto only, 0–3): mean 2.16 over all 74 pairs; the 61 points 2.20, the 13
+    viewpoints 2.00.
+    - Worst: km 22.5 (the road passes under the A21, no bridge), km 17.5 (A21 bridge and industrial yard missing),
+      roofs-17.7 (sports hall and pitch missing), aqueduct-28.85 (expected until Phase 4), km 30.0 and 26.5
+      (dense town and villas under trees shown as open lawn).
+    - Pattern: open land, vines and forest score well; towns are too sparse and grassy; motorway structures are
+      missing everywhere. The A21 is in no phase: a candidate for later.
+  - Plan corrected: the aqueduct spans the road at km ≈ 28.96, not 40 m south of it.
+  - Code reviewer notes:
+    - Retake the first-frame baseline at load under 4 before any Phase 1 timing is judged.
+    - Phase 1 commits a timing console line for its share.
+    - `ref-shots` can't use `?still`, which also stops the head turning to the viewpoints. Weather noise stays in
+      the before/after pairs.
+    - The 360° photo crop comes with the token.

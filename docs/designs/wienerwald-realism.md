@@ -292,7 +292,7 @@ Every distance below follows W.
 - Shrines and crosses as one shared model each.
 - **Done when:**
   - 40 random sample points within 300 m of the road: landuse class matches the orthophoto at ≥ 85 %.
-  - Roof form: 20 random buildings, form matches the orthophoto at ≥ 16 (form comes from the DSM, so the
+  - Roof form: the 20 Phase 0 photo buildings, form matches the orthophoto at ≥ 16 (form comes from the DSM, so the
     orthophoto is independent).
   - Roof colour: on the 20 Phase 0 photo buildings with a visible roof, the colour class matches the street photo at
     ≥ 16 (colour comes from the orthophoto, so it is checked against the photos, not against the orthophoto).
@@ -302,7 +302,7 @@ Every distance below follows W.
 
 ### Phase 4: landmarks (before Phase 3)
 
-- **Aquädukt Mödling** (way 26507162, km ≈ 28.96, ~40 m south of the road): overall length and height from OSM and
+- **Aquädukt Mödling** (way 26507162, spans the road at km ≈ 28.96, per the orthophoto): overall length and height from OSM and
   the DSM; arch count and size from photos or published dimensions (the 1 m DSM does not resolve arches). Dedicated
   mesh with stone texture, abutments seated into the terrain, Wienerwald only.
 - Visibility sweep: DSM line of sight from the route to the OSM castles, ruins, towers, churches and viewpoints,
