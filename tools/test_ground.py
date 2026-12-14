@@ -8,8 +8,8 @@ import ground as gr
 class Masks(unittest.TestCase):
     def test_shadow_and_pavement_are_masked_fields_are_not(self):
         cells = np.array([[[90, 105, 80], [150, 135, 100], [120, 95, 70],        # green field, straw, bare earth: kept
-                           [30, 32, 30], [50, 58, 62], [130, 130, 128]]], np.float32)   # deep shade, blue-cast shade, concrete
-        self.assertEqual(gr.masks(cells).tolist(), [[False, False, False, True, True, True]])
+                           [30, 32, 30], [50, 58, 62], [130, 130, 128], [55, 52, 43]]], np.float32)   # deep shade, blue-cast shade, concrete, warm shade under 55
+        self.assertEqual(gr.masks(cells).tolist(), [[False, False, False, True, True, True, True]])
 
 
 class Fill(unittest.TestCase):
