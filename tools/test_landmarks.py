@@ -22,5 +22,20 @@ class Tower(unittest.TestCase):
         self.assertTrue(landmarks.inside(NAVE, 15, 6)); self.assertFalse(landmarks.inside(NAVE, 31, 6))
 
 
+class Arches(unittest.TestCase):
+    # a valley from 15 to 175 m (deck 100: crown 96, springing 87.5); the rock walls stand from 14 and 176
+    ground = staticmethod(lambda t: 70.0 if 15 <= t <= 175 else 100.0)
+
+    def test_seven_arches_between_the_rock_walls(self):
+        pier, c = landmarks.arches(self.ground, 190, 100.0)
+        self.assertEqual(len(c), 7); self.assertAlmostEqual(pier, (162 - 7 * 17) / 6)
+        self.assertAlmostEqual(c[0] - 8.5, 14); self.assertAlmostEqual(c[-1] + 8.5, 176)
+
+    def test_the_road_runs_through_the_middle_of_an_arch(self):
+        _, c = landmarks.arches(self.ground, 190, 100.0, road=95)
+        self.assertAlmostEqual(min(abs(x - 95) for x in c), 0)
+        with self.assertRaises(SystemExit): landmarks.arches(self.ground, 190, 100.0, road=95 + 13)     # nowhere near an arch: refuse
+
+
 if __name__ == '__main__':
     unittest.main()

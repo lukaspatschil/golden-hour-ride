@@ -285,7 +285,7 @@ def trees(cid, path, course, lat0, lon0, dsm, dtm, frame, W):
     err = max(math.dist(to_local(*to_en(x, z)), (x, z)) for x, z in L)
     if err > 0.05: raise SystemExit('the affine map is %.2f m off' % err)
     route_en = [to_en(x, z) for x, z in zip(r['x'][::4], r['z'][::4])]
-    # where no tree stands: building boxes grown by 2 m, the road, bridges, the aqueduct, walls (2 m cells)
+    # where no tree stands: building boxes grown by 2 m, the road, the aqueduct, walls (2 m cells)
     block = set()
     def stamp(x, z, hw, hd, ang):
         c, s_ = math.cos(ang), math.sin(ang)
@@ -296,6 +296,8 @@ def trees(cid, path, course, lat0, lon0, dsm, dtm, frame, W):
     for x1, z1, x2, z2, kind in course['osm']['lines']:
         if kind == 1: stamp((x1 + x2) / 2, (z1 + z2) / 2, math.hypot(x2 - x1, z2 - z1) / 2 + 1, 1.5, math.atan2(z2 - z1, x2 - x1))      # walls
     for x, z in zip(r['x'], r['z']): stamp(x, z, 4.5, 4.5, 0)                       # the road
+    aq = course.get('landmarks', {}).get('aqueduct')            # landmarks.py's: its deck reads as a row of 26 m crowns
+    if aq: stamp((aq[0] + aq[2]) / 2, (aq[1] + aq[3]) / 2, math.hypot(aq[2] - aq[0], aq[3] - aq[1]) / 2, 4.5, math.atan2(aq[3] - aq[1], aq[2] - aq[0]))
     masked = lambda E, N: (int(E // 2), int(N // 2)) in block
     tops = strip_trees(route_en, W + 20, dsm, dtm, masked)
     # the seam: over W - 20 ... W + 20 the real trees thin out (by a hash of their spot) as the game's scatter fills back in

@@ -137,14 +137,15 @@ def photo(p, heading, yaw, path):
 def sheet(cid, out):
     import bisect
     route = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))['route']
-    photos = {p['km']: p['photo'] for p in json.load(open('tools/courses/%s.photos.json' % cid))['points']}
+    P = json.load(open('tools/courses/%s.photos.json' % cid))
+    photos, views = {p['km']: p['photo'] for p in P['points']}, P.get('views', {})       # views: a fixed view's own photo, picked by hand
     rows = []
     for name, km, yaw, pitch in json.load(open(os.path.join(out, 'shots.json'))):
         k = min(bisect.bisect(route['s'], km * 1000), len(route['s']) - 2)
         la, lo = route['lat'][k], route['lon'][k]
         h = math.degrees(math.atan2((route['lon'][k + 1] - lo) * math.cos(math.radians(la)), route['lat'][k + 1] - la)) % 360
         ortho(la, lo, h, yaw, 250 if name.startswith('church') else 150).save(os.path.join(out, 'ortho-%s.png' % name))
-        p = photos.get(km)
+        p = views.get(name) or photos.get(km)
         got = bool(p) and photo(p, h, yaw, os.path.join(out, 'photo-%s.jpg' % name))
         rows.append('<tr><td>%s</td><td><img src="ortho-%s.png"></td><td><img src="%s.png"></td></tr><tr><th colspan=3>%s: km %.3f, look %+d deg, up %d%s</th></tr>'
                     % ('<img src="photo-%s.jpg">' % name if got else '', name, name, name, km, yaw, pitch,

@@ -23,7 +23,9 @@ export interface CourseFile {
   landuse?: string;
   /** Wienerwald (tools/landmarks.py): churches as [wing indices into osm.buildings, tower x, z, side, ang, body top, spire top]
    *  (heights over the ground, side 0: no tower), wayside shrines and crosses as [x, z, ang facing the road, 0 shrine | 1 cross] */
-  landmarks?: { churches: [number[], number, number, number, number, number, number][]; shrines: [number, number, number, number][] };
+  landmarks?: { churches: [number[], number, number, number, number, number, number][]; shrines: [number, number, number, number][];
+    /** the Aquädukt Mödling: [x0, z0, x1, z1 (its axis, end to end), deck, buried foot (absolute), pier width, arch centres (m along the axis)] */
+    aqueduct?: [number, number, number, number, number, number, number, number[]] };
 }
 
 /** landuse.bin's classes, bits 0-2 */

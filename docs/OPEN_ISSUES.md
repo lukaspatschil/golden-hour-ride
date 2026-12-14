@@ -602,3 +602,30 @@ Problems and decisions taken without asking during the autonomous run through th
       - #13's steep roof is read 1.2 m by the DSM.
       - roof_check could show a game crop per building.
     - Open decision for the user: roof colour target read as 80 % of the roofs the street photos show (~7 of 20). On that reading it is 7 of 7.
+- **Phase 4 (landmarks)**, Wienerwald version 8.
+  - Aquädukt Mödling (`tools/landmarks.py` → course.json `landmarks.aqueduct`; `src/scene/aqueduct.ts`).
+    - **Sources:**
+      - de.wikipedia, after Stadler 1873: 190 m (100 Klafter); seven arches of about 17 m; clear height about 24 m; total about 28 m; Klinker facing since 1999–2004.
+      - Wikidata Q21881785 gives no dimensions.
+      - The OSM way comes from the OSM API, cached as `osm/wienerwald/aqueduct.json`.
+    - **Measured:**
+      - The OSM way is 174.4 m between the rock faces. Run 8 m into the rock each side, the model is 190 m, the published length.
+      - The deck stands at 252.3 m (DSM median along the middle), 28.4 m over the DTM's valley floor (published ~28).
+      - Above the road: 24 m to the deck, and 20 m clear under the crown.
+      - The DSM reads the deck 3–4 m wide: wall 3.6 m, cornice 4.1 m.
+    - **Arches:**
+      - Seven arches of 17 m; their crowns sit 4 m under the deck (28 − 24).
+      - The outer arches spring where the DTM reaches their springing line: 6.0 m piers.
+      - Pier places aren't published, but the road runs through an arch, so the row slides 4.5 m to centre the road's arch. The cap is half a pier + 2 m.
+      - Arch count 7 = published. Length 190 = published. Height 28.4 against ~28 (+1.4 %).
+    - **Model:**
+      - One extruded elevation: the wall with the round-headed arches cut from a buried foot.
+      - Brick canvas texture in Alt-Wiener running bond.
+      - Pale stone cornice and imposts.
+    - **Trees:** dsm.py now masks the aqueduct's footprint. The DSM had read its deck as 12 crowns of 23–27 m on the axis; trees.bin dropped from 15 671 to 15 659.
+    - **Houses:** the nearest one (1174) stands 4.9 m clear of the wall.
+    - **Photo pair:** Mapillary 1050306613305397 (erias, CC BY-SA 4.0), 4 m from the aqueduct-28.85 shot point. It is picked by hand into `photos.json` `views`, and the sheet now uses a view's own photo.
+    - **Cost:**
+      - `TIMING P4 aqueduct` 1.1–1.2 ms (share 10 ms).
+      - First frame: 1 618–1 885 ms, but under a load average of 22–26 (other agents running). The plan wants it under 4, so this is not a valid measurement; retake before the review.
+      - Gate 76/76. Other courses pixel-identical.

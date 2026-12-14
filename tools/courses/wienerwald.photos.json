@@ -660,5 +660,14 @@
     "heading": 162.908
    }
   }
- ]
+ ],
+ "views": {
+  "aqueduct-28.85": {
+   "id": "1050306613305397",
+   "source": "mapillary",
+   "author": "erias",
+   "licence": "CC BY-SA 4.0",
+   "heading": null
+  }
+ }
 }
