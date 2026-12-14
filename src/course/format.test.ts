@@ -39,11 +39,12 @@ describe('parseCourse', () => {
     f.dsm = { roofs: 'roofs.bin', trees: 'trees.bin', w: 80 };
     const roofs = new DataView(new ArrayBuffer(12 + 10));
     roofs.setFloat32(0, 100, true); roofs.setFloat32(4, 300, true); roofs.setUint32(8, 2, true);
-    roofs.setUint16(12, 65535, true); roofs.setUint16(14, 0, true); roofs.setUint8(16, 2);
+    roofs.setUint16(12, 65535, true); roofs.setUint16(14, 0, true); roofs.setUint8(16, 2 | 3 << 2); roofs.setUint8(21, 1 | 7 << 2);
     const trees = new DataView(new ArrayBuffer(4 + 6));
     trees.setUint32(0, 1, true); trees.setUint16(4, 250, true); trees.setUint16(6, 100, true); trees.setUint8(8, 75); trees.setUint8(9, 22);
     const c = parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: trees.buffer });
-    expect([c.roofs!.kind[0], c.roofs!.eaves[0], c.roofs!.ridge[0], c.roofs!.kind[1]]).toEqual([2, 300, 100, 0]);
+    expect([c.roofs!.kind[0], c.roofs!.eaves[0], c.roofs!.ridge[0], c.roofs!.kind[1]]).toEqual([2, 300, 100, 1]);
+    expect([c.roofs!.colour[0], c.roofs!.colour[1]]).toEqual([3, 0]);      // colour in bits 2-4; an unknown class keeps the guess
     expect([c.trees!.x[0], c.trees!.z[0], c.trees!.h[0], c.trees!.r[0], c.trees!.w]).toEqual([0, -20, 15, expect.closeTo(4.4, 5), 80]);
     expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer.slice(0, 17), trees: trees.buffer })).toThrow(/roofs.bin should hold 2 buildings/);
     expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: null })).toThrow(/trees.bin is missing/);

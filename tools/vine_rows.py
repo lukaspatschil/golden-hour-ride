@@ -22,7 +22,7 @@ from PIL import Image  # noqa: E402
 Z = 18
 URL = 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/%d/%d/%d.jpeg'
 CACHE = 'tools/.cache/ortho'
-CREDIT = 'Vine rows: Datenquelle basemap.at, CC BY 4.0.'
+CREDIT = 'Vine rows, fields and roof colours: Datenquelle basemap.at, CC BY 4.0.'      # landuse.py and roof_colour.py read the same orthophoto
 NO_ROWS = 255
 FAINT = 0.12                      # coherence below this: no rows to see
 BARE_COH, BARE_GREEN = 0.25, 5     # weak rows on brown ground: a bare or tilled strip, not vines

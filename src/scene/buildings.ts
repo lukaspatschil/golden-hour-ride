@@ -23,6 +23,8 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
     return fit ? [{ b, fit: { ...fit, colour: R?.colour[i] ?? 0 }, i }] : [];
   });
 }
+/** A church's grey base course (0.6 m, as a house's plinth shows) and its lime-washed nave above, as [bottom, height]. */
+export const naveBoxes = (base: number, top: number) => [[base, 0.6], [base + 0.3, top - base - 0.3]] as const;
 /** Within m metres of a drawn house: gardens and yards, mown short. */
 export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: number; z: number } }[], m: number) {
   const cells = new Set<number>(), key = (x: number, z: number) => Math.floor(x / 5) * 65536 + Math.floor(z / 5);
@@ -121,8 +123,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     if (church.has(bi)) {      // a church's nave (after the draws, so no other house changes): plain walls under a steep gable along its length; the tower is churches.ts'
       const i = nw++, long = w >= d, [rw, rd] = long ? [w, d] : [d, w], rh = fit.kind === 2 && fit.roofH >= 1 ? Math.min(fit.roofH, rd * 0.75) : rd * 0.6;
       walls.setMatrixAt(i, m4.makeScale(0, 0, 0));
-      plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - span.base + 0.05, d + 0.08)));
-      nave.setMatrixAt(nn++, m4.compose(ps.set(x, span.base + 0.3, z), q, sc.set(w, span.top - span.base - 0.3, d)));
+      const [pl, nv] = naveBoxes(span.base, span.top);
+      plinth.setMatrixAt(i, m4.compose(ps.set(x, pl[0], z), q, sc.set(w + 0.08, pl[1], d + 0.08)));
+      nave.setMatrixAt(nn++, m4.compose(ps.set(x, nv[0], z), q, sc.set(w, nv[1], d)));
       q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
       gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(rw + 0.6, rh, rd + 0.8))); gabled.setColorAt(ng, col.setHSL(...roofC));
       gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.8), rd))); gableEnds.setColorAt(ng++, col.setHex(0xe9e1cd));
@@ -155,7 +158,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     } else if (peaked) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, fit.kind ? rr : Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, seen ? tile.setHSL(...seen) : tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen, unless the photo shows otherwise
   });
-  nave.count = nn; nave.castShadow = nave.receiveShadow = true; nave.frustumCulled = false; scene.add(nave);
+  if (church.size) { nave.count = nn; nave.castShadow = nave.receiveShadow = true; nave.frustumCulled = false; scene.add(nave); }
   walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;
   for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds, shed]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 

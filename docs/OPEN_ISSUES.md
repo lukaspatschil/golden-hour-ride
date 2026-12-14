@@ -548,3 +548,13 @@ Problems and decisions taken without asking during the autonomous run through th
       (a stepped block; DSM 3.1 m eaves to ridge).
     - Roof colour against the street photos: left to the Map reviewer. Phase 1 found 8 of the 20 hidden or out of
       frame, so "16 of 20" can't be reached on photos; the target is read as 16/20 of the judgeable ones (12 → 10).
+  - Review round 1: Code NOT OK.
+    - Blocking 1: the church plinth reached the nave's top and hid the lime wash. Fixed: a 0.6 m base course (`naveBoxes`, tested).
+    - Blocking 2: no format test for roofs.bin's colour bits. Fixed: the test now writes and reads them.
+    - Also fixed:
+      - An unknown colour class (over 4) keeps the guess instead of throwing.
+      - The landuse doc now covers bits 5–6.
+      - The empty `nave` mesh is only added where there are churches.
+      - No tower is drawn without its nave.
+      - The basemap.at credit now reads "Vine rows, fields and roof colours" (`vine_rows.CREDIT` too).
+    - Wienerwald version 6. Gate 76/76. Other courses pixel-identical: valley differed on one run and was identical on the rerun.

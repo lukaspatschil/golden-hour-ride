@@ -19,7 +19,7 @@ export interface CourseFile {
    *  real trees within w m of the road */
   dsm?: { roofs?: string; trees?: string; w?: number };
   /** sidecar (Wienerwald, tools/landuse.py): one byte per terrain grid point, the landuse class (LANDUSE) in bits 0-2,
-   *  a wood mapped needleleaved in bit 3, broadleaved in bit 4 */
+   *  a wood mapped needleleaved in bit 3, broadleaved in bit 4, a field's tone (0 crop, 1 straw, 2 earth) in bits 5-6 */
   landuse?: string;
   /** Wienerwald (tools/landmarks.py): churches as [wing indices into osm.buildings, tower x, z, side, ang, body top, spire top]
    *  (heights over the ground, side 0: no tower), wayside shrines and crosses as [x, z, ang facing the road, 0 shrine | 1 cross] */
@@ -74,7 +74,7 @@ function roofsOf(b: ArrayBuffer | null | undefined, n: number, bad: (why: string
   if (count !== n || b!.byteLength !== 12 + 5 * n) bad(`roofs.bin should hold ${n} buildings in ${12 + 5 * n} bytes, not ${count} in ${b!.byteLength}`);
   const r: Roofs = { kind: new Uint8Array(n), eaves: new Float32Array(n), ridge: new Float32Array(n), colour: new Uint8Array(n) };
   for (let i = 0, o = 12; i < n; i++, o += 5) {
-    r.eaves[i] = lo + q.getUint16(o, true) / 65535 * (hi - lo); r.ridge[i] = lo + q.getUint16(o + 2, true) / 65535 * (hi - lo); r.kind[i] = q.getUint8(o + 4) & 3; r.colour[i] = q.getUint8(o + 4) >> 2;
+    r.eaves[i] = lo + q.getUint16(o, true) / 65535 * (hi - lo); r.ridge[i] = lo + q.getUint16(o + 2, true) / 65535 * (hi - lo); r.kind[i] = q.getUint8(o + 4) & 3; const c = q.getUint8(o + 4) >> 2; r.colour[i] = c <= 4 ? c : 0;      // an unknown class keeps the guess
   }
   return r;
 }

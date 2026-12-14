@@ -8,10 +8,10 @@ const V3 = THREE.Vector3;
 /** Church towers and wayside shrines and crosses (Wienerwald, course.json landmarks; docs/designs/wienerwald-realism.md
  *  Phase 2). A tower stands where the surface model peaks in the church's outline: a plain shaft, a belfry with its
  *  openings, a spire. Naves are buildings.ts'. Draws nothing from the shared sequence. */
-export function build(scene: THREE.Scene, real: RealCourse, meshH: (x: number, z: number) => number) {
+export function build(scene: THREE.Scene, real: RealCourse, meshH: (x: number, z: number) => number, drawn: ReadonlySet<number>) {
   const L = real.landmarks;
   if (!L) return { towers: 0, shrines: 0 };
-  const T = L.churches.filter(c => c[3] > 0);
+  const T = L.churches.filter(c => c[3] > 0 && c[0].some(i => drawn.has(i)));      // no tower without its nave
   // the belfry: lime wash with a round-headed opening and a cornice, one face per box side
   const [bc, bg] = canvas2d(64, 64);
   bg.fillStyle = '#e9e1cd'; bg.fillRect(0, 0, 64, 64);
