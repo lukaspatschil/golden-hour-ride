@@ -730,3 +730,8 @@ Problems and decisions taken without asking during the autonomous run through th
     - Wood and vine cells are masked too and filled from the fields beside them, so the filtering at a wood's edge brings a field's class.
     - 62 % of near cells masked now (woods and vines included). Same class shares. ground.png 54 KB.
     - km 13.62 and km 2.0 (Look's shots) show no teal. Gate 76/76; the other four courses are pixel-identical.
+  - **Round 3 (HEAD 23d9db2): approved: Map OK, Look OK, Code OK.**
+    - Map: 14 of 15 non-seasonal open-ground points match (93 %, target 85 %); no regression since round 2. Seasonal: 1.5, 2.5, 5, 6, 6.5, 7.5, 16.5. km 15.5 is a crop-stage mismatch (stubble in the photo, standing crop in the orthophoto), not a season one; counted as a miss it is still 87.5 %.
+    - The one miss, km 2: ground.png is green there. The pale far meadow (also at km 2.3 back, 16 yaw 60, 19 and 21 far) is older than Phase 3: low-sun back-light, and probably the terrain's dry-grass drift (`gB` in `terrain.ts`, 0.3 on vine courses), which multiplies after the paint. Possible later fix: turn the drift down where ground.png's class is green. Open.
+    - Look: grass tufts leave stair-stepped, roughly cell-sized holes where pale ground shows (km 12, 13, 16, 19.5); already there before Phase 3. Open, its own issue.
+    - Code: the shade threshold is now pinned by a test (cc5ff03). The wood and vine mask before the fill sits in `main()`, untested; Look checks it on screen.
