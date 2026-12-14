@@ -332,7 +332,7 @@ still look wrong.
   suppressed yet (logged).
 - **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,
   the user decides whether Phase 3 ships), the ground hue class in the game matches the street photo at ≥ 85 %
-  (independent of the orthophoto the colour came from); no baked midday shadows or posterised bands in the
+  (independent of the orthophoto the colour came from); **User's decision (Phase 3 round 1): the 85 % counts only the points whose street photo shows the orthophoto's season** (summer); a winter or autumn photo against a summer field is logged as seasonal, not counted; no baked midday shadows or posterised bands in the
   viewpoints; size and start time within the cap and P3 share; tests for the quantiser and the masks.
 
 ### Phase 5: dropped

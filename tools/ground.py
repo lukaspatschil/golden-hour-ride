@@ -22,11 +22,13 @@ CAP = 400 * 1024
 
 
 def balance(rgb, ground):
-    """White balance: every cell scaled channel by channel so the median of the ground cells is grey. The game tints its
-    own ground by each cell's departure from grey, so the median field keeps the game's meadow and a field yellower,
-    browner or greener than the median turns so. (The orthophoto is hazy and cool from the air: its raw colour can't be
-    used as it is.) Brightness is free, so it is scaled to fit 255."""
-    m = np.median(rgb[ground], 0); out = rgb * (m.mean() / m)
+    """The orthophoto's colour as a departure from its median ground, with the air taken out. Haze from the air is added
+    light, not a tint: it is subtracted first (dark-object subtraction, 90 % of each channel's 1st percentile over the
+    ground), or straw and earth would read pink and meadows teal. Then every cell is scaled channel by channel so the
+    median ground is grey; the game tints its own meadow by each cell's departure from grey. Brightness is free, so it
+    is scaled to fit 255."""
+    out = np.maximum(rgb - 0.9 * np.percentile(rgb[ground], 1, 0), 1)
+    m = np.median(out[ground], 0); out = out * (m.mean() / m)
     return out * (255 / max(np.percentile(out, 99.9), 1))      # a few glaring roofs or cars may clip
 
 

@@ -706,3 +706,14 @@ Problems and decisions taken without asking during the autonomous run through th
   - **Tests:** `tools/test_ground.py` covers the masks, fill (no wrap at the grid edge), weight, balance and encode. `src/scene/ground.test.ts` checks it is Wienerwald only, the grid shape, RGBA and the cap.
   - **Credit:** "Vine rows, fields, roof and ground colours: Datenquelle basemap.at, CC BY 4.0."
   - **Not done:** grass tufts are still drawn on bare and paved cells (in the plan; not part of the done-when).
+  - **Round 1:** Code OK, Look OK (but the tint was barely visible). Map NOT OK:
+    - No visible effect: 0.7–2.5 levels, at most 4° of hue.
+    - 14 of 23 open-ground points matched (55–65 %). 8 of the 9 misses are seasonal: winter and autumn photos against summer fields.
+    - The per-channel balance pointed straw towards pink.
+    - Map's list: km 3.5 out (verge and scrub only), km 15.5 in (stubble).
+  - **User decision (2026-12-14):** the 85 % counts only the points where photo and orthophoto show the same season. Seasonal misses are logged, not counted. The plan text records this.
+  - **Fixes:**
+    - Haze is subtracted before the balance (dark-object subtraction: 90 % of each channel's 1st percentile over the ground).
+    - The shader tints the game's meadow **before** the Phase 2 paint (`gc0`), so the photo's hue wins over the paint's on ground cells. The km 2 straw-over-green came from that paint. Phase 2 still sets the brightness.
+    - The departure is strengthened (^1.5 in linear light).
+    - Grass tufts are still untinted; they cover the near fields.

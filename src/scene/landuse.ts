@@ -44,12 +44,14 @@ export function ground(terrain: Terrain, real: RealCourse, gl: THREE.WebGLRender
   gl.initTexture(tex);
   hook(terrain.mat, '|ground', s => {
     s.uniforms['uGround'] = { value: tex };
-    s.fragmentShader = 'uniform sampler2D uGround;\n' + s.fragmentShader.replace('vec3 r1 = texture2D(uRock', `
+    const lean = 'gc = mix(gc, vec3(gc.g * 0.6, gc.g * 1.05, gc.g * 0.35), 0.4);';      // terrain.ts: the meadow, before the landuse paint
+    if (!s.fragmentShader.includes(lean)) throw new Error('ground: the terrain shader has changed');
+    s.fragmentShader = 'uniform sampler2D uGround;\n' + s.fragmentShader.replace(lean, lean + ' vec3 gc0 = gc;').replace('vec3 r1 = texture2D(uRock', `
     {
       vec4 o = texture2D(uGround, ((vMapUv * 4. - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${step.toFixed(3)} + 0.5) / vec2(${img.width}., ${img.height}.));
       float w = o.a * smoothstep(5., 9., abs(vRoad)) * (1. - vWood);
-      vec3 t = gc * o.rgb / max(dot(o.rgb, vec3(0.333)), 1e-3);      // the game's ground tinted by the photo's departure from its median (grey in ground.png)
-      gc = mix(gc, t * dot(gc, vec3(0.333)) / max(dot(t, vec3(0.333)), 1e-4), w);      // at the game's brightness
+      vec3 t = gc0 * pow(max(o.rgb / max(dot(o.rgb, vec3(0.333)), 1e-3), vec3(0.05)), vec3(1.5));      // the game's meadow tinted by the photo's departure from its median (grey in ground.png), strengthened (a hazy photo's departures are small); the photo wins over the landuse paint's hue
+      gc = mix(gc, t * dot(gc, vec3(0.333)) / max(dot(t, vec3(0.333)), 1e-4), w);      // at the brightness the game and its paint give
     }
     vec3 r1 = texture2D(uRock`);
   });

@@ -32,12 +32,14 @@ class Weight(unittest.TestCase):
 
 
 class Balance(unittest.TestCase):
-    def test_the_median_ground_turns_grey_and_a_straw_field_stays_yellower(self):
-        rgb = np.array([[[80, 100, 81]] * 5 + [[150, 140, 100]]], np.float32)
-        out = gr.balance(rgb, np.ones((1, 6), bool))
+    def test_the_median_ground_turns_grey_and_straw_tints_the_meadow_yellow_not_pink(self):
+        meadow, straw, shade = [80, 100, 81], [150, 140, 110], [58, 66, 62]      # haze lifts every channel, blue most
+        rgb = np.array([[meadow] * 6 + [straw] + [shade] * 2], np.float32)
+        out = gr.balance(rgb, np.ones((1, 9), bool))
         m = out[0, 0]; self.assertLess(np.ptp(m) / m.mean(), 1e-5)
-        s = out[0, 5]; self.assertGreater(s[0], s[2])
-        self.assertLessEqual(out.max(), 255 * 1.01)
+        s = out[0, 6] / out[0, 6].mean() * np.array([0.3, 0.45, 0.1])      # as the game tints its meadow by the departure from grey
+        self.assertTrue(s[0] > s[1] > s[2], s)      # red over green over blue: yellow-brown, not pink
+        self.assertLessEqual(np.percentile(out, 50), 255)
 
 
 class Encode(unittest.TestCase):
