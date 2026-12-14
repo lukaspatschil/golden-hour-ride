@@ -308,3 +308,32 @@ Problems and decisions taken without asking during the autonomous run through th
   to fit); order 0 → 1 → 2 → 4 (aqueduct) → 3.
 - Open before Phase 1: BEV flight year/season for Mödling; whether Phase 0 can free ≥ 70 ms of start time (none left
   today), else the user decides.
+- **Phase 0 (2026-12-14)**:
+  - Start time freed: terrain 341 → 265 ms, pines 207 → 195 ms; about 85 ms of CPU in all (bdbb7a5), pixel-identical on
+    all five courses (`e2e/pixels.spec.ts`, `?still`). The ≥ 70 ms goal is met, so no shade sidecar (candidate 2) and
+    no route parse change (candidate 3). The plan guessed the sun walk at 100–200 ms; it measures ~38 ms, and inlining
+    `meshH` gained nothing.
+  - First frame: gate test `first frame, wienerwald` × 5 gives medians 1492, 1512, 1513, 1591, 1606 ms. The median is
+    1513 ms, the spread (noise floor) 114 ms, the headroom to 1 760 ms is 247 ms. The machine load was ~10, not under
+    4 (the user's Unreal Editor was running), so retake this at a quiet moment before Phase 1 measures its share.
+  - Trees today, per set (the Phase 1 cap counts from these): OSM `natural=tree` 1 048; gardens 28 741; forest
+    spots 7 604 emergent above the far canopy. By instance set: broadleaf near 26 884 and far 35 970, conifer near
+    5 054 and far 5 595; 73 503 in all. The OSM and garden trees count inside the broadleaf sets.
+  - Street photos (`tools/ref_photos.py` → `tools/courses/wienerwald.photos.json`):
+    - Panoramax has 0 of 61 points; Mapillary needs a token, which the user can't give yet.
+    - Until then every pair is judged against the orthophoto only.
+    - Photo-dependent checks wait for photos: storeys on the 20 photo buildings, roof colour, the Phase 3 hue.
+    - To redo: `MAPILLARY_TOKEN=… python3 tools/ref_photos.py`.
+  - Shots (`e2e/ref-shots.spec.ts`, project `shots`, then `python3.11 tools/ref_photos.py wienerwald --sheet dir`):
+    61 points plus 13 viewpoints. The orthophoto is turned riding-direction-up, with a yellow line for the look.
+    Viewpoints chosen now:
+    - Church: St. Nikolaus from km 20.4, 30° left. From the plan's km 20.5 a roadside wall fills the view.
+    - Aqueduct: km 28.85, 14° right, the approach. The plan's "km 28.96 looking right" stands where the aqueduct
+      crosses the road (the orthophoto shows it spanning the road, not 40 m south of it), so it would look along
+      the arches from their foot.
+    - W seams: left at km 21.75, right at km 11, where OSM wood lines that side from 20 to 250 m.
+  - Sample sets (`tools/sample_sets.py`, seed 20261214 → `tools/courses/wienerwald.samples.json`):
+    - 40 landuse points within 300 m.
+    - 20 of the 917 OSM buildings within 40 m of the road.
+    - 10 tree windows, 100 m along, at km 0.761, 3.766, 5.614, 7.439, 10.644, 12.987, 16.5, 21.251, 27.879 and
+      30.24. Their width across the road is set in Phase 1.

@@ -1,0 +1,310 @@
+{
+ "mapillary": false,
+ "points": [
+  {
+   "km": 0.0,
+   "heading": 329.8,
+   "photo": null
+  },
+  {
+   "km": 0.5,
+   "heading": 260.2,
+   "photo": null
+  },
+  {
+   "km": 1.0,
+   "heading": 160.5,
+   "photo": null
+  },
+  {
+   "km": 1.5,
+   "heading": 124.2,
+   "photo": null
+  },
+  {
+   "km": 2.0,
+   "heading": 210.3,
+   "photo": null
+  },
+  {
+   "km": 2.5,
+   "heading": 171.6,
+   "photo": null
+  },
+  {
+   "km": 3.0,
+   "heading": 229.5,
+   "photo": null
+  },
+  {
+   "km": 3.5,
+   "heading": 222.8,
+   "photo": null
+  },
+  {
+   "km": 4.0,
+   "heading": 234.5,
+   "photo": null
+  },
+  {
+   "km": 4.5,
+   "heading": 213.8,
+   "photo": null
+  },
+  {
+   "km": 5.0,
+   "heading": 201.5,
+   "photo": null
+  },
+  {
+   "km": 5.5,
+   "heading": 219.1,
+   "photo": null
+  },
+  {
+   "km": 6.0,
+   "heading": 203.4,
+   "photo": null
+  },
+  {
+   "km": 6.5,
+   "heading": 171.5,
+   "photo": null
+  },
+  {
+   "km": 7.0,
+   "heading": 219.1,
+   "photo": null
+  },
+  {
+   "km": 7.5,
+   "heading": 199.5,
+   "photo": null
+  },
+  {
+   "km": 8.0,
+   "heading": 283.0,
+   "photo": null
+  },
+  {
+   "km": 8.5,
+   "heading": 273.3,
+   "photo": null
+  },
+  {
+   "km": 9.0,
+   "heading": 279.8,
+   "photo": null
+  },
+  {
+   "km": 9.5,
+   "heading": 311.9,
+   "photo": null
+  },
+  {
+   "km": 10.0,
+   "heading": 305.5,
+   "photo": null
+  },
+  {
+   "km": 10.5,
+   "heading": 306.8,
+   "photo": null
+  },
+  {
+   "km": 11.0,
+   "heading": 308.1,
+   "photo": null
+  },
+  {
+   "km": 11.5,
+   "heading": 340.5,
+   "photo": null
+  },
+  {
+   "km": 12.0,
+   "heading": 347.4,
+   "photo": null
+  },
+  {
+   "km": 12.5,
+   "heading": 292.7,
+   "photo": null
+  },
+  {
+   "km": 13.0,
+   "heading": 6.4,
+   "photo": null
+  },
+  {
+   "km": 13.5,
+   "heading": 4.2,
+   "photo": null
+  },
+  {
+   "km": 14.0,
+   "heading": 344.6,
+   "photo": null
+  },
+  {
+   "km": 14.5,
+   "heading": 317.2,
+   "photo": null
+  },
+  {
+   "km": 15.0,
+   "heading": 299.3,
+   "photo": null
+  },
+  {
+   "km": 15.5,
+   "heading": 311.9,
+   "photo": null
+  },
+  {
+   "km": 16.0,
+   "heading": 315.7,
+   "photo": null
+  },
+  {
+   "km": 16.5,
+   "heading": 300.3,
+   "photo": null
+  },
+  {
+   "km": 17.0,
+   "heading": 300.4,
+   "photo": null
+  },
+  {
+   "km": 17.5,
+   "heading": 324.5,
+   "photo": null
+  },
+  {
+   "km": 18.0,
+   "heading": 324.5,
+   "photo": null
+  },
+  {
+   "km": 18.5,
+   "heading": 28.5,
+   "photo": null
+  },
+  {
+   "km": 19.0,
+   "heading": 70.2,
+   "photo": null
+  },
+  {
+   "km": 19.5,
+   "heading": 109.8,
+   "photo": null
+  },
+  {
+   "km": 20.0,
+   "heading": 102.5,
+   "photo": null
+  },
+  {
+   "km": 20.5,
+   "heading": 109.8,
+   "photo": null
+  },
+  {
+   "km": 21.0,
+   "heading": 96.3,
+   "photo": null
+  },
+  {
+   "km": 21.5,
+   "heading": 83.7,
+   "photo": null
+  },
+  {
+   "km": 22.0,
+   "heading": 45.8,
+   "photo": null
+  },
+  {
+   "km": 22.5,
+   "heading": 99.8,
+   "photo": null
+  },
+  {
+   "km": 23.0,
+   "heading": 39.1,
+   "photo": null
+  },
+  {
+   "km": 23.5,
+   "heading": 80.6,
+   "photo": null
+  },
+  {
+   "km": 24.0,
+   "heading": 133.4,
+   "photo": null
+  },
+  {
+   "km": 24.5,
+   "heading": 90.0,
+   "photo": null
+  },
+  {
+   "km": 25.0,
+   "heading": 66.4,
+   "photo": null
+  },
+  {
+   "km": 25.5,
+   "heading": 55.8,
+   "photo": null
+  },
+  {
+   "km": 26.0,
+   "heading": 70.2,
+   "photo": null
+  },
+  {
+   "km": 26.501,
+   "heading": 80.6,
+   "photo": null
+  },
+  {
+   "km": 27.001,
+   "heading": 130.5,
+   "photo": null
+  },
+  {
+   "km": 27.501,
+   "heading": 116.5,
+   "photo": null
+  },
+  {
+   "km": 28.001,
+   "heading": 99.4,
+   "photo": null
+  },
+  {
+   "km": 28.501,
+   "heading": 53.2,
+   "photo": null
+  },
+  {
+   "km": 29.001,
+   "heading": 96.3,
+   "photo": null
+  },
+  {
+   "km": 29.501,
+   "heading": 151.5,
+   "photo": null
+  },
+  {
+   "km": 30.001,
+   "heading": 160.5,
+   "photo": null
+  }
+ ]
+}
