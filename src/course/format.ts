@@ -21,6 +21,9 @@ export interface CourseFile {
   /** sidecar (Wienerwald, tools/landuse.py): one byte per terrain grid point, the landuse class (LANDUSE) in bits 0-2,
    *  a wood mapped needleleaved in bit 3, broadleaved in bit 4, a field's tone (0 crop, 1 straw, 2 earth) in bits 5-6 */
   landuse?: string;
+  /** sidecar (Wienerwald, tools/ground.py): a PNG, one texel per 10 m over the terrain grid: the orthophoto's ground colour
+   *  near the road (rgb) and how much of it the ground takes (alpha) */
+  ground?: string;
   /** Wienerwald (tools/landmarks.py): churches as [wing indices into osm.buildings, tower x, z, side, ang, body top, spire top]
    *  (heights over the ground, side 0: no tower), wayside shrines and crosses as [x, z, ang facing the road, 0 shrine | 1 cross] */
   landmarks?: { churches: [number[], number, number, number, number, number, number][]; shrines: [number, number, number, number][];
@@ -41,7 +44,7 @@ export interface Roofs { kind: Uint8Array; eaves: Float32Array; ridge: Float32Ar
 export interface DsmTrees { x: Float32Array; z: Float32Array; h: Float32Array; r: Float32Array; w: number }
 
 /** A checked course: the file, plus the decoded ground heights in metres (nx · nz, row by row) when it has terrain. */
-export interface Course { file: CourseFile; heights: Float32Array | null; roofs?: Roofs | null; trees?: DsmTrees | null; landuse?: Uint8Array<ArrayBuffer> | null }
+export interface Course { file: CourseFile; heights: Float32Array | null; roofs?: Roofs | null; trees?: DsmTrees | null; landuse?: Uint8Array<ArrayBuffer> | null; ground?: ImageBitmap | null }
 export type Sidecars = { roofs?: ArrayBuffer | null; trees?: ArrayBuffer | null; landuse?: ArrayBuffer | null };
 
 /** Check a course file against its registry entry and decode heights.bin. Throws an Error a person can read. */
@@ -101,8 +104,9 @@ export async function loadCourse(entry: CourseEntry, get: typeof fetch = fetch):
   const v = `?v=${entry.version}`;   // a new course version must not come from the browser's cache
   const json = await (await ok(entry.dataUrl + v)).json() as CourseFile;
   const near = (name: string | undefined) => name ? ok(entry.dataUrl.replace(/[^/]*$/, name) + v).then(r => r.arrayBuffer()) : Promise.resolve(null);
-  const [bin, roofs, trees, landuse] = await Promise.all([json?.terrain ? near(json.terrain.heights) : null, near(json?.dsm?.roofs), near(json?.dsm?.trees), near(json?.landuse)]);   // the sidecars come alongside heights.bin
-  const t0 = performance.now(), course = parseCourse(entry, json, bin, { roofs, trees, landuse });
+  const png = (name: string | undefined) => near(name).then(b => b && createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }));      // decoded off the main thread, before the first frame
+  const [bin, roofs, trees, landuse, ground] = await Promise.all([json?.terrain ? near(json.terrain.heights) : null, near(json?.dsm?.roofs), near(json?.dsm?.trees), near(json?.landuse), png(json?.ground)]);   // the sidecars come alongside heights.bin
+  const t0 = performance.now(), course = { ...parseCourse(entry, json, bin, { roofs, trees, landuse }), ground };
   if (json?.dsm) console.log(`TIMING P1 decode ${Math.round(performance.now() - t0)} ms: roofs ${roofs?.byteLength ?? 0} B, trees ${trees?.byteLength ?? 0} B`);
   return course;
 }

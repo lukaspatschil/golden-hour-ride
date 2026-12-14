@@ -31,3 +31,26 @@ export function paint(terrain: Terrain, real: RealCourse) {
     vec3 r1 = texture2D(uRock`);
   });
 }
+
+/** Phase 3: the orthophoto's ground colour near the road (ground.png, tools/ground.py), over the landuse paint. It gives
+ *  hue and saturation only, as a tint on the game's own ground; the brightness stays the game's, lit for golden hour. Not on woods, vine rows (alpha 0 there),
+ *  the tarmac or the verge's first metres. Uploaded here, before the first frame. */
+export function ground(terrain: Terrain, real: RealCourse, gl: THREE.WebGLRenderer) {
+  const { x0, z0, cell, nx, nz, ground: img } = real;
+  if (!img) return;
+  const tex = new THREE.Texture(img); tex.colorSpace = THREE.SRGBColorSpace; tex.premultiplyAlpha = false; tex.flipY = false; tex.needsUpdate = true;
+  const step = (nx - 1) * cell / (img.width - 1);
+  if (Math.abs((nz - 1) * cell / (img.height - 1) - step) > 1e-6) throw new Error(`ground.png is ${img.width} x ${img.height}, not the grid's shape`);
+  gl.initTexture(tex);
+  hook(terrain.mat, '|ground', s => {
+    s.uniforms['uGround'] = { value: tex };
+    s.fragmentShader = 'uniform sampler2D uGround;\n' + s.fragmentShader.replace('vec3 r1 = texture2D(uRock', `
+    {
+      vec4 o = texture2D(uGround, ((vMapUv * 4. - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${step.toFixed(3)} + 0.5) / vec2(${img.width}., ${img.height}.));
+      float w = o.a * smoothstep(5., 9., abs(vRoad)) * (1. - vWood);
+      vec3 t = gc * o.rgb / max(dot(o.rgb, vec3(0.333)), 1e-3);      // the game's ground tinted by the photo's departure from its median (grey in ground.png)
+      gc = mix(gc, t * dot(gc, vec3(0.333)) / max(dot(t, vec3(0.333)), 1e-4), w);      // at the game's brightness
+    }
+    vec3 r1 = texture2D(uRock`);
+  });
+}

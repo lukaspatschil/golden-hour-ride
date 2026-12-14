@@ -682,3 +682,27 @@ Problems and decisions taken without asking during the autonomous run through th
       - Hard seams at the 45° axis switch on round towers, each with a possible 1-pixel mip line (fix: textureGrad or triplanar blend).
       - The Amphitheater's two arcs read a little like two walls.
       - Earlier notes, as listed above.
+- **Phase 3 (ground colour near the road)**, Wienerwald version 10. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
+  - **Entry:**
+    - Phase 2's Look left "village lawn under the DSM canopy" and "fields-2.5 straw into the low sun" for Phase 3.
+    - Of the 59 street photos, 20 or more show open ground (fields, meadows, vines beyond the verge): km 1.5, 2, 2.5, 3.5, 4, 5, 6, 6.5, 7.5, 8.5, 9, 12, 12.5, 14, 16, 16.5, 17, 19, 19.5, 20, 21, 21.5, 22. That is over the plan's 15, so no user decision was needed.
+  - **Plan change:** the user's "Alles vor dem 1. Bild" wins over the plan text, so the texture uploads before the first frame, with no fade. Texels are 10 m to fit the P3 share. The plan text is updated.
+  - **Data:**
+    - 1093 × 873 texels, 10 m each, over the terrain grid. 188 772 cells lie within 320 m of the route; 196 orthophoto tiles at zoom 16 (1.6 m a pixel). A cell's colour is the median of the 5 × 5 pixels round its centre.
+    - Masked, then filled ring by ring from the neighbouring cells (18 % of near cells):
+      - Shade: luminance under 40, or blue over green under 70. Green fields have blue over red, so red is no guide.
+      - Pavement: saturation under 0.1 and luminance over 95.
+      - Houses, grown 2 m.
+      - The road, within 8 m.
+    - Quantised to 32 colours, alpha in 8 steps: 381 KB.
+  - **Colour:**
+    - The first try took the orthophoto's colour itself. The fields read teal, because the orthophoto is hazy and cool from the air (median ground r g b ≈ 0.92 1.15 0.93 of their mean).
+    - Balancing that median to the game's meadow, as seen on screen, read lime: the shader works in linear light.
+    - Now the median ground cell is grey, and the game tints its own ground by each cell's departure from grey, at its own brightness. The average field keeps the game's meadow, and a field yellower, browner or greener than the median turns so.
+    - Phase 3 paints over Phase 2's field paint where its alpha is on. Phase 2 still sets the brightness (drill lines, stubble tone).
+  - **Cost:**
+    - `TIMING P3 ground` is 0.9–1.2 ms, including the texture upload (`initTexture`). The share is 5 ms.
+    - First frame: median 1 579 ms after, 1 654 ms before (HEAD 23f613c). Both runs were under host load averages of 16–37, so the plan's under-4 condition was not met. They were taken in the same session.
+  - **Tests:** `tools/test_ground.py` covers the masks, fill (no wrap at the grid edge), weight, balance and encode. `src/scene/ground.test.ts` checks it is Wienerwald only, the grid shape, RGBA and the cap.
+  - **Credit:** "Vine rows, fields, roof and ground colours: Datenquelle basemap.at, CC BY 4.0."
+  - **Not done:** grass tufts are still drawn on bare and paved cells (in the plan; not part of the done-when).

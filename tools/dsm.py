@@ -258,7 +258,7 @@ def save(path, course, new):
     if CREDIT.strip() not in course['credit']: course['credit'] += CREDIT
     text = json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode()
     d = os.path.dirname(path)
-    side = ['heights.bin'] + [course['dsm'][k] for k in ('roofs', 'trees') if k in course.get('dsm', {})] + ([course['landuse']] if 'landuse' in course else [])
+    side = ['heights.bin'] + [course['dsm'][k] for k in ('roofs', 'trees') if k in course.get('dsm', {})] + ([course['landuse']] if 'landuse' in course else []) + ([course['ground']] if 'ground' in course else [])
     size = len(text) + sum(len(new[f]) if f in new else os.path.getsize(os.path.join(d, f)) for f in side)
     if size > bc.LIMIT: raise SystemExit('course is %.2f MB with the DSM sidecars, over the 4 MB limit' % (size / 2 ** 20))
     for f, b in new.items(): open(os.path.join(d, f), 'wb').write(b)

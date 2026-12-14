@@ -105,6 +105,7 @@ const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!real && ENTRY.scenery.includes('forest'));
 if (course.file.far) horizon.build(scene, course.file.far, ground);
 if (real?.landuse) { const t0 = performance.now(); landuse.paint(ground, real); console.log(`TIMING P2 landuse ${(performance.now() - t0).toFixed(1)} ms`); }
+if (real?.ground) { const t0 = performance.now(); landuse.ground(ground, real, gl); console.log(`TIMING P3 ground ${(performance.now() - t0).toFixed(1)} ms`); }
 // fields, villages and allotments (landuse.bin): no meadow tufts, a mown strip by the tarmac
 const tilled = real?.landuse ? (x: number, z: number) => { const c = real.use(x, z) & 7; return c === LANDUSE.farmland || c === LANDUSE.residential || c === LANDUSE.allotments; } : null;
 const tarmac = roads.build(scene, road, img, XMAS);

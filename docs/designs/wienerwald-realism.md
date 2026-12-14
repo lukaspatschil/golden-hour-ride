@@ -322,13 +322,14 @@ still look wrong.
   roofs (footprints grown 2 m), roads and driveways masked and inpainted from neighbouring cells.
 - **Albedo replacement, not multiply**: the cell gives hue and saturation; luminance stays the game's, calibrated to
   golden hour as the vine back-light is (`vineyards.ts`). Grass tufts are suppressed on bare and paved cells.
-- Stored as a palette-index PNG used as a ground texture (decoded by the browser off the main thread, read in the
-  shader with smooth filtering of the decoded colour, not of indices), cap 400 KB. Cropped to the tiles the 300 m
-  strip touches, and its GPU upload happens **after the first frame** (an uncropped 2 200 × 1 750 RGBA texture is
-  ~15 MB and `texImage2D` runs on the main thread); its blend weight then fades 0 → 1 over 3 s, so field colours
-  shift slowly instead of snapping (the only change after the first frame in this plan). The upload's main-thread
-  stall is measured; if it drops a frame mid-ride, the texture is uploaded in tiles over several frames. Fades out from 250 to 300 m. Does not repaint vine rows, road,
-  kerbs or woods.
+- Stored as a quantised RGBA PNG used as a ground texture (decoded by the browser off the main thread, filtered as
+  colour), cap 400 KB. **Changed at the start of Phase 3 to follow the user's "Alles vor dem 1. Bild" (see Phase 5):**
+  it is fetched and decoded with the other sidecars and uploaded before the first frame, with no fade and no change
+  during the ride. To fit the P3 share, a texel is 10 m, not 5 m. That is a quarter of the upload, and still finer
+  than any field. The orthophoto's cool aerial haze is taken out by a white balance: the median ground cell is grey,
+  and the game tints its own ground by each cell's departure from it. Alpha fades from 250 to 300 m, and is 0 on woods
+  and vine rows. The shader also leaves the road and verge alone. Grass tufts on bare and paved cells are not
+  suppressed yet (logged).
 - **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,
   the user decides whether Phase 3 ships), the ground hue class in the game matches the street photo at ≥ 85 %
   (independent of the orthophoto the colour came from); no baked midday shadows or posterised bands in the
