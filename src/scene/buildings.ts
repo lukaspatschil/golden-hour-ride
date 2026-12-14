@@ -17,7 +17,11 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
     const nr = road.nearRoad(x, z);
     return !nr || nr.d >= 6.8 ? meshH(x, z) : Math.max(meshH(x, z), nr.y + 0.08 - (nr.d < PAVE ? 0 : 0.8 * (nr.d - PAVE) / (6.8 - PAVE)));
   };
-  return real.osm.buildings.flatMap(b => { const fit = houseFit(b, roadAt, ground); return fit ? [{ b, fit }] : []; });
+  const R = real.roofs;
+  return real.osm.buildings.flatMap((b, i) => {
+    const fit = houseFit(b, roadAt, ground, R ? { kind: R.kind[i]!, eaves: R.eaves[i]!, ridge: R.ridge[i]! } : undefined);
+    return fit ? [{ b, fit }] : [];
+  });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */
 export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: number; z: number } }[], m: number) {
@@ -107,12 +111,12 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
-    const span = fit, h = w * d <= 20 ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels
+    const span = fit, h = w * d <= 20 && !fit.kind ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels (unless the surface model measured it)
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
-      const hutTop = span.top - fit.h + Math.min(fit.h, 2.8), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
+      const hutTop = span.top - fit.h + (fit.kind ? fit.h : Math.min(fit.h, 2.8)), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
       shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, hutTop - span.base, d)));      // one storey, whatever the map's default height
       shed.setColorAt(ns++, wood ? col.setHSL(0.07, 0.3, 0.22 + spotRandom(x, z) * 0.08) : col.setHSL(0.1, 0.12, 0.5 + spotRandom(x, z) * 0.1));      // weathered boards or rough stone
       const endC = col.clone();
@@ -128,11 +132,14 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, top - h - span.base + 0.3, d + 0.08)));
     walls.setColorAt(i, col.setHSL(...wall));
     const plaster = col.clone(), tile = col.setHSL(...roofC);
-    if (pitched(w, d, h, roof) && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
-      const rh = Math.min(4.5, d * 0.5);
+    // a measured roof: its real height (no steeper than 55°); under a metre reads as flat
+    const rr = fit.kind === 2 && fit.roofH >= 1 ? Math.min(fit.roofH, d * Math.tan(55 * Math.PI / 180) / 2) : 0;
+    const peaked = fit.kind ? rr > 0 : pitched(w, d, h, roof);
+    if (peaked && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
+      const rh = fit.kind ? rr : Math.min(4.5, d * 0.5);
       gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
       gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
-    } else if (pitched(w, d, h, roof)) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
+    } else if (peaked) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, fit.kind ? rr : Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
   });
   walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;

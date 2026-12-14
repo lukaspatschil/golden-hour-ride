@@ -394,3 +394,44 @@ Problems and decisions taken without asking during the autonomous run through th
       it (50 and 67 m off km 20.55). Probably `houseFit`/`houseSpan` drops them (slope or road check); not
       confirmed. Phase 2's church check must first make the church stand, else it measures a church that isn't
       there.
+- **Phase 1 (real heights from BEV's ALS DSM 1 m)**, `tools/dsm.py` after `build_course.py`; Wienerwald version 2.
+  - Data: DSM release 20250915, the same grid and tiles as the DTM (checked on every run). The flight was leaf-on
+    (closed beech canopy reads 99 % above 10 m), so crowns come straight from the nDSM. Cold build 2:15 (DSM cache
+    ~114 MB), warm ~25 s per mode.
+  - Roofs (`roofs.bin`, 36 KB, one entry per `osm.buildings` wing): pitched 5 225, flat 503, guess kept 1 779
+    (unclear 1 141, too low or built after the flight 264, eaves under a storey 224, small 150).
+    - Done-when: levels-tagged within ±2 m of levels × 3 + 0.5: **48 of 67 (72 %), under the plan's 80 %**. The
+      misses are mostly OSM "2 levels" houses whose eaves read 8–9 m (raised ground floor, tall rooms): the formula,
+      not the laser, is short. Height-tagged: 0 of 3 within 2 m (new buildings not yet in the DSM, or the tag is
+      the ridge of a tower). Storeys in the photos are left to the Map reviewer (20 photo buildings).
+    - Deviations from the plan: storeys are counted at 3.3 m and drawn at 3 m + 0.4 (counted at 3 m, two-storey
+      houses with high rooms rounded up a storey and lost their roofs under the ridge); the roof is ridge − eaves
+      put on the drawn walls, held to 55°; the party-wall rule was dropped (it rejected half the detached houses);
+      the 1–2 m shift registration was tried and dropped (67 % → 61 %); flat only where the roof is level (p90 − p10
+      ≤ 1.5 m), otherwise "unclear" keeps the guess; edge bands keep 3.5 m clear of the corners (in a corner's wedge a
+      gable's band climbs with the roof and passed for eaves; found by the gable test) and need 5 m² of roof (5, 8,
+      12 m² all read 69–72 %). The houses that stand are still chosen on the guess, so no house appears or vanishes.
+  - Trees (`trees.bin`, 6 bytes a tree): W = 80, the plan's last allowed step: W = 150 gave 40 651 trees, 110 gave
+    23 170, over the cap (Phase 0's 73 503 instances + 30 % = 22 051 added crowns, now checked in the build). W = 80:
+    see the numbers below. Building boxes + 2 m, walls and the road are masked; posts and pylons rejected by blob
+    size; at least 4 m apart, tallest first; heights capped at 28 m, crowns at 7 m.
+    - Deviations: the seam fade is done in the build (a hash of the spot, the same as the game's `spotRandom`), not in
+      the client; the game's own trees are replaced where a real crown stands (within max(3 m, its radius)) instead of
+      a global thinning; gardens inside W − 20 hide by the road distance from `nearRoad`, which sees 64 m, so
+      gardens beyond 64 m stay (their real trees stand among them, and the fade starts at 60 m anyway). Hidden spots
+      are drawn at zero scale: no draw of the shared sequence moves, the other courses are pixel-identical (diff 0
+      on valley, leckhampton, coast & calm, seasons).
+    - Crowns: the broadleaf card crown scaled to the real height (top at the nDSM height), never wider than 1.3 × its
+      height scale (no umbrellas), a second crown below over 18 m; own random sequence (seed 91).
+    - W = 80: 15 671 trees stored (5 587 thinned in the seam), 20 555 crown instances (cap 22 051), 91 KB; heights
+      median 14.6 m, crown radius median 4.4 m. In the game 15 267 drawn (the rest stand in a drawn house's garden
+      box), 4 857 with two crowns, 12 598 of the game's own spots replaced.
+  - Cost: P1 = decode 2 ms + trees 23–26 ms ≈ 25 ms, at the share. First frame, Wienerwald: 1 540–1 555 ms at load
+    17–33 (machine busy with other work), median ~1 600 over five earlier runs, budget 1 760; one gate run under
+    load went over and passed on retry (flaky, not a trend). Sidecars 127 KB; course 2.0 MB of the 4 MB limit (the
+    sidecars now count in it).
+  - Tests: `tools/test_dsm.py` (gable, 55° clamp, flat, unclear, built after the flight, small, eaves overhang,
+    maxima and crown radius, posts and masks, spacing, the cap, the spot hash against the game's), vitest for the
+    storeys in `houseFit`, the sidecars in `parseCourse` and the replaced trees without a draw of the shared
+    sequence (`pines.test.ts`). The plan named `test_build_course.py`; the checks live next to the code they test.
+  - The multiplayer gate test now takes the course version from the registry (it had `cv: 1` written in).

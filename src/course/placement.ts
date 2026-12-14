@@ -37,8 +37,10 @@ export const roofHSL = (r: number): [number, number, number] => [... ROOFS[Math.
 export const spotRandom = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 /** The drawn house for an OSM building [x, z, w, d, ang, h], or null when it is skipped: on the road, or on a cliff.
- *  roadAt(x, z) is the distance to the road's middle (null: far); ground(x, z) the terrain height. */
-export function houseFit([x0, z0, w, d, ang, h0]: readonly number[], roadAt: (x: number, z: number) => number | null, ground: (x: number, z: number) => number) {
+ *  roadAt(x, z) is the distance to the road's middle (null: far); ground(x, z) the terrain height; dsm the surveyed roof
+ *  (Wienerwald), which sets the walls' height and the roof (kind 1 flat, 2 pitched, roofH high) but not whether the house stands. */
+export function houseFit([x0, z0, w, d, ang, h0]: readonly number[], roadAt: (x: number, z: number) => number | null, ground: (x: number, z: number) => number,
+  dsm?: { kind: number; eaves: number; ridge: number }) {
   const c = Math.cos(ang!), sn = Math.sin(ang!);
   // the route runs a few metres off the real road in places: a house that just reaches it moves back up to 3.5 m, square to its walls
   let x = x0!, z = z0!, ok = !onRoad(roadAt, x, z, w!, d!, ang!);
@@ -53,8 +55,13 @@ export function houseFit([x0, z0, w, d, ang, h0]: readonly number[], roadAt: (x:
   for (const [u, v] of [[0, 0], [w! / 2, d! / 2], [w! / 2, -d! / 2], [-w! / 2, d! / 2], [-w! / 2, -d! / 2]] as const) {
     const y = ground(x + u * c - v * sn, z + u * sn + v * c); lo = Math.min(lo, y); hi = Math.max(hi, y);
   }
-  const span = houseSpan(lo, hi, h);
-  return span && { ...span, h, x, z };
+  const span = houseSpan(lo, hi, h);          // which houses stand is decided on the guess, so the rest of the layout stays put
+  if (!span || !dsm?.kind) return span && { ...span, h, x, z, kind: 0, roofH: 0 };
+  // the surface model's eaves, on the game's own ground, counted in storeys as built here (3.3 m: a raised ground floor,
+  // high old rooms) and drawn as the game's 3 m storeys; the real roof (ridge - eaves) sits on them, so a storey rounded
+  // up or the game's coarser ground never flattens it
+  const real = Math.max(1, Math.floor((dsm.eaves - hi - 0.4) / 3.3 + 0.5)) * 3 + 0.4;
+  return { base: span.base, top: hi + real, h: real, x, z, kind: dsm.kind, roofH: Math.max(0, dsm.ridge - dsm.eaves) };
 }
 
 /** Is a point within radius m of the route? A 25 m grid stamped from every route point, so it answers far from the road too

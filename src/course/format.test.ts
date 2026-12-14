@@ -33,6 +33,22 @@ describe('parseCourse', () => {
     expect(() => parseCourse(valley, f, null)).toThrow(msg);
   });
   it('rejects something that is not a course', () => expect(() => parseCourse(valley, null, null)).toThrow(/Course "valley" can't be loaded/));
+  it('decodes the surface-model sidecars, and refuses ones of the wrong size', () => {
+    const f = file(); f.terrain = { cell: 10, nx: 2, nz: 2, x0: -50, z0: -40, min: 100, max: 200, heights: 'heights.bin' };
+    f.osm = { buildings: [[0, 0, 10, 8, 0, 5.6, 1], [5, 5, 10, 8, 0, 5.6, 1]], trees: [], lines: [], woods: '', credit: '' };
+    f.dsm = { roofs: 'roofs.bin', trees: 'trees.bin', w: 80 };
+    const roofs = new DataView(new ArrayBuffer(12 + 10));
+    roofs.setFloat32(0, 100, true); roofs.setFloat32(4, 300, true); roofs.setUint32(8, 2, true);
+    roofs.setUint16(12, 65535, true); roofs.setUint16(14, 0, true); roofs.setUint8(16, 2);
+    const trees = new DataView(new ArrayBuffer(4 + 6));
+    trees.setUint32(0, 1, true); trees.setUint16(4, 250, true); trees.setUint16(6, 100, true); trees.setUint8(8, 75); trees.setUint8(9, 22);
+    const c = parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: trees.buffer });
+    expect([c.roofs!.kind[0], c.roofs!.eaves[0], c.roofs!.ridge[0], c.roofs!.kind[1]]).toEqual([2, 300, 100, 0]);
+    expect([c.trees!.x[0], c.trees!.z[0], c.trees!.h[0], c.trees!.r[0], c.trees!.w]).toEqual([0, -20, 15, expect.closeTo(4.4, 5), 80]);
+    expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer.slice(0, 17), trees: trees.buffer })).toThrow(/roofs.bin should hold 2 buildings/);
+    expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: roofs.buffer, trees: null })).toThrow(/trees.bin is missing/);
+    expect(parseCourse(valley, { ...f, dsm: undefined }, new ArrayBuffer(8)).roofs).toBeNull();      // a course without them is as before
+  });
 });
 
 describe('loadCourse', () => {

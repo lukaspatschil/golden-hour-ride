@@ -1,4 +1,4 @@
-import type { Course, CourseFile } from '../course/format';
+import type { Course, CourseFile, DsmTrees, Roofs } from '../course/format';
 
 type Osm = NonNullable<CourseFile['osm']>;
 /** A course with surveyed ground, ready to build: heights and woodland decoded. */
@@ -12,13 +12,14 @@ export interface RealCourse {
   /** is this spot mapped as vineyard? */ vine(x: number, z: number): boolean;
   /** per grid cell: the vine rows' direction in degrees (0–179), NO_ROWS in a vineyard without visible rows, NOT_VINE elsewhere */ rows: Uint8Array;
   /** per grid cell: the ground between the rows in the photo, 0 grass, 1 straw, 2 earth */ alleys: Uint8Array;
+  /** from BEV's surface model (Wienerwald): roofs per osm.buildings entry, real trees near the road */ roofs: Roofs | null; trees: DsmTrees | null;
 }
 
 export const NO_ROWS = 255, NOT_VINE = 254;
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
 /** The surveyed ground and map of a course, or null when the scene invents the ground (the valley). */
-export function realCourse({ file: f, heights }: Course): RealCourse | null {
+export function realCourse({ file: f, heights, roofs = null, trees = null }: Course): RealCourse | null {
   const t = f.terrain;
   if (!t || !heights) return null;
   const { x0, z0, cell, nx, nz } = t;
@@ -36,7 +37,7 @@ export function realCourse({ file: f, heights }: Course): RealCourse | null {
   }
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys,
+    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys, roofs, trees,
   };
 }
 

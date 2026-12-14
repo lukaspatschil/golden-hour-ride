@@ -3,6 +3,9 @@
 import { test, expect, waitForFirstFrame } from './fixtures/test';
 import { fakeJoin, fakePos, USER, type FakeServer } from './fixtures/fake-supabase';
 import type { Page } from '@playwright/test';
+import { courseById } from '../src/course/registry';
+
+const cv = (course: string) => courseById(course)!.version;      // a rider on another version is on another course
 
 const BEN = '00000000-0000-4000-8000-0000000000b2';
 const peers = (page: Page) => page.evaluate(() => (window as any).ride.peers as { uid: string; name: string; status: string; s: number; gap: number }[]);
@@ -12,7 +15,7 @@ function benRides(page: Page, s: FakeServer, uid = BEN, course = 'valley'): () =
   const tick = async () => {
     if (!live) return;
     const mine = await page.evaluate(() => (window as any).ride.s as number).catch(() => 0);
-    fakePos(s, uid, { v: 1, uid, c: course, cv: 1, s: mine + 80, spd: 6, w: 200, src: 'slider', seq: seq++ });
+    fakePos(s, uid, { v: 1, uid, c: course, cv: cv(course), s: mine + 80, spd: 6, w: 200, src: 'slider', seq: seq++ });
     setTimeout(() => void tick(), 500);
   };
   void tick();
@@ -130,12 +133,12 @@ test('Wienerwald, 1280 × 720: die Mitfahrer-Kachel überdeckt den Kartennachwei
   await page.goto('/?course=wienerwald');
   await waitForFirstFrame(page);
   const uids = [1, 2, 3, 4, 5].map(i => `00000000-0000-4000-8000-00000000000${i}`);
-  const stops = uids.map((uid, i) => { fakeJoin(server, uid, { name: 'R' + i, jersey: i + 1, course: 'wienerwald', cv: 1, build: 'x' }); return benRides(page, server, uid, 'wienerwald'); });
+  const stops = uids.map((uid, i) => { fakeJoin(server, uid, { name: 'R' + i, jersey: i + 1, course: 'wienerwald', cv: cv('wienerwald'), build: 'x' }); return benRides(page, server, uid, 'wienerwald'); });
   const behind = '00000000-0000-4000-8000-000000000009';
-  fakeJoin(server, behind, { name: 'Late', jersey: 6, course: 'wienerwald', cv: 1, build: 'x' });
+  fakeJoin(server, behind, { name: 'Late', jersey: 6, course: 'wienerwald', cv: cv('wienerwald'), build: 'x' });
   let seq = 1;
   const t = setInterval(() => void page.evaluate(() => (window as any).ride.s as number).then(s =>
-    fakePos(server, behind, { v: 1, uid: behind, c: 'wienerwald', cv: 1, s: Math.max(0, s - 8), spd: 6, w: 200, src: 'slider', seq: seq++ })).catch(() => {}), 500);
+    fakePos(server, behind, { v: 1, uid: behind, c: 'wienerwald', cv: cv('wienerwald'), s: Math.max(0, s - 8), spd: 6, w: 200, src: 'slider', seq: seq++ })).catch(() => {}), 500);
   await expect(page.locator('#h-pg')).toContainText('behind');
   expect(await page.locator('#tags .tag:not([hidden])').count()).toBeLessThanOrEqual(3);   // only the nearest 3 tagged
   const [a, b] = [await page.locator('#h-peers').boundingBox(), await page.locator('#credit').boundingBox()];

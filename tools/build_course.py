@@ -149,7 +149,7 @@ def fetch(url, path, rng=None, data=None):
 # ---------------------------------------------------------------- the at-dgm adapter: BEV ALS DTM 1 m
 
 BEV_DATE = '20250915'
-BEV_URL = 'https://data.bev.gv.at/download/ALS/DTM/%s/ALS_DTM_CRS3035RES50000mN%dE%d.tif'
+BEV_URL = 'https://data.bev.gv.at/download/ALS/%s/%s/ALS_%s_CRS3035RES50000mN%dE%d.tif'          # product (DTM ground, DSM surface), date, product, N, E
 
 def lzw(data):
     """TIFF LZW (MSB first, early change)."""
@@ -178,9 +178,10 @@ def unpredict_float(raw, w, h):
     return a
 
 class BevTile:
-    """One 50 km BEV ALS DTM tile, read a 512-pixel block at a time. level 0 is 1 m, each level up halves it."""
-    def __init__(self, e0, n0):
-        self.url = BEV_URL % (BEV_DATE, n0, e0); self.key = 'at-dgm/%s_%d_%d' % (BEV_DATE, e0, n0)
+    """One 50 km BEV ALS tile (DTM ground or DSM surface), read a 512-pixel block at a time. level 0 is 1 m, each level up halves it."""
+    def __init__(self, e0, n0, product='DTM'):
+        self.url = BEV_URL % (product, BEV_DATE, product, n0, e0)
+        self.key = 'at-dgm/%s_%d_%d' % (BEV_DATE, e0, n0) if product == 'DTM' else 'at-dsm/%s_%d_%d' % (BEV_DATE, e0, n0)      # the DTM's cache names stay
         b = fetch(self.url, self.key + '_head.bin', (0, 262143))
         self.levels = []; off = struct.unpack_from('<Q', b, 8)[0]
         while off:
@@ -209,6 +210,12 @@ class BevTile:
                 open(path, 'wb').write(zlib.compress(a.tobytes(), 1)); os.remove(os.path.join(CACHE, '%s_L%d_%d_%d.lzw' % (self.key, lv, bx, by)))
             self.blocks[k] = a
         return self.blocks[k]
+    def px(self, E, N):
+        """The 1 m pixel's height at EPSG:3035 E, N (nearest, no blending), or None for no data."""
+        jx, jy = math.floor(E - (self.e0 - 0.5)), math.floor((self.n0 + 50000.5) - N)
+        if not (0 <= jx < 50001 and 0 <= jy < 50001): return None
+        h = self.block(0, jx >> 9, jy >> 9)[((jy & 511) << 9) + (jx & 511)]
+        return h if -100 < h < 4000 else None
     def at(self, lv, E, N):
         """Bilinear height at EPSG:3035 E, N, or None for no data."""
         L = self.levels[lv]; ps = 50001 / L['w']; T = L['tile']
@@ -222,12 +229,16 @@ class BevTile:
         return (q[0] * (1 - u) + q[1] * u) * (1 - v) + (q[2] * (1 - u) + q[3] * u) * v
 
 class AtDgm:
-    """Heights for WGS84 points from whichever BEV tiles they fall in."""
-    def __init__(self): self.tiles = {}
+    """Heights for WGS84 points from whichever BEV tiles they fall in; product='DSM' for the surface (roofs, crowns)."""
+    def __init__(self, product='DTM'): self.tiles, self.product = {}, product
+    def tile(self, E, N):
+        k = (int(E // 50000) * 50000, int(N // 50000) * 50000)
+        if k not in self.tiles: self.tiles[k] = BevTile(*k, self.product)
+        return self.tiles[k]
     def at(self, lv, lat, lon):
-        E, N = laea(lat, lon); k = (int(E // 50000) * 50000, int(N // 50000) * 50000)
-        if k not in self.tiles: self.tiles[k] = BevTile(*k)
-        return self.tiles[k].at(lv, E, N)
+        E, N = laea(lat, lon)
+        return self.tile(E, N).at(lv, E, N)
+    def px(self, E, N): return self.tile(E, N).px(E, N)
 
 HEIGHTS = {'at-dgm': AtDgm}
 

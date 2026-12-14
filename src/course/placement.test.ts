@@ -49,6 +49,15 @@ describe('houseFit and nearRoute', () => {
     expect(near).not.toBeNull(); expect(near!.x).toBeGreaterThanOrEqual(8.5); expect(near!.z).toBeCloseTo(0);
     expect(houseFit(b, () => null, (x) => x * 2)).toBeNull();
   });
+  it('takes the walls from the surveyed eaves in whole storeys, but stands or skips the house on the guess', () => {
+    const b = [10, 20, 12, 9, 0.3, 5.6], at = (eaves: number) => houseFit(b, () => null, flat, { kind: 2, eaves, ridge: eaves + 4 })!;
+    expect(at(106.2).top).toBeCloseTo(106.4); expect(at(106.2).h).toBeCloseTo(6.4);     // two storeys
+    expect(at(109.4).h).toBeCloseTo(9.4);                                                // three: 9 m over 3.3 m storeys
+    expect(at(100.5).h).toBeCloseTo(3.4);                                                // never under one
+    expect(at(106.2).roofH).toBeCloseTo(4);
+    expect(houseFit(b, () => null, (x) => x * 2, { kind: 2, eaves: 200, ridge: 204 })).toBeNull();     // a cliff on the guess stays skipped
+    expect(houseFit(b, () => null, flat, { kind: 0, eaves: 0, ridge: 0 })!.h).toBe(houseFit(b, () => null, flat)!.h);
+  });
   it('knows a point 180 m from the route, not one 400 m away', () => {
     const P = Array.from({ length: 200 }, (_, k) => ({ x: k * 2, z: 0 }));
     const near = nearRoute(P, 200);
