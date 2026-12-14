@@ -678,3 +678,7 @@ Problems and decisions taken without asking during the autonomous run through th
     - Round 2 Code NOT OK: a closed ruin's top jumped at its closing corner, by up to 8.15 m, because the height ran on the distance walked from 0 to the perimeter. Fixed: on a closed outline both waves fit a whole number of periods into the perimeter. A ring test now checks that the first and last samples share one top. Close-ups: `tools/.cache/sights5-sheet.jpg`. Code notes not taken up:
       - Open wedge at outer corners (legs ~0.6 m).
       - DoubleSide stone also draws the towers' hidden faces and both shadow sides.
+    - **Phase 4 approved in round 3** (HEAD 8893ee0): Map OK, Look OK, Code OK. Notes not taken up:
+      - Hard seams at the 45° axis switch on round towers, each with a possible 1-pixel mip line (fix: textureGrad or triplanar blend).
+      - The Amphitheater's two arcs read a little like two walls.
+      - Earlier notes, as listed above.
