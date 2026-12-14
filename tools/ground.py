@@ -35,7 +35,7 @@ def masks(rgb):
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     lum = (r + g + b) / 3
     sat = (rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1)
-    shadow = (lum < 40) | ((b > g) & (lum < 70))
+    shadow = (lum < 55) | ((b > g) & (lum < 70))      # under 55 green - red is noise: shade, not a field's class
     paved = (sat < 0.1) & (lum > 95)
     return shadow | paved
 
@@ -107,14 +107,15 @@ def main(cid):
         u = (X[a:b, c:e] - bx) * math.cos(ang) + (Z[a:b, c:e] - bz) * math.sin(ang)
         v = -(X[a:b, c:e] - bx) * math.sin(ang) + (Z[a:b, c:e] - bz) * math.cos(ang)
         bad[a:b, c:e] |= (abs(u) < w / 2 + 2) & (abs(v) < d / 2 + 2)
-    print('ground: %d cells near the route, %.0f %% masked (shadow, pavement, houses, road)' % (near.sum(), 100 * (bad & near).sum() / near.sum()))
-    rgb = fill(rgb, bad)
     # woods and vine rows keep their own colours (the 20 m grid's bits, nearest point)
     def bits(s):
         v = np.frombuffer(base64.b64decode(s), np.uint8)
         return np.unpackbits(v, bitorder='little')[:t['nx'] * t['nz']].reshape(t['nz'], t['nx']).astype(bool)
     on20 = lambda m: m[np.clip(np.round(np.arange(H) / k).astype(int), 0, t['nz'] - 1)][:, np.clip(np.round(np.arange(W) / k).astype(int), 0, t['nx'] - 1)]
     keep = on20(bits(course['osm']['woods'])) | (on20(bits(course['osm']['vines'])) if course['osm'].get('vines') else False)
+    bad |= keep      # filled from the fields beside them, so a texel's filtering at a wood's edge brings no wood or shade class
+    print('ground: %d cells near the route, %.0f %% masked (shadow, pavement, houses, road, woods and vines)' % (near.sum(), 100 * (bad & near).sum() / near.sum()))
+    rgb = fill(rgb, bad)
     alpha = weight(dist) * ~keep
     cls = classes(rgb); cls[dist > NONE + STEP] = 0      # past the strip (only a texel's filtering reaches it): green
     g = cls[alpha > 0.5]

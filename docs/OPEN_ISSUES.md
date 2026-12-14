@@ -682,7 +682,7 @@ Problems and decisions taken without asking during the autonomous run through th
       - Hard seams at the 45° axis switch on round towers, each with a possible 1-pixel mip line (fix: textureGrad or triplanar blend).
       - The Amphitheater's two arcs read a little like two walls.
       - Earlier notes, as listed above.
-- **Phase 3 (ground colour near the road)**, Wienerwald version 10, then 11 after the round-1 fixes, then 12 after round 2. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
+- **Phase 3 (ground colour near the road)**, Wienerwald version 10, then 11 after the round-1 fixes, then 12 after round 2, then 13 after Look's round 2. `tools/ground.py` → `ground.png`; `landuse.ground` in `src/scene/landuse.ts`.
   - **Entry:**
     - Phase 2's Look left "village lawn under the DSM canopy" and "fields-2.5 straw into the low sun" for Phase 3.
     - Of the 59 street photos, 20 or more show open ground (fields, meadows, vines beyond the verge): km 1.5, 2, 2.5, 3.5, 4, 5, 6, 6.5, 7.5, 8.5, 9, 12, 12.5, 14, 16, 16.5, 17, 19, 19.5, 20, 21, 21.5, 22. That is over the plan's 15, so no user decision was needed.
@@ -724,3 +724,9 @@ Problems and decisions taken without asking during the autonomous run through th
     - km 16 renders green again.
     - km 2: ground.png is green there (3 % straw within 60 m). Seen with the sun behind, the ground is green. The tan look is the low sun's back-light (golden-hour lighting), not the ground colour; it is outside Phase 3.
     - `TIMING P3 ground` 1.2–1.3 ms. Gate 76/76. The other four courses render pixel-identically.
+  - **Look round 2 (arrived after the rewrite above, on 2452695): NOT OK.** Teal patches where tree rows shade a field (km 13.6 and others): near-black shade cells just above the shadow mask, plus wood texels (unfilled) bleeding into field edges through bilinear filtering.
+  - **Fixes, Wienerwald version 13:**
+    - The shadow mask takes every cell under luminance 55: below that, green − red is noise.
+    - Wood and vine cells are masked too and filled from the fields beside them, so the filtering at a wood's edge brings a field's class.
+    - 62 % of near cells masked now (woods and vines included). Same class shares. ground.png 54 KB.
+    - km 13.62 and km 2.0 (Look's shots) show no teal. Gate 76/76; the other four courses are pixel-identical.
