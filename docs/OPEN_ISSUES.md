@@ -326,12 +326,14 @@ Problems and decisions taken without asking during the autonomous run through th
     - To redo: `MAPILLARY_TOKEN=… python3 tools/ref_photos.py`.
   - Shots (`e2e/ref-shots.spec.ts`, project `shots`, then `python3.11 tools/ref_photos.py wienerwald --sheet dir`):
     61 points plus 13 viewpoints. The orthophoto is turned riding-direction-up, with a yellow line for the look.
-    Viewpoints chosen now:
-    - Church: St. Nikolaus from km 20.4, 30° left. From the plan's km 20.5 a roadside wall fills the view.
-    - Aqueduct: km 28.85, 14° right, the approach. The plan's "km 28.96 looking right" stands where the aqueduct
-      crosses the road (the orthophoto shows it spanning the road, not 40 m south of it), so it would look along
-      the arches from their foot.
-    - W seams: left at km 21.75, right at km 11, where OSM wood lines that side from 20 to 250 m.
+    Viewpoints chosen now, re-aimed after the Look review (`[name, km, yaw left, pitch up]` in the spec):
+    - Church: St. Nikolaus from km 20.55, 64° left and 8° up, 94 m off. Houses on the line reach about 8°; a 30 m
+      tower would reach about 17°. Its orthophoto covers ±250 m.
+    - Aqueduct: km 28.85, 3° right, the approach. OSM way 26507162 (fetched from the OSM API) crosses the road at
+      km 28.96; from here its ends are 38° right and 33° left, so both are in frame.
+    - W seams: left at km 9.45 (80° left, 10° up) and right at km 24.6 (80° right, 12° up). At both, the ground is
+      open to 40 m, wood starts at 80 m, and it is 50–80 m higher at 200 m, so the view reaches past W. The earlier
+      km 11 and 21.75 looked into a bank.
   - Sample sets (`tools/sample_sets.py`, seed 20261214, one stream per set → `tools/courses/wienerwald.samples.json`),
     redrawn after the Map review:
     - 40 landuse points within 300 m, at least 15 m off every stretch of the road and 50 m apart.
@@ -353,3 +355,21 @@ Problems and decisions taken without asking during the autonomous run through th
     - `ref-shots` can't use `?still`, which also stops the head turning to the viewpoints. Weather noise stays in
       the before/after pairs.
     - The 360° photo crop comes with the token.
+  - Look baseline (Look reviewer, 0–10, on the first aim). Scores: roofs-0.4 5, roofs-9.5 6, roofs-17.7 6.5,
+    roofs-28.4 5, church 4.5, forest-21 6.5, forest-24.35 5, seams 3 and 2, fields-2.5 6, vines-6 6.5, fields-13 6,
+    aqueduct 4.
+    - Worst: the two seams (dark bank, see-through "park" forest) and the aqueduct approach (a notch in the road
+      edge, dim light).
+    - The four re-aimed viewpoints get scored again in the next review.
+    - Faults to fix where a phase touches them:
+      - grey plinths bare on slopes (roofs-28.4, aqueduct, church);
+      - the road-edge notch at km 28.85;
+      - painted-on ground patches (church);
+      - "lollipop" crowns on the hillside (forest-24.35);
+      - see-through forest floor;
+      - a dirt band under the verge grass (fields-2.5, forest-21/24.35);
+      - a hard-edged dark patch in the field (fields-13).
+    - roofs-17.7 is not close-up roofs: there is a commercial hall by the road that the game lacks (Map: sports
+      hall and pitch).
+  - overpass-api.de now answers this machine with "permanently banned". Phase 2's new OSM layers (rule 8) need
+    another Overpass instance, chosen when Phase 2 starts. Single ways come from the OSM API meanwhile.

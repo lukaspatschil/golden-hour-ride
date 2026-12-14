@@ -115,14 +115,14 @@ def sheet(cid, out):
     route = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))['route']
     photos = {p['km']: p['photo'] for p in json.load(open('tools/courses/%s.photos.json' % cid))['points']}
     rows = []
-    for name, km, yaw in json.load(open(os.path.join(out, 'shots.json'))):
+    for name, km, yaw, pitch in json.load(open(os.path.join(out, 'shots.json'))):
         k = min(bisect.bisect(route['s'], km * 1000), len(route['s']) - 2)
         la, lo = route['lat'][k], route['lon'][k]
         h = math.degrees(math.atan2((route['lon'][k + 1] - lo) * math.cos(math.radians(la)), route['lat'][k + 1] - la)) % 360
-        ortho(la, lo, h, yaw).save(os.path.join(out, 'ortho-%s.png' % name))
+        ortho(la, lo, h, yaw, 250 if name.startswith('church') else 150).save(os.path.join(out, 'ortho-%s.png' % name))
         p = photos.get(km)
-        rows.append('<tr><td><img src="ortho-%s.png"></td><td><img src="%s.png"></td></tr><tr><th colspan=2>%s: km %.3f, look %+d deg%s</th></tr>'
-                    % (name, name, name, km, yaw, ', photo %s %s' % (p['source'], p['id']) if p else ', no street photo: orthophoto only (riding direction up)'))
+        rows.append('<tr><td><img src="ortho-%s.png"></td><td><img src="%s.png"></td></tr><tr><th colspan=2>%s: km %.3f, look %+d deg, up %d%s</th></tr>'
+                    % (name, name, name, km, yaw, pitch, ', photo %s %s' % (p['source'], p['id']) if p else ', no street photo: orthophoto only (riding direction up)'))
     open(os.path.join(out, 'index.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><title>%s reference</title><style>body{font:14px sans-serif;background:#222;color:#ddd}'
         'img{height:360px}th{text-align:left;padding:4px 0 24px}</style><p>Orthophoto: Datenquelle basemap.at, CC BY 4.0.</p>'
