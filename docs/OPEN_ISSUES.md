@@ -470,3 +470,17 @@ Problems and decisions taken without asking during the autonomous run through th
         right (a clean plateau on flat ground). The real building has 5 tall storeys plus an attic; the game draws
         3 m storeys, so it shows about 9 rows of windows. Map flagged it; Look scored the view up (5 → 6). Taller
         storeys for such blocks would need their era or use, which Phase 2's OSM tags may give.
+  - **Phase 1 approved in round 2** by all three reviewers (round 1: Code NOT OK, fixed in 91bee73; Map and Look OK).
+    Look round 2: 9 viewpoints up on Phase 0, 4 level, none down; fields-13's forest edge now shows bare trunks under
+    a high canopy (the lower crown sits higher), not blocking.
+    - Targets that are missed or can't be measured:
+      - Storeys in the photos: 15 of 20 can't be reached, as 8 of the 20 photo buildings are hidden or out of frame;
+        10 of the 12 that can be judged match.
+      - Tree heights against OSM `height` tags: only 2 of 1 467 OSM trees carry one, so this can't be measured;
+        relative heights in the photo pairs (tree vs house) look right (Map).
+      - Levels-tagged eaves: 72 % against 80 % (above). Height-tagged: 0 of 3.
+      - Tree recall: ~72 % on the windows with canopy in the nDSM, counted on trees.bin. In the game, the drawn-house
+        test (1.5 m, 5 m cells) also drops 15 of the 266 window trees (8 at 0 m), so in-game recall is about 69–70 %.
+        **For Phase 2:** test real trees only against the houses `houseFit` moved (the build already masks every
+        OSM house + 2 m), which gives those back at no cost.
+      - St. Nikolaus is not drawn, so its tower can't be checked (moved to Phase 2).
