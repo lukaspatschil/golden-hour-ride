@@ -590,3 +590,15 @@ Problems and decisions taken without asking during the autonomous run through th
       both come from that texture.
     - Taken: dsm.py `roofs` now says, when it writes, that roof colours are gone and roof_colour.py must run next.
     - Proof: tools/.cache/phase2r3/landuse-off-on.png. fields-13 and fields-2.5 are shown with `landuse.paint` switched off (left) and on (right). With paint on, the field beyond the verge at km 13 turns from meadow yellow to the crop green the orthophoto reads.
+  - **Phase 2 approved in round 3** (2026-12-14): Map OK, Look OK, Code OK. Code withdrew its round-2 upload finding after checking three r160's WebGLTextures (pixelStorei with the texture's alignment 1).
+    - Left for later:
+      - Light roofs read pinkish in the sun.
+      - Village lawn under the DSM canopy (Phase 3).
+      - The km 2 earth cell.
+      - fields-2.5 reads straw into the low sun.
+      - Short DSM towers.
+      - Conifer detection (OSM tags almost no needleleaved wood).
+      - The shrine and cross nodes wait for a working Overpass.
+      - #13's steep roof is read 1.2 m by the DSM.
+      - roof_check could show a game crop per building.
+    - Open decision for the user: roof colour target read as 80 % of the roofs the street photos show (~7 of 20). On that reading it is 7 of 7.
