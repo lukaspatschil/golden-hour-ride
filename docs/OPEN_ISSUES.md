@@ -528,3 +528,13 @@ Problems and decisions taken without asking during the autonomous run through th
     - Seen from the road: most towers stand behind houses (St. Nikolaus behind the three-storey house in front,
       as on the map). Two ref views added where towers show: church-4.0, church-29.25.
     - Cost: first frame median 1 553 ms (1 541–1 722); other courses pixel-identical; gate 76/76.
+  - 2d, Phase 1 follow-ups:
+    - Real trees are tested only against the houses `houseFit` moved off the road (trees.bin already leaves out
+      every mapped house + 2 m): 36 of 15 671 dropped (before: every drawn house + 1.5 m in 5 m cells). This gives
+      back the window trees the drawn-house test took, so in-game recall is the ~72 % counted on trees.bin.
+    - Start time: `TIMING P2 landuse` 0.0–0.1 ms, `TIMING P2 landmarks` 0.2–0.4 ms (P2 share 15 ms); the landuse
+      decode is a view on the fetched buffer. First frame median 1 595 ms (1 561–1 728). Gate 76/76; other courses
+      pixel-identical.
+    - Not done: the road-outline mask for street trees (km 8.0, forest-21, trees-0.935). The DSM finds them as
+      crowns overhanging the road; masking needs the real carriageway width, which the course does not have
+      (OSM `width` is on few ways). Left as is.

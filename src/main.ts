@@ -102,7 +102,7 @@ const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!real && ENTRY.scenery.includes('forest'));
 if (course.file.far) horizon.build(scene, course.file.far, ground);
-if (real?.landuse) landuse.paint(ground, real);
+if (real?.landuse) { const t0 = performance.now(); landuse.paint(ground, real); console.log(`TIMING P2 landuse ${(performance.now() - t0).toFixed(1)} ms`); }
 // fields, villages and allotments (landuse.bin): no meadow tufts, a mown strip by the tarmac
 const tilled = real?.landuse ? (x: number, z: number) => { const c = real.use(x, z) & 7; return c === LANDUSE.farmland || c === LANDUSE.residential || c === LANDUSE.allotments; } : null;
 const tarmac = roads.build(scene, road, img, XMAS);
@@ -130,7 +130,7 @@ if (lights) built['lights'] = lights;
 let vines: ((at: THREE.Vector3) => void) | null = null;
 if (real) {
   const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), houses);
-  if (real.landmarks) built['landmarks'] = churches.build(scene, real, ground.meshH);
+  if (real.landmarks) { const t0 = performance.now(); built['landmarks'] = churches.build(scene, real, ground.meshH); console.log(`TIMING P2 landmarks ${(performance.now() - t0).toFixed(1)} ms`); }
   if (cells) { const v = vineyards.build(scene, road, ground, real, cells, house, tracks.build(scene, real, ground, img)); built['vines'] = v.built; vines = v.update; }
 }
 clouds.build(scene, S.sunFlat);

@@ -181,7 +181,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     return { at: 0, fol: new THREE.InstancedMesh(c ? folGeo : pineGeo!, c ? folMat : pineMat, n), trunk: new THREE.InstancedMesh(c ? trunkGeo : pineTrunk, c && forest ? beechMat : trunkMat, n), shadow: !(k & 1) };
   });
   const fol = sets[0]!.fol;
-  const hidden = real?.trees && forest ? realTrees(scene, real.trees, spots, spotD, g0, broad, meshH, folGeo, folMat, trunkGeo, beechMat, inHouse) : null;
+  const hidden = real?.trees && forest ? realTrees(scene, real.trees, spots, spotD, g0, broad, meshH, folGeo, folMat, trunkGeo, beechMat,
+    // trees.bin already leaves out every OSM house + 2 m where it is mapped: only a house houseFit moved off the road can stand on one
+    gardens ? nearHouse(gardens.filter(h => h.fit.x !== h.b[0] || h.fit.z !== h.b[1]), 1.5) : () => false) : null;
   const slot = new Int32Array(spots.length);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), sc = new V3(), ps = new V3(), col = new THREE.Color();
   spots.forEach(([x, y, z], i) => {
@@ -221,7 +223,7 @@ export function hide(sets: readonly { fol: THREE.InstancedMesh; trunk: THREE.Ins
 /** The Wienerwald's real trees from the surface model (Phase 1 of docs/designs/wienerwald-realism.md), in their own
  *  instance sets with their own sequence. Returns which of the game's spots they replace: any tree within a real
  *  crown (at least 3 m), and the garden trees inside W - 20 m of the road (fading back in beyond; the build already
- *  thins the real trees over W - 20 ... W + 20). Real trees on a drawn house are left out. */
+ *  thins the real trees over W - 20 ... W + 20). Real trees on a moved house are left out. */
 export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']>, spots: readonly [number, number, number][], spotD: readonly number[], g0: number, broad: number,
   meshH: (x: number, z: number) => number, folGeo: THREE.BufferGeometry, folMat: THREE.Material, trunkGeo: THREE.BufferGeometry, barkMat: THREE.Material,
   inHouse: (x: number, z: number) => boolean) {
@@ -273,6 +275,6 @@ export function realTrees(scene: THREE.Scene, T: NonNullable<RealCourse['trees']
     trunks.setMatrixAt(j, m4.compose(ps.set(x, y - 0.3, z), q, sc.set(0.7 + w * 0.4, stem / 5.2, 0.7 + w * 0.4)));
   });
   for (const m of [crowns, trunks]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
-  console.log(`TIMING P1 trees ${Math.round(performance.now() - t0)} ms: ${draw.length} real trees (${tall} with two crowns), ${hidden.reduce((a, v) => a + v, 0)} spots they replace`);
+  console.log(`TIMING P1 trees ${Math.round(performance.now() - t0)} ms: ${draw.length} of ${n} real trees (${tall} with two crowns), ${hidden.reduce((a, v) => a + v, 0)} spots they replace`);
   return hidden;
 }
