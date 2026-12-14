@@ -246,7 +246,7 @@ def main(cid, mode='roofs', w=150):
     blob = struct.pack('<ffI', lo, hi, len(out)) + b''.join(struct.pack('<HHB', q(e), q(r), k) for k, e, r, _ in out)
     course.setdefault('dsm', {})['roofs'] = 'roofs.bin'
     save(path, course, {'roofs.bin': blob})
-    print('wrote roofs.bin, %d KB' % (len(blob) // 1024))
+    print('wrote roofs.bin, %d KB; its roof colours are gone: run tools/roof_colour.py %s next' % (len(blob) // 1024, cid))
 
 
 CREDIT = ' Roofs and trees: Datenquelle BEV, ALS DSM 1 m, CC BY 4.0.'

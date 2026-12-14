@@ -581,3 +581,11 @@ Problems and decisions taken without asking during the autonomous run through th
       0.01 km² is tagged needleleaved (#36 is a clear conifer plantation drawn mixed), so DSM or orthophoto conifer
       detection is a candidate for later.
     - Wienerwald version 7. Gate 76/76; other courses pixel-identical. Review material: tools/.cache/phase2r3.
+  - Code NOT OK (round 2). Blocking claim: landuse.bin's DataTexture keeps `unpackAlignment` 4 on a 547-wide grid, so it never uploads.
+    - Not the case on three r160: `DataTexture` sets `unpackAlignment = 1` in its constructor
+      (node_modules/three/src/textures/DataTexture.js:16). The reviewer's headless test used raw WebGL with
+      alignment 4, which three never uses for a DataTexture. The vineyard textures (same pattern) are fine for the
+      same reason.
+    - The shots show the paint: the bright crop green at fields-13 and the bare-earth cell at km 2 (Look's note)
+      both come from that texture.
+    - Taken: dsm.py `roofs` now says, when it writes, that roof colours are gone and roof_colour.py must run next.
