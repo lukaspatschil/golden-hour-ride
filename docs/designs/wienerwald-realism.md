@@ -104,8 +104,8 @@ Screenshots for reviewers go to `test-results/` inside the worktree (gitignored)
 - A committed shot spec renders the same points at the same heading, plus a **fixed set of 13 look viewpoints**
   chosen once now and kept for every phase: town rooflines close up (km 0.4, 9.5, 17.7, 28.4), a church seen from
   the road (picked in Phase 0 from the OSM churches), roadside forest edges and hillsides (km 21, 24.35, and one
-  W transition per side), open field and vineyard borders (km 2.5, 6, 13), the aqueduct approach (km 28.96,
-  looking right). Output: a local HTML sheet, photo left, game right.
+  W transition per side), open field and vineyard borders (km 2.5, 6, 13), the aqueduct approach (km 28.85,
+  looking 3° right; it spans the road at km 28.96). Output: a local HTML sheet, photo left, game right.
 - The spec gets its own Playwright project (`shots`) with its own regex, which `gate`'s `testIgnore` also excludes
   (`net` keeps `NET_ONLY` as its `testMatch`), because it needs the uncached photos.
 - **Sample sets fixed now**, with a fixed seed, before any build, and logged: the 40 landuse sample points, the 20

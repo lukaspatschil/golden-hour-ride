@@ -331,9 +331,12 @@ Problems and decisions taken without asking during the autonomous run through th
       tower would reach about 17°. Its orthophoto covers ±250 m.
     - Aqueduct: km 28.85, 3° right, the approach. OSM way 26507162 (fetched from the OSM API) crosses the road at
       km 28.96; from here its ends are 38° right and 33° left, so both are in frame.
-    - W seams: left at km 9.45 (80° left, 10° up) and right at km 24.6 (80° right, 12° up). At both, the ground is
-      open to 40 m, wood starts at 80 m, and it is 50–80 m higher at 200 m, so the view reaches past W. The earlier
-      km 11 and 21.75 looked into a bank.
+    - W seams: left at km 9.45 (80° left, 10° up) and right at km 24.6 (80° right, 12° up). At both the view passes
+      over houses and gardens into forest that keeps rising past 150 m, so it reaches beyond W. The earlier km 11 and
+      21.75 looked into a bank.
+      - At km 24.6, forest from about 72 m.
+      - At km 9.45, a house at about 25 m on the look line and forest from about 40 m. When the seams are re-aimed
+        for W, swing a few degrees off the house.
   - Sample sets (`tools/sample_sets.py`, seed 20261214, one stream per set → `tools/courses/wienerwald.samples.json`),
     redrawn after the Map review:
     - 40 landuse points within 300 m, at least 15 m off every stretch of the road and 50 m apart.
@@ -373,3 +376,17 @@ Problems and decisions taken without asking during the autonomous run through th
       hall and pitch).
   - overpass-api.de now answers this machine with "permanently banned". Phase 2's new OSM layers (rule 8) need
     another Overpass instance, chosen when Phase 2 starts. Single ways come from the OSM API meanwhile.
+  - Phase 0 approved in round 2 by all three reviewers (round 1: Map and Look NOT OK, fixed in 11a48bd and f4a4057).
+    - Round-2 scores for the re-aimed viewpoints:
+
+      | Viewpoint | Map (0–3) | Look (0–10) |
+      | --- | --- | --- |
+      | church | 1 | 3 |
+      | seam-left-9.45 | 2 | 4 |
+      | seam-right-24.6 | 2 | 5 |
+      | aqueduct | 1 | 4 |
+
+    - **Open, for Phase 2:** the game does not draw St. Nikolaus (OSM way 319374308) or the two houses in front of
+      it (50 and 67 m off km 20.55). Probably `houseFit`/`houseSpan` drops them (slope or road check); not
+      confirmed. Phase 2's church check must first make the church stand, else it measures a church that isn't
+      there.
