@@ -70,7 +70,7 @@ export function build(scene: THREE.Scene, sights: readonly Sight[], meshH: (x: n
         vMapUv = (abs(wn.y) > 0.7 ? wp.xz : vec2(abs(wn.x) > abs(wn.z) ? wp.z : wp.x, wp.y)) / 5.7;      // by the face's main axis, so a round tower wraps too
       }`);
   };
-  const pale = new THREE.MeshStandardMaterial({ color: 0xeee3c6, roughness: 0.85 }), roofMat = new THREE.MeshStandardMaterial({ color: 0x4d4f52, roughness: 0.7 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xffe0a0, roughness: 0.85 }), roofMat = new THREE.MeshStandardMaterial({ color: 0x4d4f52, roughness: 0.7 });      // pale: the Husarentempel's OSM building:colour
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), cyl = new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0);
   const hip = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);      // a pyramid on a unit square
   const group = new THREE.Group(), parts = new Map<string, [THREE.BufferGeometry, THREE.Material, THREE.Matrix4[]]>();      // one instanced draw per shape and material

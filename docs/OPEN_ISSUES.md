@@ -654,7 +654,7 @@ Problems and decisions taken without asking during the autonomous run through th
       - Ruins: rubble walls along the outline, built as one 1.2 m strip sampled every ≤ 1.5 m. The top rises and falls along the wall (two sines and a ragged edge) and stays continuous through samples and corners, so there are no notches. Burgruine Mödling, Augengläser, Amphitheater, Römerwand, Pfefferbüchsel.
       - Stone texture is laid in world metres by the shader (courses about 0.4 m, blocks about 0.6 m), whatever a piece's scale. Faces are projected along their main axis, so round towers wrap too.
       - Look round 1 NOT OK: the earlier 3 m flat-topped pieces read as battlements, and the texture stretched with each instance. Both are fixed; close-ups are in `tools/.cache/sights3-sheet.jpg`.
-      - Temple: a plinth, columns round the edge, an entablature and a low hipped roof, cream. Husarentempel.
+      - Temple: a plinth, columns round the edge, an entablature and a low hipped roof, in its OSM `building:colour` #ffe0a0 (a Map note). Husarentempel.
       - Castles stay houses with their DSM height. buildings.ts gives them their plaster: Sparbach Schönbrunn yellow, Gaaden lime white. The draw is still made, so no other house changes.
     - **Wings:** wings inside a lookout, ruin or temple are hidden (zero scale, after the draws), as for church naves.
     - **Left out:** Sittnerwarte. It stands 9 m past the terrain grid's south edge, where only the coarse far ring would carry it, so it would float. landmarks.py drops any sight off the grid (40 m margin) and says so.
@@ -663,3 +663,10 @@ Problems and decisions taken without asking during the autonomous run through th
     - **Cost:** instanced, one draw per shape and material (six shape-material pairs in all), not one per stone.
     - **Debug views** (free camera, temporary hook, not committed): `tools/.cache/sights3-sheet.jpg`.
     - landmarks.py takes wings only inside a closed outline; an open wall has no inside. This was a Code note; the data is unchanged.
+    - Map round 1 OK, Code round 1 OK, Look round 1 NOT OK (fixed in 2148125). Notes not taken up yet:
+      - Schwarzer Turm colour (unverified).
+      - Augengläser without its two openings (hidden in wood).
+      - Amphitheater height 14.1 m is probably a tree; the outline reads ~9.6 m.
+      - Theresienwarte as an open frame.
+      - Sparbach's yellow has no photo source.
+      - Aqueduct brick slightly too red.
