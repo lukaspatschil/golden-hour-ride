@@ -109,8 +109,32 @@ def ortho(lat, lon, heading, look, half_m=150):
     return im
 
 
+def photo(p, heading, yaw, path):
+    """A Mapillary photo, cached in tools/.cache/photos (never committed): a flat one as it is; a 360 deg one cut to the
+    game's view (about 94 x 53 deg, 16:9) round the shot's look direction. Needs MAPILLARY_TOKEN.
+    shortcut: Mapillary only; Panoramax had no photo on the route (2026-12-14), add its download if one turns up."""
+    from PIL import Image
+    raw = 'tools/.cache/photos/%s.jpg' % p['id']
+    meta = 'tools/.cache/photos/%s.json' % p['id']
+    if not os.path.exists(raw):
+        token = os.environ.get('MAPILLARY_TOKEN')
+        if not token: return False
+        os.makedirs(os.path.dirname(raw), exist_ok=True)
+        m = get('https://graph.mapillary.com/%s?fields=thumb_2048_url,is_pano,compass_angle' % p['id'], token)
+        with urllib.request.urlopen(m['thumb_2048_url'], timeout=60) as r: open(raw, 'wb').write(r.read())
+        json.dump(m, open(meta, 'w'))
+    m, im = json.load(open(meta)), Image.open(raw).convert('RGB')
+    if m.get('is_pano'):
+        W, H = im.size
+        cx = (W / 2 + ((heading - yaw - m['compass_angle'] + 180) % 360 - 180) / 360 * W) % W
+        w, h = W * 94 / 360, W * 94 / 360 * 9 / 16
+        im = Image.fromarray(__import__('numpy').roll(__import__('numpy').asarray(im), int(W / 2 - cx), axis=1))   # look direction to the middle
+        im = im.crop((int(W / 2 - w / 2), int(H / 2 - h / 2), int(W / 2 + w / 2), int(H / 2 + h / 2)))
+    im.save(path)
+    return True
+
+
 def sheet(cid, out):
-    """shortcut: no photo is downloaded yet (0 of 61 points have one, 2026-12-14); add the crop once a Mapillary token is in."""
     import bisect
     route = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))['route']
     photos = {p['km']: p['photo'] for p in json.load(open('tools/courses/%s.photos.json' % cid))['points']}
@@ -121,11 +145,13 @@ def sheet(cid, out):
         h = math.degrees(math.atan2((route['lon'][k + 1] - lo) * math.cos(math.radians(la)), route['lat'][k + 1] - la)) % 360
         ortho(la, lo, h, yaw, 250 if name.startswith('church') else 150).save(os.path.join(out, 'ortho-%s.png' % name))
         p = photos.get(km)
-        rows.append('<tr><td><img src="ortho-%s.png"></td><td><img src="%s.png"></td></tr><tr><th colspan=2>%s: km %.3f, look %+d deg, up %d%s</th></tr>'
-                    % (name, name, name, km, yaw, pitch, ', photo %s %s' % (p['source'], p['id']) if p else ', no street photo: orthophoto only (riding direction up)'))
+        got = bool(p) and photo(p, h, yaw, os.path.join(out, 'photo-%s.jpg' % name))
+        rows.append('<tr><td>%s</td><td><img src="ortho-%s.png"></td><td><img src="%s.png"></td></tr><tr><th colspan=3>%s: km %.3f, look %+d deg, up %d%s</th></tr>'
+                    % ('<img src="photo-%s.jpg">' % name if got else '', name, name, name, km, yaw, pitch,
+                       ', photo: %s %s by %s, %s' % (p['source'], p['id'], p['author'], p['licence']) if got else ', no street photo: orthophoto only (riding direction up)'))
     open(os.path.join(out, 'index.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><title>%s reference</title><style>body{font:14px sans-serif;background:#222;color:#ddd}'
-        'img{height:360px}th{text-align:left;padding:4px 0 24px}</style><p>Orthophoto: Datenquelle basemap.at, CC BY 4.0.</p>'
+        'img{height:300px}th{text-align:left;padding:4px 0 24px}</style><p>Street photos: Mapillary, CC BY-SA 4.0, authors as named. Orthophoto: Datenquelle basemap.at, CC BY 4.0.</p>'
         '<table>%s</table>' % (cid, ''.join(rows)))
     print('wrote', os.path.join(out, 'index.html'))
 

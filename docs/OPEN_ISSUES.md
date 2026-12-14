@@ -320,10 +320,14 @@ Problems and decisions taken without asking during the autonomous run through th
     spots 7 604 emergent above the far canopy. By instance set: broadleaf near 26 884 and far 35 970, conifer near
     5 054 and far 5 595; 73 503 in all. The OSM and garden trees count inside the broadleaf sets.
   - Street photos (`tools/ref_photos.py` → `tools/courses/wienerwald.photos.json`):
-    - Panoramax has 0 of 61 points; Mapillary needs a token, which the user can't give yet.
-    - Until then every pair is judged against the orthophoto only.
-    - Photo-dependent checks wait for photos: storeys on the 20 photo buildings, roof colour, the Phase 3 hue.
-    - To redo: `MAPILLARY_TOKEN=… python3 tools/ref_photos.py`.
+    - Panoramax has 0 of 61 points. With the user's Mapillary token: 59 of 61 have a photo. km 0.0 and 5.5 have none
+      and are judged against the orthophoto only.
+    - The photos are 53 flat and 6 360°, the 360° ones cut to the game's view, all CC BY-SA 4.0. They are cached in
+      `tools/.cache/photos` and never committed; the repo keeps only the ids.
+    - The sheet now shows photo | orthophoto | game.
+    - The token lives only in the environment (`MAPILLARY_TOKEN=… python3 tools/ref_photos.py`, then `--sheet`).
+    - The photo-dependent checks (storeys, roof colour, Phase 3 hue) can now run. The Phase 0 baselines were scored
+      on the orthophoto alone; later phases re-score before and after against the photos.
   - Shots (`e2e/ref-shots.spec.ts`, project `shots`, then `python3.11 tools/ref_photos.py wienerwald --sheet dir`):
     61 points plus 13 viewpoints. The orthophoto is turned riding-direction-up, with a yellow line for the look.
     Viewpoints chosen now, re-aimed after the Look review (`[name, km, yaw left, pitch up]` in the spec):

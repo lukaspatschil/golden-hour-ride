@@ -1,5 +1,5 @@
 {
- "mapillary": false,
+ "mapillary": true,
  "points": [
   {
    "km": 0.0,
@@ -9,52 +9,112 @@
   {
    "km": 0.5,
    "heading": 260.2,
-   "photo": null
+   "photo": {
+    "id": "1094909634644668",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 257.31564131844
+   }
   },
   {
    "km": 1.0,
    "heading": 160.5,
-   "photo": null
+   "photo": {
+    "id": "1006321877396985",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 161.69606912566
+   }
   },
   {
    "km": 1.5,
    "heading": 124.2,
-   "photo": null
+   "photo": {
+    "id": "119244651164915",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 129.77811380891
+   }
   },
   {
    "km": 2.0,
    "heading": 210.3,
-   "photo": null
+   "photo": {
+    "id": "1130399118597683",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 211.4
+   }
   },
   {
    "km": 2.5,
    "heading": 171.6,
-   "photo": null
+   "photo": {
+    "id": "1016807325985398",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 170.96204384653
+   }
   },
   {
    "km": 3.0,
    "heading": 229.5,
-   "photo": null
+   "photo": {
+    "id": "1072263448116392",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 48.94
+   }
   },
   {
    "km": 3.5,
    "heading": 222.8,
-   "photo": null
+   "photo": {
+    "id": "1155407516045740",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 221.185
+   }
   },
   {
    "km": 4.0,
    "heading": 234.5,
-   "photo": null
+   "photo": {
+    "id": "1008054688112081",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 231.99
+   }
   },
   {
    "km": 4.5,
    "heading": 213.8,
-   "photo": null
+   "photo": {
+    "id": "1144744830969962",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 216.812
+   }
   },
   {
    "km": 5.0,
    "heading": 201.5,
-   "photo": null
+   "photo": {
+    "id": "177989844902104",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 200.603185261
+   }
   },
   {
    "km": 5.5,
@@ -64,247 +124,541 @@
   {
    "km": 6.0,
    "heading": 203.4,
-   "photo": null
+   "photo": {
+    "id": "1012096026840359",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 205.00392454956
+   }
   },
   {
    "km": 6.5,
    "heading": 171.5,
-   "photo": null
+   "photo": {
+    "id": "116033901487635",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 172.71311203624
+   }
   },
   {
    "km": 7.0,
    "heading": 219.1,
-   "photo": null
+   "photo": {
+    "id": "1558574051979672",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 36.98
+   }
   },
   {
    "km": 7.5,
    "heading": 199.5,
-   "photo": null
+   "photo": {
+    "id": "1324437095159959",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 199.60535773534
+   }
   },
   {
    "km": 8.0,
    "heading": 283.0,
-   "photo": null
+   "photo": {
+    "id": "1149949363272238",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 281.558
+   }
   },
   {
    "km": 8.5,
    "heading": 273.3,
-   "photo": null
+   "photo": {
+    "id": "1207071268135898",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 274.131
+   }
   },
   {
    "km": 9.0,
    "heading": 279.8,
-   "photo": null
+   "photo": {
+    "id": "1079271057315503",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 282.84898221712
+   }
   },
   {
    "km": 9.5,
    "heading": 311.9,
-   "photo": null
+   "photo": {
+    "id": "1027447282806710",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 316.036
+   }
   },
   {
    "km": 10.0,
    "heading": 305.5,
-   "photo": null
+   "photo": {
+    "id": "1016004587319064",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 310.053
+   }
   },
   {
    "km": 10.5,
    "heading": 306.8,
-   "photo": null
+   "photo": {
+    "id": "1332200461877063",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 305.313
+   }
   },
   {
    "km": 11.0,
    "heading": 308.1,
-   "photo": null
+   "photo": {
+    "id": "1389905275888194",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 305.98
+   }
   },
   {
    "km": 11.5,
    "heading": 340.5,
-   "photo": null
+   "photo": {
+    "id": "1143884351275313",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 336.106
+   }
   },
   {
    "km": 12.0,
    "heading": 347.4,
-   "photo": null
+   "photo": {
+    "id": "1082712360440623",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 347.184
+   }
   },
   {
    "km": 12.5,
    "heading": 292.7,
-   "photo": null
+   "photo": {
+    "id": "1164145525072082",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 291.557
+   }
   },
   {
    "km": 13.0,
    "heading": 6.4,
-   "photo": null
+   "photo": {
+    "id": "1033295582232439",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 4.858
+   }
   },
   {
    "km": 13.5,
    "heading": 4.2,
-   "photo": null
+   "photo": {
+    "id": "1185273603743411",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 6.392
+   }
   },
   {
    "km": 14.0,
    "heading": 344.6,
-   "photo": null
+   "photo": {
+    "id": "1155967526055401",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 344.232
+   }
   },
   {
    "km": 14.5,
    "heading": 317.2,
-   "photo": null
+   "photo": {
+    "id": "1154579429983310",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 316.33
+   }
   },
   {
    "km": 15.0,
    "heading": 299.3,
-   "photo": null
+   "photo": {
+    "id": "1324164642255643",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 298.419
+   }
   },
   {
    "km": 15.5,
    "heading": 311.9,
-   "photo": null
+   "photo": {
+    "id": "1130059072582495",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 308.419
+   }
   },
   {
    "km": 16.0,
    "heading": 315.7,
-   "photo": null
+   "photo": {
+    "id": "1139470997909196",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 315.72
+   }
   },
   {
    "km": 16.5,
    "heading": 300.3,
-   "photo": null
+   "photo": {
+    "id": "1309460377065853",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 305.017
+   }
   },
   {
    "km": 17.0,
    "heading": 300.4,
-   "photo": null
+   "photo": {
+    "id": "1189452976327101",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 301.106
+   }
   },
   {
    "km": 17.5,
    "heading": 324.5,
-   "photo": null
+   "photo": {
+    "id": "1099199048732827",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 324.413
+   }
   },
   {
    "km": 18.0,
    "heading": 324.5,
-   "photo": null
+   "photo": {
+    "id": "1112348951107546",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 321.543
+   }
   },
   {
    "km": 18.5,
    "heading": 28.5,
-   "photo": null
+   "photo": {
+    "id": "1331633891928288",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 24.976
+   }
   },
   {
    "km": 19.0,
    "heading": 70.2,
-   "photo": null
+   "photo": {
+    "id": "4234087623546385",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 68.551
+   }
   },
   {
    "km": 19.5,
    "heading": 109.8,
-   "photo": null
+   "photo": {
+    "id": "1344358993906129",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 108.616
+   }
   },
   {
    "km": 20.0,
    "heading": 102.5,
-   "photo": null
+   "photo": {
+    "id": "1550147365992663",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 96.887
+   }
   },
   {
    "km": 20.5,
    "heading": 109.8,
-   "photo": null
+   "photo": {
+    "id": "1506929500529900",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 109.502
+   }
   },
   {
    "km": 21.0,
    "heading": 96.3,
-   "photo": null
+   "photo": {
+    "id": "1148639670707975",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 97.453
+   }
   },
   {
    "km": 21.5,
    "heading": 83.7,
-   "photo": null
+   "photo": {
+    "id": "809488751996245",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 84.807
+   }
   },
   {
    "km": 22.0,
    "heading": 45.8,
-   "photo": null
+   "photo": {
+    "id": "1828856014377039",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 45.266
+   }
   },
   {
    "km": 22.5,
    "heading": 99.8,
-   "photo": null
+   "photo": {
+    "id": "1993394821433278",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 101.925
+   }
   },
   {
    "km": 23.0,
    "heading": 39.1,
-   "photo": null
+   "photo": {
+    "id": "710725605386095",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 40.876
+   }
   },
   {
    "km": 23.5,
    "heading": 80.6,
-   "photo": null
+   "photo": {
+    "id": "716082770835569",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 86.31
+   }
   },
   {
    "km": 24.0,
    "heading": 133.4,
-   "photo": null
+   "photo": {
+    "id": "1119521466929902",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 134.452
+   }
   },
   {
    "km": 24.5,
    "heading": 90.0,
-   "photo": null
+   "photo": {
+    "id": "1335830008185683",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 90.974
+   }
   },
   {
    "km": 25.0,
    "heading": 66.4,
-   "photo": null
+   "photo": {
+    "id": "1062325362090133",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 72.469039859448
+   }
   },
   {
    "km": 25.5,
    "heading": 55.8,
-   "photo": null
+   "photo": {
+    "id": "1044583127096021",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 54.12
+   }
   },
   {
    "km": 26.0,
    "heading": 70.2,
-   "photo": null
+   "photo": {
+    "id": "1724524661225076",
+    "source": "mapillary",
+    "author": "di0v0n",
+    "licence": "CC BY-SA 4.0",
+    "heading": 0
+   }
   },
   {
    "km": 26.501,
    "heading": 80.6,
-   "photo": null
+   "photo": {
+    "id": "157852649625490",
+    "source": "mapillary",
+    "author": "consens_verkehrsplanung",
+    "licence": "CC BY-SA 4.0",
+    "heading": 77.873382568359
+   }
   },
   {
    "km": 27.001,
    "heading": 130.5,
-   "photo": null
+   "photo": {
+    "id": "1008306754844794",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 140.542
+   }
   },
   {
    "km": 27.501,
    "heading": 116.5,
-   "photo": null
+   "photo": {
+    "id": "1048442919911325",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 113.82198782764
+   }
   },
   {
    "km": 28.001,
    "heading": 99.4,
-   "photo": null
+   "photo": {
+    "id": "1073483808318133",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 97.37
+   }
   },
   {
    "km": 28.501,
    "heading": 53.2,
-   "photo": null
+   "photo": {
+    "id": "1002166018340060",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 52.003
+   }
   },
   {
    "km": 29.001,
    "heading": 96.3,
-   "photo": null
+   "photo": {
+    "id": "1056820083015667",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 97.164
+   }
   },
   {
    "km": 29.501,
    "heading": 151.5,
-   "photo": null
+   "photo": {
+    "id": "1003646531915273",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 152.572
+   }
   },
   {
    "km": 30.001,
    "heading": 160.5,
-   "photo": null
+   "photo": {
+    "id": "1020571703575338",
+    "source": "mapillary",
+    "author": "erias",
+    "licence": "CC BY-SA 4.0",
+    "heading": 162.908
+   }
   }
  ]
 }
