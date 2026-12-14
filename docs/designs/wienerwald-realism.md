@@ -1,7 +1,8 @@
 # Wienerwald: closer to the real place
 
-Status: revision 7 (2026-12-14), after rounds 1–6 of the plan review (round 6: Map OK, Code and Look NOT OK,
-both on swapping trees after the start; the user chose: all trees before the first frame, no swap during the ride). Waiting for the three reviewers' OK.
+Status: revision 8 (2026-12-14), after rounds 1–7 of the plan review (round 6: Map OK, Code and Look NOT OK,
+both on swapping trees after the start; the user chose: all trees before the first frame, no swap during the ride.
+Round 7: all three NOT OK on fixed distances that don't follow the strip width, and on start-time headroom). Waiting for the three reviewers' OK.
 
 ## Goal
 
@@ -55,7 +56,10 @@ DSM − DTM (nDSM) is consistent; the open question is how old and in which seas
    - **Per phase**: `performance.now()` around the phase's own decode and build code before the first frame,
      logged in the console like the existing budget line. Shares: P1 ≤ 25 ms (raised on purpose in round 6, see Phase 1), P2 ≤ 15 ms, P3 ≤ 5 ms, P4 ≤ 10 ms.
    - **Total**: the median of 5 runs of the gate's `first frame, wienerwald` (load average under 4) stays under
-     1 760 ms. Phase 0 logs today's median, the spread of 5 medians (noise floor) and the headroom.
+     1 760 ms. This, not the shares, is the final test: the extra render cost of more instances lands in the first
+     render, outside every share. Phase 0 logs today's median, the spread of 5 medians (noise floor) and the headroom.
+   - **There is no headroom today** (OPEN_ISSUES: 1 710–1 775 ms, profile ~1 750 ms). The shares add up to 55 ms,
+     so Phase 0 first frees at least 70 ms (below); no phase that adds start time begins before that.
    - **Nothing in the scene changes during the ride** (user's decision, round 6). Trees and houses are complete at
      the first frame. Data that does not fit its share is cut back (Phase 1: a narrower strip of real trees), never
      loaded later and swapped in. The loading overlay is not held longer: the gate's first-frame clock stops when it
@@ -97,7 +101,7 @@ Screenshots for reviewers go to `test-results/` inside the worktree (gitignored)
 - A committed shot spec renders the same points at the same heading, plus a **fixed set of 13 look viewpoints**
   chosen once now and kept for every phase: town rooflines close up (km 0.4, 9.5, 17.7, 28.4), a church seen from
   the road (picked in Phase 0 from the OSM churches), roadside forest edges and hillsides (km 21, 24.35, and one
-  150 m transition per side), open field and vineyard borders (km 2.5, 6, 13), the aqueduct approach (km 28.96,
+  W transition per side), open field and vineyard borders (km 2.5, 6, 13), the aqueduct approach (km 28.96,
   looking right). Output: a local HTML sheet, photo left, game right.
 - The spec gets its own Playwright project (`shots`) with its own regex, which `gate`'s `testIgnore` also excludes
   (`net` keeps `NET_ONLY` as its `testMatch`), because it needs the uncached photos.
@@ -110,11 +114,14 @@ Screenshots for reviewers go to `test-results/` inside the worktree (gitignored)
   - Look: the Look reviewer scores the 13 viewpoints (0–10) and names the worst three.
 - Points without a usable photo are listed; there the reviewers judge against the orthophoto only.
 
-**Start-time baseline.** Today's Wienerwald first-frame median, the noise floor and the headroom, logged (rule 5),
-and today's tree instance count per set (pine, broadleaf, OSM, gardens) for the Phase 1 cap.
-The `route` (878 KB of JSON) stays as it is: its parse costs a few ms, and a binary route only for Wienerwald would
-need a second route path in `parseCourse`. Only if the baseline shows less than 30 ms of headroom, `res.json()` is
-timed with and without `route`, and a route sidecar is proposed to the reviewers if it saves at least 15 ms.
+**Start-time baseline and room to work.** Today's Wienerwald first-frame median, the noise floor and the headroom,
+logged (rule 5), and today's tree instance count per set (pine, broadleaf, OSM, gardens) for the Phase 1 cap. Then
+**free at least 70 ms** (the 55 ms of shares plus margin) before any phase that adds start time:
+- Candidates, measured one by one: the terrain's per-vertex sun walk (360 ms of terrain build, the largest item in
+  the profile) made cheaper or precomputed by the build; the 878 KB `route` JSON parse; anything else the profile
+  shows. A change to shared code (the sun walk is shared with Leckhampton) must leave every other course
+  pixel-identical (rule 4 check).
+- If less than 70 ms can be freed, the user decides: fewer phases, smaller shares, or a raised budget.
 
 - Tests: id list and licence parsing; the shot spec is not in the gate.
 
@@ -127,7 +134,7 @@ nDSM blob, and the Map reviewer checks a sample against the orthophoto (summer).
 
 **DSM reader.** `AtDgm` gets a DSM twin (same reader, own URL and own date constant). The build stops if DSM and DTM
 grid, size or release differ, as it already stops on an unexpected compression. Only the 512-blocks that building
-footprints and the 150 m strip touch are read. Expected cold build time and cache size are measured on the first run
+footprints and the W + 20 strip (at most 170 m) touch are read. Expected cold build time and cache size are measured on the first run
 and written here (reviewer estimate: 20–40 min, ~0.5 GB in `tools/.cache`).
 
 **Buildings** (ways and the 66 multipolygon relations, on their outer ring). Stored in a sidecar index-aligned with
@@ -155,7 +162,8 @@ roof).
 - Rendered roof height for DSM houses = ridge − the rendered wall top (hi + rounded h), clamped to 0 … d·tan 55° / 2,
   replacing the `min(4.5, d*0.5)` / `min(4, d*0.4)` caps in `buildings.ts` for them, so the peak meets the real ridge,
   big halls and naves aren't too low, and L-shapes in a large bounding box don't get oversized roofs. Where the
-  rounded wall top is above the ridge (a storey rounded up), the roof is drawn flat; how many is logged.
+  rounded wall top is above the ridge, or less than 1 m below it (a storey rounded up), the roof is drawn flat, so
+  no pitched house gets a pancake sliver; how many is logged.
 - **Stored absolute**: the build stores eaves and ridge as absolute heights per building, not a wall height. The
   client sets h = storeys(eaves − hi) inside `houseFit`, after `hi` is known on the game's own ground (which beside
   the road is the pavement, and which `houseFit` samples after moving the house up to 3.5 m), so the eaves sit at
@@ -171,7 +179,9 @@ roof).
 - The small-house and hut caps in `buildings.ts` (3.2 m, 2.8 m) and the chapel rule stay, but apply only where the
   guess is kept; they never cut a height that came from the DSM.
 
-**Trees within 150 m of the road.**
+**Trees within W of the road.** W is the width of the real-tree strip, at most 150 m. It is chosen **once**, from the
+reference-machine measurement, and stored in course.json, so every device and every shot sees the same forest.
+Every distance below follows W.
 - Rejection first, on the **unfiltered 1 m nDSM**: a candidate's blob above 3 m must cover at least 12 m² and have
   height / √area under 4 (posts and pylons are tall and thin). Masked out: building footprints grown by 2 m, the road
   corridor, bridges, the aqueduct, walls, and OSM `power=pole|tower|line` and masts (grown by 2 m).
@@ -185,25 +195,29 @@ roof).
   time; they are never removed from `spots`, because the scatter loop runs to a tree count and leaving spots out would
   take more draws and reshuffle the forest. Choices (fade, thin) use a hash of the spot's position, not `rnd()`. No
   sections, no runtime swap, no frustum test, no overlay hold.
-- **Budget decides the width.** Decode, dedupe (a grid index over the scatter spots) and matrix building of the DSM
-  trees, together with the building sidecar, must fit the P1 share, raised on purpose to **P1 ≤ 25 ms** (the other
-  shares stay). If it doesn't fit, the strip of real trees narrows in steps, 150 → 110 → 80 m from the road (the
-  fade band moving with it), until it does; the chosen width and the measured ms and tree count are logged. Below
-  80 m Phase 1 trees stop and go back to the user.
+- **Budget decides W.** The sidecar fetch, decode, dedupe (a grid index over the scatter spots) and matrix building
+  of the DSM trees, together with the building sidecar, must fit the P1 share, raised on purpose to **P1 ≤ 25 ms**;
+  and the gate's total median must stay under 1 760 ms; and the tree cap must hold. If any of the three fails, W
+  narrows in steps, 150 → 110 → 80 m, until all hold. Before narrowing, one cheaper fix is tried: moving the dedupe
+  into the build (hiding by the wood bitmap's density instead of the client's spots). Below 80 m Phase 1 trees stop
+  and go back to the user. W, ms, KB and tree counts (stored and drawn) are logged.
 - DSM trees inside a house's footprint as `houseFit` moved it (up to 3.5 m, past the build's 2 m mask) are skipped in
   the client (`inHouse`).
-- **No doubles**: inside 150 m, an OSM `natural=tree` within max(3 m, the DSM crown radius) of a DSM tree is hidden
-  (the DSM tree takes its place); synthetic garden trees are hidden inside 130 m and faded back in over 130–170 m
-  with the DSM fade, so the 150–170 m band is never doubled; scattered wood trees within the same radius of a DSM
+- **No doubles**: inside W, an OSM `natural=tree` within max(3 m, the DSM crown radius) of a DSM tree is hidden
+  (the DSM tree takes its place); synthetic garden trees are hidden inside W − 20 and faded back in over W − 20 …
+  W + 20 with the DSM fade, so no band is doubled or empty; scattered wood trees within the same radius of a DSM
   tree are hidden.
-- **No seam**: DSM trees are extracted out to 170 m. In closed forest a maximum is one crown, so the scattered wood
-  fill stays between the real trees; inside 130 m scatter is thinned evenly (by spot hash) to keep the wood bitmap's
-  total density, and from 130 to 170 m DSM trees fade out while scatter fades back to 100 %, so density is
-  continuous across 150 m. "Fade" here means thinning by spot hash (`folMat` uses alphaTest and has no per-instance
+- **No seam**: DSM trees are extracted out to W + 20. In closed forest a maximum is one crown, so the scattered wood
+  fill stays between the real trees; inside W − 20 scatter is thinned evenly (by spot hash) to keep the wood bitmap's
+  total density, and over W − 20 … W + 20 DSM trees fade out while scatter fades back to 100 %, so density is
+  continuous across W. "Fade" here means thinning by spot hash (`folMat` uses alphaTest and has no per-instance
   opacity).
-- DSM trees cast shadows within 150 m like today's near trees.
-- Cap: DSM trees + visible scatter no more than today's count + 30 % (Phase 0 count). If it binds, DSM trees farthest
-  from the road go first, never by array truncation.
+- Shadows: DSM trees follow the same `shade()` rule as today's trees (`pines.ts`), not a distance of their own.
+- Cap: all instances, including zero-scaled ones (they still run the vertex and shadow passes), no more than
+  today's count + 30 % (Phase 0 count). Applied in `build_course.py` at full extraction, so trees that can't be
+  drawn are never shipped. If it binds, W narrows (above); outer DSM trees are never dropped on their own, which
+  would leave a band where scatter is thinned and no real trees stand. Expected DSM tree count and sidecar size are
+  measured at full extraction and logged.
 - Format: uint16 x/z at 0.2 m from the course box's x0/z0 (up to 13 107 m; the box is 10 940 × 8 740 m), uint8
   height and uint8 radius at 0.2 m: 6 bytes a tree, read before the first frame. Sidecars count toward the course size limit (`LIMIT` in `build_course.py`, which today
   adds up only the JSON and `heights.bin`; updated).
@@ -218,16 +232,18 @@ roof).
   buildings. Church towers: within ±3 m of a published height where one exists.
 - Tree heights: OSM `natural=tree` with a `height` tag, nDSM height within ±3 m for 80 %; on the photo pairs with
   roadside trees, the Map reviewer checks relative heights (tree vs house).
-- Trees: on 10 orthophoto windows of 100 × 100 m along the road, hand-marked crowns vs placed trees within 4 m:
+- Trees: on 10 orthophoto windows along the road, picked after W is known, centred on the road and lying inside
+  W − 20 (e.g. 100 m along × 2(W − 20) across), hand-marked crowns vs placed trees within 4 m:
   recall ≥ 70 %, precision ≥ 80 %.
 - Look: no roof spikes or pancakes, no flat blocks turned pitched, no lone trees on posts or roofs, no doubled
-  street trees, no stretched leaf cards, no visible seam at 150 m, forest edges not see-through, in the 13
+  street trees, no stretched leaf cards, no visible seam at W, forest edges not see-through, in the 13
   viewpoints.
 - Start time within the P1 share; sidecar size logged; other courses byte-identical.
 - Tests in `tools/test_build_course.py` for the per-edge fit (gable, eaves, unclassified, party wall, a detached
   house with an eaves overhang), flat/pitched classification, pitch clamp, local maxima, pole rejection, spacing and
   the cap; vitest for storey rounding inside `houseFit` (flat ground, eaves = ground + 6.2 m → top = hi + 6.4), for
-  hiding replaced trees without changing the draw count; a `parseCourse`
+  hiding replaced trees without changing the draw count (comparing the outer `rnd()` sequence state after the
+  matrix loop, not only the number of spots); a `parseCourse`
   test for the sidecars.
 
 ### Phase 2: what OSM already knows
@@ -240,7 +256,7 @@ roof).
 - `landuse` as a second 20 m bitmap in a sidecar. Edges get the same wobble and road-side split the vineyards use
   (`vineyards.ts` 244–247), so field edges don't staircase across the road. Ground and grass use it: farmland =
   crop or stubble colour with grass tufts suppressed except a mown strip along the tarmac edge, residential = lawn,
-  orchard = scattered fruit trees, only outside 150 m or away from DSM crowns (no doubles with Phase 1).
+  orchard = scattered fruit trees, only outside W or away from DSM crowns (no doubles with Phase 1).
 - `roof:shape` where tagged (2 %); everywhere else Phase 1 decides flat or pitched.
 - **Roof colour** from the orthophoto: median of the sunlit (upper half by brightness) pixels in the footprint shrunk
   by 1.5 m (fine here: it is colour, not height), mapped into 3–4 golden-hour-calibrated classes (as in
@@ -285,7 +301,8 @@ still look wrong.
   shader with smooth filtering of the decoded colour, not of indices), cap 400 KB. Cropped to the tiles the 300 m
   strip touches, and its GPU upload happens **after the first frame** (an uncropped 2 200 × 1 750 RGBA texture is
   ~15 MB and `texImage2D` runs on the main thread); its blend weight then fades 0 → 1 over 3 s, so field colours
-  shift slowly instead of snapping (the only change after the first frame in this plan). Fades out from 250 to 300 m. Does not repaint vine rows, road,
+  shift slowly instead of snapping (the only change after the first frame in this plan). The upload's main-thread
+  stall is measured; if it drops a frame mid-ride, the texture is uploaded in tiles over several frames. Fades out from 250 to 300 m. Does not repaint vine rows, road,
   kerbs or woods.
 - **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,
   the user decides whether Phase 3 ships), the ground hue class in the game matches the street photo at ≥ 85 %
