@@ -508,3 +508,10 @@ Problems and decisions taken without asking during the autonomous run through th
       now have no conifers among the game's trees, needleleaved only conifers; the draw is kept. The DSM trees get
       no conifer flag: 0.01 km² isn't worth a format change.
     - Cost: first frame 1 474–1 639 ms, median 1 523 (load 7–9); other courses pixel-identical.
+  - 2b, `tools/roof_colour.py` (after `dsm.py roofs`) → colour class in bits 2-4 of roofs.bin's kind byte; version 4.
+    - The median of the sunlit half of the footprint shrunk by 1.5 m, zoom 18 (497 tiles fetched, 0.2 s apart).
+      Classes from the medians' spread (the orthophoto is bright and slightly blue: a sunlit anthracite roof reads
+      105–125): red 1 534, brown 1 228, anthracite 1 527, grey 3 183, guess kept 35 (green: moss or a crown).
+      Drawn in the game's own golden-hour roof palette (`ROOF_CLASS`, placement.ts); the guess's draw is kept.
+    - Deviation: no lean shift for buildings over 12 m (about 1 %); sampled where they stand.
+    - `roof:shape=flat` over a DSM-pitched reading: 1 building. Pitched tags over a flat reading are left to the DSM.

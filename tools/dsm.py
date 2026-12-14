@@ -8,6 +8,8 @@ build_course.py (and vine_rows.py, horizon.py); adds sidecars next to heights.bi
 
     python3.11 tools/dsm.py [course] [roofs|trees] [--w 150]      (trees need numpy)
 
+After `roofs`, run tools/roof_colour.py: it adds the colour and roof:shape to the kind bytes this writes fresh.
+
 The flight was leaf-on (2026-12-14: closed beech canopy reads 99 % above 10 m), so crowns come straight from the nDSM.
 """
 import json, math, os, random, struct, sys
