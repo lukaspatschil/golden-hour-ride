@@ -589,3 +589,4 @@ Problems and decisions taken without asking during the autonomous run through th
     - The shots show the paint: the bright crop green at fields-13 and the bare-earth cell at km 2 (Look's note)
       both come from that texture.
     - Taken: dsm.py `roofs` now says, when it writes, that roof colours are gone and roof_colour.py must run next.
+    - Proof: tools/.cache/phase2r3/landuse-off-on.png. fields-13 and fields-2.5 are shown with `landuse.paint` switched off (left) and on (right). With paint on, the field beyond the verge at km 13 turns from meadow yellow to the crop green the orthophoto reads.
