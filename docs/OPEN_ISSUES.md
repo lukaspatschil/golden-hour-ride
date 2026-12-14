@@ -651,7 +651,9 @@ Problems and decisions taken without asking during the autonomous run through th
       - Lookouts, round or square as mapped:
         - Stone, with merlons: Schwarzer Turm, Wilhelmswarte, tower 1120803761.
         - Slatted timber: Theresienwarte.
-      - Ruins: rubble walls along the outline in pieces of up to 3 m. The height rises and falls along the wall (two sines), so it reads as worn down, not crenellated. Burgruine Mödling, Augengläser, Amphitheater, Römerwand, Pfefferbüchsel.
+      - Ruins: rubble walls along the outline, built as one 1.2 m strip sampled every ≤ 1.5 m. The top rises and falls along the wall (two sines and a ragged edge) and stays continuous through samples and corners, so there are no notches. Burgruine Mödling, Augengläser, Amphitheater, Römerwand, Pfefferbüchsel.
+      - Stone texture is laid in world metres by the shader (courses about 0.4 m, blocks about 0.6 m), whatever a piece's scale. Faces are projected along their main axis, so round towers wrap too.
+      - Look round 1 NOT OK: the earlier 3 m flat-topped pieces read as battlements, and the texture stretched with each instance. Both are fixed; close-ups are in `tools/.cache/sights3-sheet.jpg`.
       - Temple: a plinth, columns round the edge, an entablature and a low hipped roof, cream. Husarentempel.
       - Castles stay houses with their DSM height. buildings.ts gives them their plaster: Sparbach Schönbrunn yellow, Gaaden lime white. The draw is still made, so no other house changes.
     - **Wings:** wings inside a lookout, ruin or temple are hidden (zero scale, after the draws), as for church naves.
@@ -659,4 +661,5 @@ Problems and decisions taken without asking during the autonomous run through th
     - **Placement:** every sight stands on meshH. Beyond 250 m from the route that is the raised canopy surface (terrain.ts), so a Warte clears the wood by its own height, as it does from the road.
     - **Hidden by design:** Augengläser and the 5.9 m tower stand in wood and stay hidden in close views.
     - **Cost:** instanced, one draw per shape and material (six shape-material pairs in all), not one per stone.
-    - **Debug views** (free camera, temporary hook, not committed): `tools/.cache/sights2-sheet.jpg`.
+    - **Debug views** (free camera, temporary hook, not committed): `tools/.cache/sights3-sheet.jpg`.
+    - landmarks.py takes wings only inside a closed outline; an open wall has no inside. This was a Code note; the data is unchanged.

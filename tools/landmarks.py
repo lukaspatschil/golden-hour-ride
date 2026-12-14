@@ -117,7 +117,7 @@ def sights(ways, local, en, S, G, B, T):
         top = max(((S.px(*en(x + 0.5, z + 0.5)) or -1e9), x + 0.5, z + 0.5) for x in range(math.floor(min(xs)), math.ceil(max(xs)))
                   for z in range(math.floor(min(zs)), math.ceil(max(zs))) if len(ring) < 3 or inside(ring, x + 0.5, z + 0.5) or len(ring) == len(g))
         h = float(t['height']) if t.get('height', '').replace('.', '').isdigit() else top[0] - (G.px(*en(top[1], top[2])) or top[0])
-        wings = [j for j, b in enumerate(B) if abs(b[0] - xs[0]) < 120 and abs(b[1] - zs[0]) < 120 and len(ring) > 2 and inside(ring, b[0], b[1])]
+        wings = [j for j, b in enumerate(B) if abs(b[0] - xs[0]) < 120 and abs(b[1] - zs[0]) < 120 and len(ring) < len(g) and inside(ring, b[0], b[1])]      # a closed outline only: an open wall has no inside
         out.append([kind, style, round(h, 1), [round(v, 1) for p in g for v in p], wings])      # g: a closed outline repeats its first point
         print('  %-24s kind %d style %d, %.1f m, %d points, wings %s' % (t.get('name', i), kind, style, h, len(ring), wings))
     return out

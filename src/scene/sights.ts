@@ -21,19 +21,28 @@ export function rect(flat: readonly number[]) {
   return { x: u * c - v * s, z: u * s + v * c, w: Math.max(...us) - Math.min(...us), d: Math.max(...vs) - Math.min(...vs), ang };
 }
 
-/** A ruin's walls: the outline in pieces of up to 3 m, the wall's height rising and falling along it (worn down, not crenellated). */
-export function ruinPieces(flat: readonly number[], h: number) {
-  const P = pts(flat), out: { x: number; z: number; l: number; h: number; ang: number }[] = [], seed = spotRandom(P[0]![0], P[0]![1]) * 6;
+/** A ruin's walls along the outline as one strip 1.2 m thick, sampled every 1.5 m or less: the top rises and falls along
+ *  the wall (two sines and a ragged edge), continuous through every sample and corner, so it reads worn down, not crenellated.
+ *  Pushes triangles (x, y, z) into pos; the foot is 1.5 m in the ground. */
+export function ruinWall(flat: readonly number[], h: number, meshH: (x: number, z: number) => number, pos: number[]) {
+  const P = pts(flat), seed = spotRandom(P[0]![0], P[0]![1]) * 6;
+  const quad = (a: number[], b: number[], c: number[], d: number[]) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
   let run = 0;
   for (let i = 0; i + 1 < P.length; i++) {
-    const [x, z] = P[i]!, [x2, z2] = P[i + 1]!, L = Math.hypot(x2 - x, z2 - z), n = Math.max(1, Math.ceil(L / 3));
-    for (let k = 0; k < n; k++) {
-      const f = (k + 0.5) / n, px = x + (x2 - x) * f, pz = z + (z2 - z) * f, d = run + L * f;
-      out.push({ x: px, z: pz, l: L / n + 0.3, h: h * (0.5 + 0.3 * Math.sin(d / 6 + seed) + 0.2 * Math.sin(d / 2.3 + seed * 2)), ang: Math.atan2(z2 - z, x2 - x) });
+    const [x, z] = P[i]!, [x2, z2] = P[i + 1]!, L = Math.hypot(x2 - x, z2 - z), n = Math.max(1, Math.ceil(L / 1.5));
+    if (L < 0.01) continue;
+    const ox = -(z2 - z) / L * 0.6, oz = (x2 - x) / L * 0.6;
+    let prev: number[][] | null = null;
+    for (let k = 0; k <= n; k++) {
+      const f = k / n, px = x + (x2 - x) * f, pz = z + (z2 - z) * f, d = run + L * f, g = meshH(px, pz);
+      const top = g + h * Math.max(0.15, 0.5 + 0.3 * Math.sin(d / 6 + seed) + 0.2 * Math.sin(d / 2.3 + seed * 2)) + (spotRandom(px, pz) - 0.5) * 0.5;
+      const c = [[px + ox, g - 1.5, pz + oz], [px + ox, top, pz + oz], [px - ox, g - 1.5, pz - oz], [px - ox, top, pz - oz]];      // left foot, left top, right foot, right top
+      if (prev) { quad(prev[0]!, c[0]!, c[1]!, prev[1]!); quad(c[2]!, prev[2]!, prev[3]!, c[3]!); quad(prev[1]!, c[1]!, c[3]!, prev[3]!); }
+      if (k === 0 || k === n) quad(c[0]!, c[2]!, c[3]!, c[1]!);      // the end faces close each run and the corners
+      prev = c;
     }
     run += L;
   }
-  return out;
 }
 
 /** The landmarks the user chose from the sight line sweep (Wienerwald, course.json landmarks.sights; Phase 4): lookout
@@ -49,7 +58,18 @@ export function build(scene: THREE.Scene, sights: readonly Sight[], meshH: (x: n
   tg.fillStyle = '#2a2219'; tg.fillRect(0, 0, 64, 64);
   for (let x = 0; x < 64; x += 8) { tg.fillStyle = `hsl(30, 25%, ${46 + spotRandom(x, 1) * 12}%)`; tg.fillRect(x, 0, 6, 64); }
   const slats = new THREE.CanvasTexture(tc); slats.colorSpace = THREE.SRGBColorSpace; slats.wrapS = slats.wrapT = THREE.RepeatWrapping; slats.repeat.set(3, 6);
-  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, roughness: 0.95 }), timber = new THREE.MeshStandardMaterial({ map: slats, roughness: 0.9 });
+  const stone = new THREE.MeshStandardMaterial({ map: stoneMap, roughness: 0.95, side: THREE.DoubleSide }), timber = new THREE.MeshStandardMaterial({ map: slats, roughness: 0.9 });
+  stone.onBeforeCompile = sh => {      // stone laid in world metres (courses ~0.4 m), whatever an instance's scale
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      {
+        mat4 m = modelMatrix;
+        #ifdef USE_INSTANCING
+        m = m * instanceMatrix;
+        #endif
+        vec3 wp = (m * vec4(position, 1.0)).xyz, wn = normalize(mat3(m) * normal);
+        vMapUv = (abs(wn.y) > 0.7 ? wp.xz : vec2(abs(wn.x) > abs(wn.z) ? wp.z : wp.x, wp.y)) / 5.7;      // by the face's main axis, so a round tower wraps too
+      }`);
+  };
   const pale = new THREE.MeshStandardMaterial({ color: 0xeee3c6, roughness: 0.85 }), roofMat = new THREE.MeshStandardMaterial({ color: 0x4d4f52, roughness: 0.7 });
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), cyl = new THREE.CylinderGeometry(1, 1, 1, 16).translate(0, 0.5, 0);
   const hip = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0);      // a pyramid on a unit square
@@ -60,11 +80,12 @@ export function build(scene: THREE.Scene, sights: readonly Sight[], meshH: (x: n
     list[2].push(m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, -ang), new THREE.Vector3(sx, sy, sz)).clone());
   };
   let n = 0;
+  const ruin: number[] = [];
   for (const [kind, style, h, flat] of sights) {
     if (kind === CASTLE) continue;
     n++;
     if (kind === RUIN) {
-      for (const p of ruinPieces(flat, h)) put(box, stone, p.x, meshH(p.x, p.z) - 1.5, p.z, p.l, p.h + 1.5, 1.2, p.ang);
+      ruinWall(flat, h, meshH, ruin);
       continue;
     }
     const r = rect(flat), y = meshH(r.x, r.z) - 1, P = pts(flat);
@@ -106,6 +127,11 @@ export function build(scene: THREE.Scene, sights: readonly Sight[], meshH: (x: n
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((m, i) => im.setMatrixAt(i, m));
     im.castShadow = im.receiveShadow = true; im.frustumCulled = false; group.add(im);
+  }
+  if (ruin.length) {
+    const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(ruin, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(ruin.length / 3 * 2), 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, stone); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m);
   }
   scene.add(group);
   return { sights: n, draws: group.children.length };

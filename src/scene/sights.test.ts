@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => Object.assign(globalThis, { innerHeight: 800, devicePixelRatio: 1, document: { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }), width: 0, height: 0 }) } }));
 import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { build, rect, ruinPieces, LOOKOUT, RUIN, TEMPLE, CASTLE, STONE, TIMBER, ROOFED, WHITE } from './sights';
+import { build, rect, ruinWall, LOOKOUT, RUIN, TEMPLE, CASTLE, STONE, TIMBER, ROOFED, WHITE } from './sights';
 
 describe('the Wienerwald sights', () => {
   it('boxes an outline along its longest edge', () => {
@@ -11,10 +11,16 @@ describe('the Wienerwald sights', () => {
     expect(r.x).toBeCloseTo(4); expect(r.z).toBeCloseTo(6);
   });
 
-  it('breaks a ruin into wall pieces of up to 3 m, none higher than the sight', () => {
-    const p = ruinPieces([0, 0, 10, 0, 10, 3], 8);
-    expect(p).toHaveLength(4 + 1);
-    expect(p.every(q => q.h > 0 && q.h <= 8 && q.l <= 3.3)).toBe(true);
+  it('runs a ruin wall as one strip whose top rises and falls without a step', () => {
+    const pos: number[] = [];
+    ruinWall([0, 0, 10, 0], 8, () => 0, pos);
+    expect(pos.length).toBe((7 * 3 + 2) * 6 * 3);      // 7 steps of 1.43 m, front, back and top each; two end faces
+    const tops = new Map<number, Set<number>>();
+    for (let i = 0; i < pos.length; i += 3) if (pos[i + 1]! > 0) tops.set(Math.round(pos[i]! * 100), (tops.get(Math.round(pos[i]! * 100)) ?? new Set()).add(pos[i + 1]!));
+    expect([...tops.values()].every(t => t.size === 1)).toBe(true);      // one top height at each sample: no notch
+    const ys = [...tops.entries()].sort((a, b) => a[0] - b[0]).map(e => [...e[1]][0]!);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(8.25); expect(Math.min(...pos.filter((_, i) => i % 3 === 1))).toBe(-1.5);
+    expect(ys.slice(1).every((y, i) => Math.abs(y - ys[i]!) < 0.3 * 8)).toBe(true);
   });
 
   it('builds every kind but the castle, which stays a house', () => {
