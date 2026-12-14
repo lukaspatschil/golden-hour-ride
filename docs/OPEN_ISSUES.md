@@ -629,3 +629,19 @@ Problems and decisions taken without asking during the autonomous run through th
       - `TIMING P4 aqueduct` 1.1–1.2 ms (share 10 ms).
       - First frame: 1 618–1 885 ms, but under a load average of 22–26 (other agents running). The plan wants it under 4, so this is not a valid measurement; retake before the review.
       - Gate 76/76. Other courses pixel-identical.
+  - **Visibility sweep** (`tools/sightlines.py`, 26 s).
+    - Method: sight lines every 50 m of the route, from 1.5 m over the road to each landmark's highest DSM pixel, checked against the DSM every 4 m, out to 4 km.
+    - Candidates: the 29 OSM castles, ruins, towers, viewpoints and monuments in the cached query (masts and cooling towers left out).
+    - Seen from the road (viewpoints, closest seen, km):
+      - Wilhelmswarte: 46, 2 080 m, km 2.75–8.5 (a speck). Not drawn.
+      - A 6.6 m tower (way 1120803761): 32, 274 m, km 3.85–6.8. Drawn as a house.
+      - Jagdschloss Gaaden: 24, 658 m, km 14.2–17.35. Drawn as a 5.6 m house.
+      - Theresienwarte: 18, 2 138 m, km 6.4–7.65. Drawn as a house.
+      - Burgruine Mödling: 11, 291 m, km 27.1–28.55. Drawn as a windowed house.
+      - Schwarzer Turm: 10, 133 m, km 28.55–29.25. Drawn as a 5.6 m house.
+      - Schloss Sparbach: 10, 235 m, km 18.3–20.3. Drawn as a house.
+      - Husarentempel, Augengläser, Sittnerwarte: 4 each.
+      - Amphitheater, Pfefferbüchsel: 3 each.
+      - Römerwand and two bell towers: 1 each.
+    - Not seen (wood or ridge in the way): Burg Liechtenstein, Schloss Liechtenstein, Ruine Scharfeneck, Anna Höhe, Mozarttempel, Ferdinand-Raimund-Aussicht, Bergfried.
+    - The list goes to the user before any of these is built.
