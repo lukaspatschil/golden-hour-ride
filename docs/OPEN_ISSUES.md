@@ -558,3 +558,11 @@ Problems and decisions taken without asking during the autonomous run through th
       - No tower is drawn without its nave.
       - The basemap.at credit now reads "Vine rows, fields and roof colours" (`vine_rows.CREDIT` too).
     - Wienerwald version 6. Gate 76/76. Other courses pixel-identical: valley differed on one run and was identical on the rerun.
+  - Look OK (round 1). Notes:
+    - Acted on:
+      - Read anthracite and grey roofs are now a warm dark (`ROOF_CLASS`), as the cool hue read lavender in the low sun. A sky-lit pale roof still shows on some guessed roofs.
+      - Review shots now go to tools/.cache/phase2r2, because the e2e runs clear test-results/.
+    - Left:
+      - Village lawn under DSM canopy on wooded slopes (forest-24.35, roofs-28.4). The paint knows OSM woods, not the DSM crowns; for Phase 3, whose ground colour replaces it there.
+      - A bare-earth cell at km 2 from the older orthophoto.
+      - A stubby tower at church-29.25: the DSM says 30.4 m, and the shaft isn't stretched past the measurement.

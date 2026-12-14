@@ -33,7 +33,7 @@ const ROOFS = [[0.03, 0.65, 0.36], [0.04, 0.62, 0.31], [0.05, 0.6, 0.4], [0.035,
 export const wallHSL = (r: number): [number, number, number] => [... WALLS[Math.floor(r * WALLS.length) % WALLS.length]!];
 export const roofHSL = (r: number): [number, number, number] => [... ROOFS[Math.floor(r * ROOFS.length) % ROOFS.length]!];
 /** A roof's colour class from the orthophoto (tools/roof_colour.py: 1 red, 2 brown, 3 anthracite, 4 grey), in the golden-hour palette above. */
-export const ROOF_CLASS: readonly (readonly [number, number, number])[] = [ROOFS[0], ROOFS[0], ROOFS[3], ROOFS[4], [0.6, 0.03, 0.42]];
+export const ROOF_CLASS: readonly (readonly [number, number, number])[] = [ROOFS[0], ROOFS[0], ROOFS[3], [0.08, 0.05, 0.13], [0.08, 0.03, 0.3]];      // the read anthracite and grey warm and dark: a cool hue reads lavender in the low sun
 
 /** A fixed number in [0, 1) for a spot, so the trees' clearing and the drawn house agree on its storeys. */
 export const spotRandom = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
