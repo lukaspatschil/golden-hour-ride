@@ -484,3 +484,27 @@ Problems and decisions taken without asking during the autonomous run through th
         **For Phase 2:** test real trees only against the houses `houseFit` moved (the build already masks every
         OSM house + 2 m), which gives those back at no cost.
       - St. Nikolaus is not drawn, so its tower can't be checked (moved to Phase 2).
+- **Phase 2 (what OSM already knows)**, Wienerwald version 3.
+  - Overpass: overpass-api.de bans this machine; kumi.systems and private.coffee answered with a database fault on
+    their side, openstreetmap.ru and osm.jp not at all. The landuse query was fetched once from z.overpass-api.de
+    (it answered "at capacity", not "banned"), cached as `tools/.cache/osm/wienerwald/landuse.json`; no more
+    requests go there, as it is likely the same service. Nodes (shrines, crosses) are not cached: see 2c.
+  - St. Nikolaus is drawn after all: building 3506 (17.7 × 14.7 m, OSM 13 m) is the plain three-storey "house" in
+    the middle of the church shot. Phase 0's "not drawn" read it as a house. No build rerun needed; 2c gives it a
+    church's shape.
+  - 2a, `tools/landuse.py` → `landuse.bin` (233 KB, one byte per 20 m grid point):
+    - Landuse: meadow and grass 8.3 km², farmland 5.3, residential 11.6, allotments 0.1, orchard 0.0 (12 tiny
+      ways: no orchard trees drawn, the DSM trees stand there already). Later classes win where two overlap, so a
+      meadow or field inside a village's outline is the meadow or field.
+    - The 40 landuse sample points: wood 17, residential 7, vine 6, meadow 6, farmland 3, nothing mapped 1.
+    - Fields: the ground per 20 m cell from the orthophoto at zoom 16 (146 tiles), as vine_rows reads the alleys:
+      10 066 crop, 1 302 straw or stubble, 1 896 bare earth cells. Per cell, not per polygon: one mapped farmland
+      often holds several fields (first try, by polygon, painted the green field at km 13 as bare earth).
+    - Ground: fields in their colour with drill lines up close, villages and allotments a mown lawn tone. Edges
+      waver as the vineyards' do. Deviation: no road-side split; within 5–9 m of the road the paint fades out, so
+      the verge stays verge and nothing crosses the tarmac. No meadow tufts on fields, lawns and allotments; the
+      verge there is the mown strip (the grass and meadow predicates are read after their draws: no shared draw moves).
+    - `leaf_type`: woods mapped needleleaved 0.01 km², broadleaved 7.9 km² (most woods untagged). Broadleaved woods
+      now have no conifers among the game's trees, needleleaved only conifers; the draw is kept. The DSM trees get
+      no conifer flag: 0.01 km² isn't worth a format change.
+    - Cost: first frame 1 474–1 639 ms, median 1 523 (load 7–9); other courses pixel-identical.

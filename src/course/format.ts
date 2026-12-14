@@ -18,16 +18,24 @@ export interface CourseFile {
   /** sidecars from BEV's surface model (Wienerwald, tools/dsm.py), fetched with heights.bin: roofs per osm.buildings entry,
    *  real trees within w m of the road */
   dsm?: { roofs?: string; trees?: string; w?: number };
+  /** sidecar (Wienerwald, tools/landuse.py): one byte per terrain grid point, the landuse class (LANDUSE) in bits 0-2,
+   *  a wood mapped needleleaved in bit 3, broadleaved in bit 4 */
+  landuse?: string;
 }
 
-/** Per osm.buildings entry, from the DSM: kind 0 none (keep the guess), 1 flat, 2 pitched; absolute eaves and ridge, m. */
-export interface Roofs { kind: Uint8Array; eaves: Float32Array; ridge: Float32Array }
+/** landuse.bin's classes, bits 0-2 */
+export const LANDUSE = { none: 0, meadow: 1, farmland: 2, orchard: 3, allotments: 4, residential: 5 } as const;
+export const NEEDLE = 8, BROAD = 16;
+
+/** Per osm.buildings entry, from the DSM: kind 0 none (keep the guess), 1 flat, 2 pitched; absolute eaves and ridge, m;
+ *  colour from the orthophoto (tools/roof_colour.py), 0 unknown, else a ROOF_CLASS index. */
+export interface Roofs { kind: Uint8Array; eaves: Float32Array; ridge: Float32Array; colour: Uint8Array }
 /** Real trees from the DSM: x, z (m, course frame), height and crown radius (m), one per index. */
 export interface DsmTrees { x: Float32Array; z: Float32Array; h: Float32Array; r: Float32Array; w: number }
 
 /** A checked course: the file, plus the decoded ground heights in metres (nx · nz, row by row) when it has terrain. */
-export interface Course { file: CourseFile; heights: Float32Array | null; roofs?: Roofs | null; trees?: DsmTrees | null }
-export type Sidecars = { roofs?: ArrayBuffer | null; trees?: ArrayBuffer | null };
+export interface Course { file: CourseFile; heights: Float32Array | null; roofs?: Roofs | null; trees?: DsmTrees | null; landuse?: Uint8Array<ArrayBuffer> | null }
+export type Sidecars = { roofs?: ArrayBuffer | null; trees?: ArrayBuffer | null; landuse?: ArrayBuffer | null };
 
 /** Check a course file against its registry entry and decode heights.bin. Throws an Error a person can read. */
 export function parseCourse(entry: CourseEntry, json: unknown, bin: ArrayBuffer | null, side: Sidecars = {}): Course {
@@ -47,17 +55,23 @@ export function parseCourse(entry: CourseEntry, json: unknown, bin: ArrayBuffer 
   const q = new DataView(bin!), h = new Float32Array(t.nx * t.nz);
   for (let i = 0; i < h.length; i++) h[i] = t.min + q.getUint16(i * 2, true) / 65535 * (t.max - t.min);
   return { file: f, heights: h, roofs: f.dsm?.roofs ? roofsOf(side.roofs, f.osm?.buildings.length ?? 0, bad) : null,
-    trees: f.dsm?.trees ? treesOf(side.trees, t, f.dsm.w ?? 0, bad) : null };
+    trees: f.dsm?.trees ? treesOf(side.trees, t, f.dsm.w ?? 0, bad) : null,
+    landuse: f.landuse ? landuseOf(side.landuse, t.nx * t.nz, bad) : null };
 }
 
-/** roofs.bin: float32 lo, hi, uint32 count, then per building uint16 eaves, uint16 ridge (lo..hi), uint8 kind. */
+function landuseOf(b: ArrayBuffer | null | undefined, n: number, bad: (why: string) => never): Uint8Array<ArrayBuffer> {
+  if (!b || b.byteLength !== n) bad(`landuse.bin should be ${n} bytes, one per grid point, not ${b?.byteLength ?? 0}`);
+  return new Uint8Array(b!);
+}
+
+/** roofs.bin: float32 lo, hi, uint32 count, then per building uint16 eaves, uint16 ridge (lo..hi), uint8 kind (bits 0-1) and colour (bits 2-4). */
 function roofsOf(b: ArrayBuffer | null | undefined, n: number, bad: (why: string) => never): Roofs {
   if (!b || b.byteLength < 12) bad('roofs.bin is missing');
   const q = new DataView(b!), lo = q.getFloat32(0, true), hi = q.getFloat32(4, true), count = q.getUint32(8, true);
   if (count !== n || b!.byteLength !== 12 + 5 * n) bad(`roofs.bin should hold ${n} buildings in ${12 + 5 * n} bytes, not ${count} in ${b!.byteLength}`);
-  const r: Roofs = { kind: new Uint8Array(n), eaves: new Float32Array(n), ridge: new Float32Array(n) };
+  const r: Roofs = { kind: new Uint8Array(n), eaves: new Float32Array(n), ridge: new Float32Array(n), colour: new Uint8Array(n) };
   for (let i = 0, o = 12; i < n; i++, o += 5) {
-    r.eaves[i] = lo + q.getUint16(o, true) / 65535 * (hi - lo); r.ridge[i] = lo + q.getUint16(o + 2, true) / 65535 * (hi - lo); r.kind[i] = q.getUint8(o + 4);
+    r.eaves[i] = lo + q.getUint16(o, true) / 65535 * (hi - lo); r.ridge[i] = lo + q.getUint16(o + 2, true) / 65535 * (hi - lo); r.kind[i] = q.getUint8(o + 4) & 3; r.colour[i] = q.getUint8(o + 4) >> 2;
   }
   return r;
 }
@@ -80,8 +94,8 @@ export async function loadCourse(entry: CourseEntry, get: typeof fetch = fetch):
   const v = `?v=${entry.version}`;   // a new course version must not come from the browser's cache
   const json = await (await ok(entry.dataUrl + v)).json() as CourseFile;
   const near = (name: string | undefined) => name ? ok(entry.dataUrl.replace(/[^/]*$/, name) + v).then(r => r.arrayBuffer()) : Promise.resolve(null);
-  const [bin, roofs, trees] = await Promise.all([json?.terrain ? near(json.terrain.heights) : null, near(json?.dsm?.roofs), near(json?.dsm?.trees)]);   // the sidecars come alongside heights.bin
-  const t0 = performance.now(), course = parseCourse(entry, json, bin, { roofs, trees });
+  const [bin, roofs, trees, landuse] = await Promise.all([json?.terrain ? near(json.terrain.heights) : null, near(json?.dsm?.roofs), near(json?.dsm?.trees), near(json?.landuse)]);   // the sidecars come alongside heights.bin
+  const t0 = performance.now(), course = parseCourse(entry, json, bin, { roofs, trees, landuse });
   if (json?.dsm) console.log(`TIMING P1 decode ${Math.round(performance.now() - t0)} ms: roofs ${roofs?.byteLength ?? 0} B, trees ${trees?.byteLength ?? 0} B`);
   return course;
 }

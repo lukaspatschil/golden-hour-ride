@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { rnd, canvas2d, fbm, U } from './util';
 import { LIGHT_COLOURS, type Lights, type Chalet } from './christmas';
 import type { RealCourse } from './real-course';
+import { BROAD, NEEDLE } from '../course/format';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 import { houseFit, nearRoute, spotRandom, treesPer } from '../course/placement';
@@ -168,7 +169,9 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   const shade = forest ? nearRoute(road.P, 150) : null;
   // copses among the vineyards are oak, ash and shrubs: no spruce within 40 m of a vine
   const byVines = (x: number, z: number) => !!real && [[-40, 0], [40, 0], [0, -40], [0, 40], [0, 0]].some(([a, b]) => real.vine(x + a!, z + b!));
-  const kind = spots.map(([x, , z], i) => shade ? (rnd() < 0.25 && i >= broad && !byVines(x, z) ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
+  // a wood the map calls needleleaved is conifer, broadleaved beech (landuse.bin); the draw is made either way, so nothing else moves
+  const leaf = (x: number, z: number, r: number) => { const u = real?.use(x, z) ?? 0; return u & NEEDLE ? true : u & BROAD ? false : r < 0.25; };
+  const kind = spots.map(([x, , z], i) => shade ? (leaf(x, z, rnd()) && i >= broad && !byVines(x, z) ? 2 : 0) + (shade(x, z) ? 0 : 1) : 0);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33251a, roughness: 1 });
   const beechMat = forest ? new THREE.MeshStandardMaterial({ color: 0x3e3b36, roughness: 0.95 }) : trunkMat;      // the Wienerwald's beeches: smooth silver-grey bark
   const pineMat = new THREE.MeshStandardMaterial({ map: boughMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.9 });

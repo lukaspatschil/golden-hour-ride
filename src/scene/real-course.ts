@@ -13,13 +13,15 @@ export interface RealCourse {
   /** per grid cell: the vine rows' direction in degrees (0–179), NO_ROWS in a vineyard without visible rows, NOT_VINE elsewhere */ rows: Uint8Array;
   /** per grid cell: the ground between the rows in the photo, 0 grass, 1 straw, 2 earth */ alleys: Uint8Array;
   /** from BEV's surface model (Wienerwald): roofs per osm.buildings entry, real trees near the road */ roofs: Roofs | null; trees: DsmTrees | null;
+  /** landuse.bin (Wienerwald), one byte per grid cell, or null */ landuse: Uint8Array<ArrayBuffer> | null;
+  /** the landuse byte at the nearest grid point (0 off the grid or without landuse.bin) */ use(x: number, z: number): number;
 }
 
 export const NO_ROWS = 255, NOT_VINE = 254;
 const bytes = (b64: string) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
 
 /** The surveyed ground and map of a course, or null when the scene invents the ground (the valley). */
-export function realCourse({ file: f, heights, roofs = null, trees = null }: Course): RealCourse | null {
+export function realCourse({ file: f, heights, roofs = null, trees = null, landuse = null }: Course): RealCourse | null {
   const t = f.terrain;
   if (!t || !heights) return null;
   const { x0, z0, cell, nx, nz } = t;
@@ -37,7 +39,11 @@ export function realCourse({ file: f, heights, roofs = null, trees = null }: Cou
   }
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys, roofs, trees,
+    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys, roofs, trees, landuse,
+    use: (x, z) => {
+      const ix = Math.round((x - x0) / cell), iz = Math.round((z - z0) / cell);
+      return !landuse || ix < 0 || iz < 0 || ix >= nx || iz >= nz ? 0 : landuse[iz * nx + ix]!;
+    },
   };
 }
 

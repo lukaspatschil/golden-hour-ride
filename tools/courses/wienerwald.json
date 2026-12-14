@@ -1,7 +1,7 @@
 {
   "id": "wienerwald",
   "name": "Wienerwald",
-  "version": 2,
+  "version": 3,
   "source": "tools/sources/wienerwald.gpx",
   "heights": "at-dgm",
   "side": "right",

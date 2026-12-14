@@ -16,6 +16,10 @@ describe('realCourse on a grid that is neither square nor centred', () => {
     expect(demH(real, 115, -45)).toBeCloseTo(615);
   });
   it('holds the edge value outside the grid', () => expect(demH(real, 500, 500)).toBeCloseTo(1120));
+  it('gives the landuse byte at the nearest grid point, 0 off the grid or without landuse.bin', () => {
+    const r = realCourse({ file, heights: h, landuse: Uint8Array.from([0, 5, 2 | 32, 8, 16, 1]) })!;
+    expect([r.use(114, -50), r.use(121, -46), r.use(100, -40), r.use(300, 0), real.use(110, -50)]).toEqual([5, 34, 8, 0, 0]);
+  });
   it('finds the woodland point and nothing outside', () => {
     expect(real.wood(120, -40)).toBe(true);
     expect(real.wood(100, -50)).toBe(false);

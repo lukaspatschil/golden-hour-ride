@@ -51,6 +51,9 @@ describe('parseCourse', () => {
     const one = new DataView(roofs.buffer.slice(0)); one.setUint32(8, 1, true);           // the right size, the wrong count
     expect(() => parseCourse(valley, f, new ArrayBuffer(8), { roofs: one.buffer, trees: trees.buffer })).toThrow(/roofs.bin should hold 2 buildings/);
     expect(parseCourse(valley, { ...f, dsm: undefined }, new ArrayBuffer(8)).roofs).toBeNull();      // a course without them is as before
+    const g = { ...f, landuse: 'landuse.bin' };
+    expect([...parseCourse(valley, g, new ArrayBuffer(8), { roofs: roofs.buffer, trees: trees.buffer, landuse: Uint8Array.from([5, 2 | 64, 8, 0]).buffer }).landuse!]).toEqual([5, 66, 8, 0]);
+    expect(() => parseCourse(valley, g, new ArrayBuffer(8), { roofs: roofs.buffer, trees: trees.buffer, landuse: new ArrayBuffer(3) })).toThrow(/landuse.bin should be 4 bytes/);
   });
 });
 

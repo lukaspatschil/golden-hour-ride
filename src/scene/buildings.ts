@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
-import { houseFit, pitched, roofHSL, spotRandom, wallHSL } from '../course/placement';
+import { houseFit, pitched, ROOF_CLASS, roofHSL, spotRandom, wallHSL } from '../course/placement';
 import { PAVE, type Road } from './road';
 import type { Terrain } from './terrain';
 
@@ -20,7 +20,7 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
   const R = real.roofs;
   return real.osm.buildings.flatMap((b, i) => {
     const fit = houseFit(b, roadAt, ground, R ? { kind: R.kind[i]!, eaves: R.eaves[i]!, ridge: R.ridge[i]! } : undefined);
-    return fit ? [{ b, fit }] : [];
+    return fit ? [{ b, fit: { ...fit, colour: R?.colour[i] ?? 0 } }] : [];
   });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */
@@ -114,7 +114,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const span = fit, h = w * d <= 20 && !fit.kind ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels (unless the surface model measured it)
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
-    const wall = wallHSL(rnd()), roofC = roofHSL(rnd());
+    const wall = wallHSL(rnd()), guess = roofHSL(rnd()), seen = fit.colour ? ROOF_CLASS[fit.colour]! : null, roofC = seen ?? guess;      // the photo's colour where it was read; the draw is made either way
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
       const hutTop = span.top - fit.h + (fit.kind ? fit.h : Math.min(fit.h, 2.8)), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
       shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, hutTop - span.base, d)));      // one storey, whatever the map's default height
@@ -140,7 +140,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
       gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
     } else if (peaked) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, fit.kind ? rr : Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
-    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen
+    else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, seen ? tile.setHSL(...seen) : tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen, unless the photo shows otherwise
   });
   walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;
   for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds, shed]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }

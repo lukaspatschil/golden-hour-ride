@@ -21,6 +21,8 @@ import * as grass from './scene/grass';
 import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
 import * as vineyards from './scene/vineyards';
+import * as landuse from './scene/landuse';
+import { LANDUSE } from './course/format';
 import * as tracks from './scene/tracks';
 import * as horizon from './scene/horizon';
 import { buildChalets, buildLights, buildSnowman, type Lights } from './scene/christmas';
@@ -99,6 +101,9 @@ const road = roads.line(course.file), LEN = road.len;
 const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!real && ENTRY.scenery.includes('forest'));
 if (course.file.far) horizon.build(scene, course.file.far, ground);
+if (real?.landuse) landuse.paint(ground, real);
+// fields, villages and allotments (landuse.bin): no meadow tufts, a mown strip by the tarmac
+const tilled = real?.landuse ? (x: number, z: number) => { const c = real.use(x, z) & 7; return c === LANDUSE.farmland || c === LANDUSE.residential || c === LANDUSE.allotments; } : null;
 const tarmac = roads.build(scene, road, img, XMAS);
 const houses = real && ENTRY.scenery.includes('town') ? buildings.drawn(real, road, ground.meshH) : undefined;
 const cells = real && ENTRY.scenery.includes('vines') ? vineyards.inRows(real, road, ground.tRoad!) : undefined, rowsAt = cells?.at;
@@ -107,11 +112,11 @@ const yard = paved && loneYard && ((x: number, z: number) => paved(x, z) || lone
 const kerb = paved && tarmac.pave(paved, ground.meshH);      // town streets have pavements; a lone chapel or hut by the vines doesn't
 const mown = rowsAt || yard ? (x: number, z: number) => !!(rowsAt?.(x, z) || yard?.(x, z)) : undefined;      // vine rows, gardens and yards
 const onKerb = kerb && ((x: number, z: number) => yard!(x, z) || kerb(x, z));      // no verge tufts on a pavement laid past a park
-const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) || !!onKerb?.(x, z) : mown, onKerb || yard || undefined);
+const verge = grass.build(scene, road, ground, XMAS, real && ENTRY.scenery.includes('forest') ? (x, z) => !!mown?.(x, z) || real.wood(x, z) || !!onKerb?.(x, z) || !!tilled?.(x, z) : mown, onKerb || yard || undefined);
 const built: Record<string, unknown> = {};       // build counts, for checking
 let stamps: sheep.Stamp[] = [];
 if (real && ENTRY.scenery.includes('sheep')) { const sh = sheep.build(scene, road, ground, real); stamps = sh.stamps; Object.assign(built, sh.built); }
-const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, mown, real && ENTRY.scenery.includes('forest') ? (x, z) => real.wood(x, z) : undefined);     // no meadow tufts on the forest floor
+const meadow = pasture.build(scene, road, ground, verge, stamps, XMAS, mown, real && ENTRY.scenery.includes('forest') ? (x, z) => real.wood(x, z) || !!tilled?.(x, z) : undefined);     // no meadow tufts on the forest floor, a field or a lawn
 const xl: Lights = { p: [], c: [] };
 const chalets = XMAS ? buildChalets(scene, road, ground, xl) : [];
 if (XMAS) built['chalets'] = chalets.length;
