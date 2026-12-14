@@ -489,9 +489,10 @@ Problems and decisions taken without asking during the autonomous run through th
     their side, openstreetmap.ru and osm.jp not at all. The landuse query was fetched once from z.overpass-api.de
     (it answered "at capacity", not "banned"), cached as `tools/.cache/osm/wienerwald/landuse.json`; no more
     requests go there, as it is likely the same service. Nodes (shrines, crosses) are not cached: see 2c.
-  - St. Nikolaus is drawn after all: building 3506 (17.7 × 14.7 m, OSM 13 m) is the plain three-storey "house" in
-    the middle of the church shot. Phase 0's "not drawn" read it as a house. No build rerun needed; 2c gives it a
-    church's shape.
+  - St. Nikolaus is drawn: building 3506 (17.7 × 14.7 m, OSM 13 m), in the second row 95 m from the church shot's
+    camera. (A first reading here took it for the three-storey house in the middle of that shot; that house is 3598
+    in the first row, and it and 3597 hide the church.) 2c gives 3506 a church's shape; its tower (DSM 16.1 m) stays
+    below the first row's roofs from the road, as in the photo pair, where no tower shows either.
   - 2a, `tools/landuse.py` → `landuse.bin` (233 KB, one byte per 20 m grid point):
     - Landuse: meadow and grass 8.3 km², farmland 5.3, residential 11.6, allotments 0.1, orchard 0.0 (12 tiny
       ways: no orchard trees drawn, the DSM trees stand there already). Later classes win where two overlap, so a
@@ -538,3 +539,12 @@ Problems and decisions taken without asking during the autonomous run through th
     - Not done: the road-outline mask for street trees (km 8.0, forest-21, trees-0.935). The DSM finds them as
       crowns overhanging the road; masking needs the real carriageway width, which the course does not have
       (OSM `width` is on few ways). Left as is.
+  - Checks (tools/landuse_check.py, tools/roof_check.py → test-results/phase2/landuse.html, roofs.html; ref sheet
+    test-results/phase2/index.html, before: tools/.cache/phase1r2):
+    - Landuse, 40 points against the orthophoto: 37 match (92.5 %, target 85 %). Misses: #9 residential under a
+      wood edge, #11 vineyard on a wood edge, #21 meadow on a crop field (tram lines).
+    - Roof form, 20 photo buildings against the orthophoto: 16 (target 16). The DSM read none for 3 (#3 under trees,
+      #7 and #8 small sheds: the guess stays), and #16 is drawn pitched where the orthophoto shows a pale flat roof
+      (a stepped block; DSM 3.1 m eaves to ridge).
+    - Roof colour against the street photos: left to the Map reviewer. Phase 1 found 8 of the 20 hidden or out of
+      frame, so "16 of 20" can't be reached on photos; the target is read as 16/20 of the judgeable ones (12 → 10).
