@@ -1,10 +1,10 @@
 # Wienerwald: closer to the real place
 
-Status: revision 10 (2026-12-14), after rounds 1–9 of the plan review (round 6: Map OK, Code and Look NOT OK,
+Status: **approved**, revision 10 (2026-12-14), after rounds 1–9 of the plan review (round 6: Map OK, Code and Look NOT OK,
 both on swapping trees after the start; the user chose: all trees before the first frame, no swap during the ride.
 Round 7: all three NOT OK on fixed distances that don't follow the strip width, and on start-time headroom.
 Round 8: Look OK, Code OK, Map NOT OK on when the tree windows are fixed; round 9: Map NOT OK on one leftover
-line about the same.) Waiting for the three reviewers' OK.
+line about the same. Round 10: Look OK, Map OK, Code OK; their notes worked in.)
 
 ## Goal
 
@@ -134,8 +134,10 @@ logged (rule 5), and today's tree instance count per set (pine, broadleaf, OSM, 
      today, so other courses are identical by construction. Under `?theme=christmas` (other sun) the client walks
      as today. It stores only `shade[k]` on the terrain's own vertex grid (`NX`×`NZ`, same `X0`…`Z1`; no
      resampling), with a header holding the grid, the sun elevation and azimuth (`SUN_ELEV`/`SUN_AZ`) and a hash of
-     its inputs (`heights.bin`, wood bitmap, road, `terrain.ts`); on any mismatch the client walks as today. The build
-     regenerates it whenever `course.json` or `heights.bin` is rebuilt. Generating it in Node needs the `RealCourse`
+     its inputs (`heights.bin`, wood bitmap, road, and the terrain-related source files: `terrain.ts`, the noise module
+     with `fbm`, `placement.ts` with `nearRoute`, the road's `nearRoad`); on any mismatch the client walks as today. The build
+     regenerates it whenever `course.json`, `heights.bin` or any of those source files change. It replaces only the
+     walk: the cavity darkening (`cav`) still runs in the client, and Phase 0 times the two separately. Generating it in Node needs the `RealCourse`
      wood bitmap, `road.nearRoad` and the `tRoad` bake mask, not just `canopy()`. Its fetch time and size (~240 KB)
      are measured, not just the CPU saved; the Map and Look baselines are retaken if Wienerwald's pixels change.
   3. The `route` JSON parse (likely 5–15 ms, not counted on).
@@ -235,8 +237,8 @@ Every distance below follows W.
   opacity).
 - Shadows: DSM trees follow the same `shade()` rule as today's trees (`pines.ts`, `nearRoute(road.P, 150)`), not a
   distance of their own; the seam shot is taken with the W edge in sunlight.
-- Cap: DSM trees scale with `per` (`treesPer(road.len)`, fixed by course length) like the scatter, thinned by spot
-  hash, never by distance; the cap is counted with Wienerwald's `per`. All instances, including zero-scaled ones (they still run the vertex and shadow passes), no more than
+- Cap: `per` (`treesPer(road.len)`, fixed by course length) only sets the cap count, as it sets today's scatter
+  count; DSM trees are real positions and are never thinned by it. All instances, including zero-scaled ones (they still run the vertex and shadow passes), no more than
   today's count + 30 % (Phase 0 count). Applied in `build_course.py` at full extraction, so trees that can't be
   drawn are never shipped. If it binds, W narrows (above); outer DSM trees are never dropped on their own, which
   would leave a band where scatter is thinned and no real trees stand. Expected DSM tree count and sidecar size are

@@ -300,3 +300,11 @@ Problems and decisions taken without asking during the autonomous run through th
 - `townHouses` paves exactly the kerb points r15's rule did (3 far sheds moved to lone). The loop's seam has no gap (point 0 is paved).
 - Grass asks the kerb only within 4.8 m (`d > 4.8` first).
 - Remaining polish, deliberately left: plinth texture on hillside houses, beech bark texture, roof tiles, forest floor litter.
+
+## Realism plan (2026-12-14)
+- `docs/designs/wienerwald-realism.md` approved in round 10 by all three reviewers (look, map fidelity, code and cost;
+  the look reviewer runs on Opus 5.5 since round 5, Gemini dropped at the user's request).
+- User decisions: no scene changes during the ride (round 6: all real trees before the first frame, the strip narrows
+  to fit); order 0 → 1 → 2 → 4 (aqueduct) → 3.
+- Open before Phase 1: BEV flight year/season for Mödling; whether Phase 0 can free ≥ 70 ms of start time (none left
+  today), else the user decides.
