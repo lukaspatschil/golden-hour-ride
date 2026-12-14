@@ -1,7 +1,7 @@
 # Wienerwald: closer to the real place
 
-Status: revision 2 (2026-12-14), after round 1 of the plan review (all three NOT OK; their blocking points are
-worked in below). Waiting for the three reviewers' OK.
+Status: revision 3 (2026-12-14), after rounds 1 and 2 of the plan review (all three NOT OK both times; their
+blocking points are worked in below). Waiting for the three reviewers' OK.
 
 ## Goal
 
@@ -16,8 +16,8 @@ other course renders exactly as before.
 |---|---|---|
 | Route | GPX, OSM | 30.4 km, 2 m points; `route` is 878 KB of the 1.47 MB file |
 | Ground heights | BEV ALS DTM 1 m (CC BY 4.0), range reads from BEV's COGs (`AtDgm` in `tools/build_course.py`) | `heights.bin` 468 KB, 20 m cells |
-| Buildings | OSM building ways: 16 341 in the Overpass cache (whole fetch box), 7 507 after clipping to the course box | rotated boxes; height from `building:levels` where tagged (783 of the 16 341), else guessed |
-| Trees | OSM `natural=tree`: 1 467 in the cache, 1 057 after clipping; wood polygons as a 20 m bitmap | single trees; woods scattered at random inside the bitmap |
+| Buildings | OSM building ways: 16 341 in the Overpass cache (whole fetch box), 7 507 after clipping to the course box; plus 66 multipolygon relations (17 with levels) | rotated boxes; height from `building:levels` where tagged (783 of the 16 341), else guessed |
+| Trees | OSM `natural=tree`: 1 467 in the cache, 1 057 after clipping; wood polygons as a 20 m bitmap | single trees; woods scattered at random inside the bitmap, capped at 26 000 × detail in `pines.ts` |
 | Walls, hedges | OSM `barrier` (186 walls, 31 retaining walls, 58 hedges in the cache) | already drawn as lines |
 | Vine rows | basemap.at orthophoto (`tools/vine_rows.py`) | row direction per parcel |
 | Far ground | DTM + basemap.at orthophoto (`tools/horizon.py`) | horizon |
@@ -45,15 +45,22 @@ DSM − DTM (nDSM) is consistent; the open question is how old and in which seas
    `src/course/registry.ts`; otherwise browsers keep the cached file.
 4. **Wienerwald only.** New data sits in new optional fields; a course without them renders as today. No new shared
    `rnd()` draws. Inside Wienerwald, where real data replaces a guess (e.g. a roof colour), the `rnd()` the guess
-   used is still drawn, so the rest of Wienerwald's layout does not reshuffle. Check: `git diff --stat
-   public/courses/{valley,coast,leckhampton,seasons}` is empty, and `look.spec` (valley) passes unchanged.
-5. **Start-time budget, measured, with a share per phase.** Measured as the median of 5 runs of the gate's
-   `first frame, wienerwald` before and after the phase, same machine, load average under 4. Shares of the
-   remaining headroom: P0 frees room (below), P1 ≤ 40 ms, P2 ≤ 20 ms, P3 ≤ 20 ms, P4 ≤ 10 ms. A phase over its
-   share either moves its data behind the first frame (Phase 5) or is cut back. The 1 760 ms budget is not raised.
-   Reviewers get the measured ms and KB numbers, not just pass/fail.
+   used is still drawn, so the rest of Wienerwald's layout does not reshuffle. New instances (DSM trees, landmarks,
+   shrines) get their own instance sets and their own seeded sequence, as the gardens do (`seed = 57` in `pines.ts`);
+   anything that thins existing scatter does so after all its draws are taken, so the per-spot `rnd()` count stays.
+   Check: `git diff --stat public/courses/{valley,coast,leckhampton,seasons}` is empty, `look.spec` (valley) passes
+   unchanged, and a pixel diff of the smoke screenshots of leckhampton, coast and seasons before/after is zero.
+5. **Start time: two measurements.** The first-frame median is too noisy (±20–50 ms) to judge a 10 ms share, so:
+   - **Per phase**: `performance.now()` around the phase's own decode and build code before the first frame,
+     logged in the console like the existing budget line. Shares: P1 ≤ 15 ms, P2 ≤ 15 ms, P3 ≤ 5 ms, P4 ≤ 10 ms.
+   - **Total**: the median of 5 runs of the gate's `first frame, wienerwald` (load average under 4) stays under
+     1 760 ms. Phase 0 logs today's median, the spread of 5 medians (noise floor) and the headroom.
+   - Bulk data that does not fit its share is loaded **after the first frame** from the start, not as a rescue:
+     the Phase 1 tree sidecar and the Phase 3 texture upload are planned that way.
+   - The 1 760 ms budget is not raised. Reviewers get the measured ms and KB numbers, not just pass/fail.
 6. **Gate green before every push.** Commit and push each step to `main`; decisions and leftovers into
-   `docs/OPEN_ISSUES.md`.
+   `docs/OPEN_ISSUES.md`. A version bump changes `course_version` for pending rides and splits multiplayer between
+   old and new builds for a while; expected, noted in OPEN_ISSUES at each bump.
 7. **Credits** for every new source in `credit` before it ships ("Datenquelle: BEV, CC BY 4.0",
    "Datenquelle: basemap.at, CC BY 4.0").
 8. **Overpass:** every new OSM layer is its own query with its own cache key (as `vineyards()` does), so the main
@@ -83,22 +90,28 @@ Screenshots for reviewers go to `test-results/` inside the worktree (gitignored)
   the riding direction. Stored per photo: id, source, author, licence (Panoramax licences differ by instance), heading.
   The photos stay in `tools/.cache`, are never committed or shipped; the repo keeps only the id list. A Mapillary
   token, if used, comes from the environment, never the repo.
-- A committed shot spec renders the same points at the same heading, plus a **fixed set of 12 look viewpoints**
-  chosen once now and kept for every phase: town rooflines close up (km 0.4, 9.5, 17.7, 28.4), roadside forest
-  edges and hillsides (km 21, 24.35, and one 150 m transition per side), open field and vineyard borders (km 2.5, 6,
-  13), the aqueduct approach (km 28.96, looking right). Output: a local HTML sheet, photo left, game right.
-- The spec gets its own Playwright project (`shots`) and `testIgnore` in `gate`, because it needs the uncached photos.
+- A committed shot spec renders the same points at the same heading, plus a **fixed set of 13 look viewpoints**
+  chosen once now and kept for every phase: town rooflines close up (km 0.4, 9.5, 17.7, 28.4), a church seen from
+  the road (picked in Phase 0 from the OSM churches), roadside forest edges and hillsides (km 21, 24.35, and one
+  150 m transition per side), open field and vineyard borders (km 2.5, 6, 13), the aqueduct approach (km 28.96,
+  looking right). Output: a local HTML sheet, photo left, game right.
+- The spec gets its own Playwright project (`shots`); `gate`'s `testIgnore` regex excludes it, because it needs the
+  uncached photos.
+- **Sample sets fixed now**, with a fixed seed, before any build, and logged: the 10 tree windows (closed beech
+  canopy, where crowns can't be marked by hand, counted separately), the 40 landuse sample points, the 20 photo
+  buildings.
 - **Baselines**, logged in OPEN_ISSUES:
   - Map: each pair scored 0–3 by the Map reviewer (0 unrecognisable, 3 clearly the place). Scores are only compared
     within one scoring run: each later phase re-scores the before and after shots together.
   - Look: the Look reviewer scores the 12 viewpoints (0–10) and names the worst three.
 - Points without a usable photo are listed; there the reviewers judge against the orthophoto only.
 
-**Room to work.** Move `route` into a binary sidecar (quantised: x/z as int32 cm, y as int16 cm, lat/lon dropped
-from the shipped file if nothing reads them; otherwise int32 1e-7°). It is 878 KB of JSON today; the ms freed at
-start are measured and logged, and become the pool the shares in rule 5 come from.
+**Start-time baseline.** Today's Wienerwald first-frame median, the noise floor and the headroom, logged (rule 5).
+The `route` (878 KB of JSON) stays as it is: its parse costs a few ms, and a binary route only for Wienerwald would
+need a second route path in `parseCourse`. Only if the baseline shows less than 30 ms of headroom, `res.json()` is
+timed with and without `route`, and a route sidecar is proposed to the reviewers if it saves at least 15 ms.
 
-- Tests: id list and licence parsing; the shot spec is not in the gate; `parseCourse` reads the route sidecar.
+- Tests: id list and licence parsing; the shot spec is not in the gate.
 
 ### Phase 1: real heights from the surface model
 
@@ -112,38 +125,58 @@ grid, size or release differ, as it already stops on an unexpected compression. 
 footprints and the 150 m strip touch are read. Expected cold build time and cache size are measured on the first run
 and written here (reviewer estimate: 20–40 min, ~0.5 GB in `tools/.cache`).
 
-**Buildings.**
-- Footprint shrunk by 1.5 m (OSM and ALS are often 1–2 m apart; trees hang over the edges). Pixels more than 3 m
-  above the 90th percentile of the shrunk footprint are dropped (crowns, chimneys, cranes).
-- **Eaves = 15th percentile, ridge = 97th percentile** of what is left. Flat if ridge − eaves < 1 m. Roof pitch is
-  clamped to 15°–55°.
-- Minimum 20 pixels after shrinking; below that (garages, sheds) and for footprints with no height in the DSM (built
-  after the flight) the current guess stays. DSM height with no footprint is not turned into a building.
-- The small-house and hut caps in `buildings.ts` (3.2 m, 2.8 m) and chapel rule stay. A wall height from the DSM must
-  not push a house over the `sy >= 8.5` modern-window switch unless it really has 3+ storeys (OSM levels or photo).
+**Buildings.** All on the **absolute DSM** (not per-pixel nDSM, which would add the hillside's drop across the
+footprint to the roof).
+- Pixels more than 3 m above the 90th percentile of the footprint are dropped (crowns, chimneys, cranes).
+- **Ridge** = 97th percentile of what is left.
+- **Eaves** by extrapolation, not by a percentile of a shrunk footprint (a shrink cuts the lowest roof band off and
+  puts any percentile metres too high): for pixels 1.0–3.5 m inside the outline (clear of the OSM/ALS offset), a
+  robust line fit of height against inward distance; eaves = the fit at distance 0, pitch = the fitted slope.
+- **Flat** when the fitted pitch is under 12° or ridge − eaves < 1 m (rooftop units and parapets on flat blocks don't
+  become pitched roofs); flat roofs take the 50th percentile as their top. Pitched roofs are clamped to 15°–55°.
+- **Ground** is the game's own: wall height h = eaves − the high corner of the 20 m `heights.bin` ground, so that
+  `houseSpan`'s `top = hi + h` puts the eaves at their real absolute height and hillside houses neither float nor
+  sink.
+- **Storeys**: h is rounded to whole storeys (n × 3 m + 0.4 m, at least one). A two-storey house gets 6.4 m and stays
+  under the shared `sy >= 8.5` modern-window switch; only real 3+ storey houses reach it. The switch itself (shared
+  shader) is not changed.
+- Minimum 20 pixels in the 1.0–3.5 m ring; below that (garages, sheds), and where ridge − ground < 2 m (built after
+  the flight), the current guess stays. DSM height with no footprint is not turned into a building.
+- The small-house and hut caps in `buildings.ts` (3.2 m, 2.8 m) and the chapel rule stay.
 
 **Trees within 150 m of the road.**
-- nDSM resampled to 2 m with a 3×3 max filter; local maxima above 5 m whose blob above 3 m covers at least 12 m²
-  (drops lamp posts, pylons, power lines, cars). Masked out: building footprints grown by 2 m, the road corridor,
-  bridges, the aqueduct, walls.
-- Minimum spacing 4 m; crown radius from the blob around each maximum, capped at 7 m; height capped at 28 m, and the
-  broadleaf card mesh is scaled non-uniformly so leaves don't turn into coarse planes (cap on card scale; above it,
-  two smaller crowns instead of one huge one).
-- In closed forest a maximum is one crown, so the canopy would be too thin: the existing random understory fill stays
-  inside the wood bitmap and fills between the real trees.
-- Synthetic garden trees (`pines.ts` 132–142) are switched off within 150 m, where real trees replace them. From 130
-  to 170 m, real and scattered trees cross-fade in density so there is no seam.
-- Cap: total instances no more than today's pine + broadleaf count + 30 %. Format: int16 x/z (dm, relative to the
-  course box), uint8 height (dm/2), uint8 radius (dm/2): 6 bytes a tree, in the Phase 1 sidecar.
+- Rejection first, on the **unfiltered 1 m nDSM**: a candidate's blob above 3 m must cover at least 12 m² and have
+  height / √area under 4 (posts and pylons are tall and thin). Masked out: building footprints grown by 2 m, the road
+  corridor, bridges, the aqueduct, walls, and OSM `power=pole|tower|line` and masts (grown by 2 m).
+- Then maxima: nDSM resampled to 2 m with a 3×3 max filter, local maxima above 5 m, minimum spacing 4 m. Crown radius
+  from the blob around each maximum, capped at 7 m; height capped at 28 m.
+- **Own instance set, own seed** (rule 4), with its own trunk mesh scaled separately from the crown. Foliage cards
+  are scaled at most 1.6× on both axes; a taller tree gets a longer trunk and, above 18 m, two stacked crowns, so
+  leaf cards are never stretched.
+- **No doubles**: inside 150 m, an OSM `natural=tree` within 3 m of a DSM tree is dropped (the DSM tree takes its
+  place); synthetic garden trees (`pines.ts` 132–142) are off; scattered wood trees within 3 m of a DSM tree are
+  skipped after their draws.
+- **No seam**: in closed forest a maximum is one crown, so the scattered wood fill stays between the real trees and
+  keeps the wood bitmap's density. From 130 to 170 m DSM trees fade out and scatter fades in, so total density is
+  continuous across 150 m.
+- Cap: DSM trees + remaining scatter no more than today's count + 30 % (today's count logged in Phase 0).
+- Format: uint16 x/z at 0.2 m from the course box's x0/z0 (up to 13 107 m; the box is 10 940 × 8 740 m), uint8
+  height and uint8 radius at 0.2 m: 6 bytes a tree. Sidecar loaded **after the first frame** (rule 5); until it
+  arrives, the strip shows today's scatter.
+- If the flight was leaf-off: the Phase 1 orthophoto sample check also verifies the 12 m² rule doesn't drop sparse
+  bare-branch roadside broadleaves.
 
 **Done when (measured, independent of the DSM):**
-- Building heights: on the buildings with `building:levels` inside the course box, eaves within ±2 m of
-  levels × 3 m + 0.5 m for at least 80 %; and storeys counted in the Phase 0 photos match for at least 15 of 20 photo
+- Building heights: on the buildings with `building:levels` and no `roof:levels` inside the course box, the DSM
+  eaves (before any OSM override) within ±2 m of levels × 3 m + 0.5 m for at least 80 %; the 15 buildings with a
+  `height` tag within ±2 m of their ridge; storeys counted in the Phase 0 photos match for at least 15 of 20 photo
   buildings. Church towers: within ±3 m of a published height where one exists.
+- Tree heights: on the photo pairs with roadside trees, the Map reviewer checks relative heights (tree vs house).
 - Trees: on 10 orthophoto windows of 100 × 100 m along the road, hand-marked crowns vs placed trees within 4 m:
   recall ≥ 70 %, precision ≥ 80 %.
-- Look: no roof spikes or pancakes, no lone trees on posts or roofs, no visible seam at 150 m, forest edges not
-  see-through, in the 12 viewpoints.
+- Look: no roof spikes or pancakes, no flat blocks turned pitched, no lone trees on posts or roofs, no doubled
+  street trees, no stretched leaf cards, no visible seam at 150 m, forest edges not see-through, in the 13
+  viewpoints.
 - Start time within the P1 share; sidecar size logged; other courses byte-identical.
 - Tests in `tools/test_build_course.py` for shrink, percentiles, pitch clamp, local maxima, spacing and the cap;
   a `parseCourse` test for the tree sidecar.
@@ -156,16 +189,22 @@ and written here (reviewer estimate: 20–40 min, ~0.5 GB in `tools/.cache`).
 - Woods take `leaf_type`: broadleaved → beech, needle → pine, mixed → today's mix.
 - `landuse` as a second 20 m bitmap in a sidecar. Edges get the same wobble and road-side split the vineyards use
   (`vineyards.ts` 244–247), so field edges don't staircase across the road. Ground and grass use it: farmland =
-  crop or stubble colour with grass tufts suppressed, residential = lawn, orchard = scattered fruit trees.
+  crop or stubble colour with grass tufts suppressed except a mown strip along the tarmac edge, residential = lawn,
+  orchard = scattered fruit trees, only outside 150 m or away from DSM crowns (no doubles with Phase 1).
 - `roof:shape` where tagged (2 %); everywhere else Phase 1 decides flat or pitched.
 - **Roof colour** from the orthophoto: median of the sunlit (upper half by brightness) pixels in the footprint shrunk
-  by 1.5 m, mapped into 3–4 golden-hour-calibrated classes (as in `placement.ts`). The orthophoto is not a true
-  ortho: tall buildings lean off their footprint, so buildings over 12 m sample a footprint shifted by the lean.
-- **Church towers** at the nDSM peak inside the footprint, with a spire or onion cap, not a box in the middle.
+  by 1.5 m (fine here: it is colour, not height), mapped into 3–4 golden-hour-calibrated classes (as in
+  `placement.ts`). The orthophoto is not a true ortho: tall buildings lean off their footprint, so buildings over
+  12 m sample a footprint shifted by the lean.
+- **Church towers** at the nDSM peak inside the footprint, with a spire or onion cap, not a box in the middle; own
+  plain plaster material with belfry openings, not `wallMat` (whose `sy >= 8.5` rule would put flat windows on it).
 - Shrines and crosses as one shared model each.
 - **Done when:**
   - 40 random sample points within 300 m of the road: landuse class matches the orthophoto at ≥ 85 %.
-  - 20 random buildings: roof form and colour class match the orthophoto at ≥ 16.
+  - Roof form: 20 random buildings, form matches the orthophoto at ≥ 16 (form comes from the DSM, so the
+    orthophoto is independent).
+  - Roof colour: on the 20 Phase 0 photo buildings with a visible roof, the colour class matches the street photo at
+    ≥ 16 (colour comes from the orthophoto, so it is checked against the photos, not against the orthophoto).
   - Look: no landuse edges staircasing or bleeding over the road, church silhouettes where the photos show them,
     `leaf_type` stands read as beech vs pine in the forest viewpoints.
   - Start time within the P2 share; tests for the leaf_type/landuse mapping and roof-colour classes.
@@ -178,30 +217,34 @@ and written here (reviewer estimate: 20–40 min, ~0.5 GB in `tools/.cache`).
 - Visibility sweep: DSM line of sight from the route to the OSM castles, ruins, towers, churches and viewpoints,
   reaching past the 600 m terrain margin to ridge landmarks (candidates: Burg Liechtenstein, Schwarzer Turm,
   Husarentempel, Burgruine Mödling, Perchtoldsdorf Wehrturm). The list goes to the user before more are built.
-- **Done when:** the aqueduct reaches Map score 3 in its photo pair; the landmark list is agreed; placement test and
-  a test that it is Wienerwald-only; start time within the P4 share.
+- **Done when:** length and height within 10 % of the published figures (de.wikipedia, Wikidata Q21881785) and the
+  arch count equal to the published count; Map score 3 in its photo pair; Look: golden-hour stone shading, abutments
+  seated, no floating piers, no clipping with houses or terrain at km 28.96; the landmark list is agreed; placement
+  test and a test that it is Wienerwald-only; start time within the P4 share.
 
 ### Phase 3: real ground colour near the road (last, riskiest)
 
 Phase 2's landuse colours may already give most of this. Phase 3 starts only if the Phase 2 review says the fields
 still look wrong.
 - Source: basemap.at orthophoto, one colour per 5 m cell within 300 m of the road (~720 k cells).
-- Before quantising: shadows (dark, low-saturation), roofs (footprints grown 2 m), roads and driveways masked and
-  inpainted from neighbouring cells.
+- Before quantising: shadows (keyed on low luminance and blue cast; summer tree shadows are blue-tinted, not grey),
+  roofs (footprints grown 2 m), roads and driveways masked and inpainted from neighbouring cells.
 - **Albedo replacement, not multiply**: the cell gives hue and saturation; luminance stays the game's, calibrated to
   golden hour as the vine back-light is (`vineyards.ts`). Grass tufts are suppressed on bare and paved cells.
 - Stored as a palette-index PNG used as a ground texture (decoded by the browser off the main thread, read in the
-  shader with smooth filtering of the decoded colour, not of indices), cap 400 KB. Fades out from 250 to 300 m.
-  Does not repaint vine rows, road, kerbs or woods.
-- Seasons: the orthophoto is a summer picture; in other seasons (`seasonsControl`) the tint fades toward the season's
-  own ground colour.
-- **Done when:** 40 random sample points: hue class matches the orthophoto at ≥ 85 %; no baked midday shadows or
-  posterised bands in the viewpoints; size and start time within the cap and P3 share; tests for the quantiser and
-  the masks.
+  shader with smooth filtering of the decoded colour, not of indices), cap 400 KB. Cropped to the tiles the 300 m
+  strip touches, and its GPU upload happens **after the first frame** (an uncropped 2 200 × 1 750 RGBA texture is
+  ~15 MB and `texImage2D` runs on the main thread). Fades out from 250 to 300 m. Does not repaint vine rows, road,
+  kerbs or woods.
+- **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,
+  the user decides whether Phase 3 ships), the ground hue class in the game matches the street photo at ≥ 85 %
+  (independent of the orthophoto the colour came from); no baked midday shadows or posterised bands in the
+  viewpoints; size and start time within the cap and P3 share; tests for the quantiser and the masks.
 
 ### Phase 5 (only if needed): stream after the first frame
 
-A sidecar whose phase is over its start-time share is awaited after the first frame, nearest data first.
+The Phase 1 trees and the Phase 3 texture already load after the first frame (rule 5). Any other sidecar whose
+phase is over its share is awaited after the first frame the same way, nearest data first.
 
 ## Order
 
