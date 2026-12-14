@@ -3,6 +3,7 @@ import { rnd, canvas2d, GL } from './util';
 import type { RealCourse } from './real-course';
 import { houseFit, pitched, ROOF_CLASS, roofHSL, spotRandom, wallHSL } from '../course/placement';
 import { PAVE, type Road } from './road';
+import { CASTLE, PLASTER } from './sights';
 import type { Terrain } from './terrain';
 
 const V3 = THREE.Vector3;
@@ -112,6 +113,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   const church = new Set(real.landmarks?.churches.flatMap(c => c[0]) ?? []);
+  const sightOf = new Map((real.landmarks?.sights ?? []).flatMap(([kind, style, , , wings]) => wings.map(w => [w, [kind, style]] as const)));      // sights.ts builds towers, ruins and the temple; a castle stays a house in its plaster
   const nave = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xe9e1cd, roughness: 0.95 }), church.size);      // a church's plain lime-washed walls, no house windows
   let nn = 0;
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit, i: bi }) => {        // 19th-century Leckhampton leaves its modern town out
@@ -119,7 +121,8 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const span = fit, h = w * d <= 20 && !fit.kind ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels (unless the surface model measured it)
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
-    const wall = wallHSL(rnd()), guess = roofHSL(rnd()), seen = fit.colour ? ROOF_CLASS[fit.colour]! : null, roofC = seen ?? guess;      // the photo's colour where it was read; the draw is made either way
+    const sight = sightOf.get(bi), drawnWall = wallHSL(rnd()), wall = sight?.[0] === CASTLE ? PLASTER[sight[1]]! : drawnWall, guess = roofHSL(rnd()), seen = fit.colour ? ROOF_CLASS[fit.colour]! : null, roofC = seen ?? guess;      // the photo's colour where it was read; the draw is made either way
+    if (sight && sight[0] !== CASTLE) { const i = nw++; walls.setMatrixAt(i, m4.makeScale(0, 0, 0)); plinth.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }      // after the draws, so no other house changes
     if (church.has(bi)) {      // a church's nave (after the draws, so no other house changes): plain walls under a steep gable along its length; the tower is churches.ts'
       const i = nw++, long = w >= d, [rw, rd] = long ? [w, d] : [d, w], rh = fit.kind === 2 && fit.roofH >= 1 ? Math.min(fit.roofH, rd * 0.75) : rd * 0.6;
       walls.setMatrixAt(i, m4.makeScale(0, 0, 0));

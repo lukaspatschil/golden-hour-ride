@@ -24,6 +24,7 @@ import * as vineyards from './scene/vineyards';
 import * as landuse from './scene/landuse';
 import * as churches from './scene/churches';
 import * as aqueduct from './scene/aqueduct';
+import * as sights from './scene/sights';
 import { LANDUSE } from './course/format';
 import * as tracks from './scene/tracks';
 import * as horizon from './scene/horizon';
@@ -133,6 +134,7 @@ if (real) {
   const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), houses);
   if (real.landmarks) { const t0 = performance.now(); built['landmarks'] = churches.build(scene, real, ground.meshH, new Set(houses?.map(h => h.i))); console.log(`TIMING P2 landmarks ${(performance.now() - t0).toFixed(1)} ms`); }
   if (real.landmarks?.aqueduct) { const t0 = performance.now(); built['aqueduct'] = aqueduct.build(scene, real.landmarks.aqueduct); console.log(`TIMING P4 aqueduct ${(performance.now() - t0).toFixed(1)} ms`); }
+  if (real.landmarks?.sights) { const t0 = performance.now(); built['sights'] = sights.build(scene, real.landmarks.sights, ground.meshH); console.log(`TIMING P4 sights ${(performance.now() - t0).toFixed(1)} ms`); }
   if (cells) { const v = vineyards.build(scene, road, ground, real, cells, house, tracks.build(scene, real, ground, img)); built['vines'] = v.built; vines = v.update; }
 }
 clouds.build(scene, S.sunFlat);

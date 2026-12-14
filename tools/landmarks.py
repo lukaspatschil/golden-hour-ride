@@ -4,6 +4,10 @@ course.json `landmarks` (through dsm.py's save()):
   churches: [[wing index, ...], tower x, z, side, ang, body top, spire top]   per mapped church or chapel; the tower stands
             at the surface model's highest point inside the outline, heights above the ground there (m); side 0: no tower
   shrines:  [x, z, ang, kind]   kind 0 a shrine (Marterl), 1 a cross; ang faces the road
+  sights:   [kind, style, height, [x, z, ...] outline, [wing index, ...]]   the landmarks the user chose from the sight
+            line sweep (tools/sightlines.py): kind LOOKOUT (a tower), RUIN, TEMPLE or CASTLE (a castle stays a house, its walls
+            take the style's plaster); the outline as mapped (closed: its first point again at the end); style STONE, TIMBER, ROOFED (a stone base under a roofed lookout), YELLOW or
+            WHITE; height over the ground (OSM height, else the DSM peak); the wings it covers in osm.buildings
   aqueduct: [x0, z0, x1, z1, deck, bottom, pier, [arch centres]]   the Aquädukt Mödling (Phase 4): its axis from end to
             end (the OSM way, run EMBED m into the rock each side), the deck's height and the wall's buried foot
             (absolute, m), the piers' width and each arch's centre along the axis (m from x0, z0); the arches are SPAN
@@ -23,6 +27,16 @@ SPIRE = 0.35          # the spire's share of the tower's height
 REACH = 300           # shrines and crosses further from the road can't be seen
 AQUEDUCT = 26507162   # OSM way: Aquädukt Mödling. de.wikipedia (Stadler 1873): 190 m long, about 28 m high at most and 24 m
 SPAN, ARCHES, CROWN = 17.0, 7, 4.0      # clear under the crown, seven arches of about 17 m, the outer ones against the rock
+LOOKOUT, RUIN, TEMPLE, CASTLE = 0, 1, 2, 3
+STONE, TIMBER, ROOFED, YELLOW, WHITE = 0, 1, 2, 3, 4
+SIGHTS = {        # OSM way: (kind, style), as their photos show them (Wikimedia Commons, by their Wikidata items)
+    94341826: (CASTLE, WHITE), 223296107: (CASTLE, YELLOW),              # Jagdschloss Gaaden, Schloss Sparbach
+    105300901: (RUIN, STONE), 96026541: (RUIN, STONE), 26130045: (RUIN, STONE), 294176588: (RUIN, STONE), 242180592: (RUIN, STONE),
+    # Burgruine Mödling, Augengläser, Amphitheater, Römerwand, Pfefferbüchsel
+    96026543: (LOOKOUT, STONE), 242921394: (LOOKOUT, STONE), 1120803761: (LOOKOUT, STONE),       # Schwarzer Turm, Wilhelmswarte, a tower
+    767325257: (LOOKOUT, TIMBER), 280273683: (LOOKOUT, ROOFED),             # Theresienwarte, Sittnerwarte
+    50822629: (TEMPLE, WHITE),                                          # Husarentempel
+}
 EMBED = 8             # the axis runs on into the rock at each end: 174 m between the rock faces + 2 x 8 = the published 190
 
 
@@ -90,6 +104,25 @@ def aqueduct(cid, local, en, S, G, route):
     return [round(v, 2) for v in (x0, z0, x1, z1, deck, bottom, pier)] + [[round(c, 2) for c in centres]]
 
 
+def sights(ways, local, en, S, G, B, T):
+    out = []
+    on_grid = lambda x, z: T['x0'] + 40 < x < T['x0'] + (T['nx'] - 1) * T['cell'] - 40 and T['z0'] + 40 < z < T['z0'] + (T['nz'] - 1) * T['cell'] - 40
+    for i, (kind, style) in SIGHTS.items():
+        e = ways[i]; t = e['tags']
+        g = [local(p['lat'], p['lon']) for p in e['geometry']]
+        if not all(on_grid(*p) for p in g):      # past the terrain grid only the coarse far ring stands, which a tower would float over
+            print('  %-24s off the terrain grid, left out' % t.get('name', i)); continue
+        ring = g[:-1] if e['nodes'][0] == e['nodes'][-1] else g
+        xs, zs = [p[0] for p in ring], [p[1] for p in ring]
+        top = max(((S.px(*en(x + 0.5, z + 0.5)) or -1e9), x + 0.5, z + 0.5) for x in range(math.floor(min(xs)), math.ceil(max(xs)))
+                  for z in range(math.floor(min(zs)), math.ceil(max(zs))) if len(ring) < 3 or inside(ring, x + 0.5, z + 0.5) or len(ring) == len(g))
+        h = float(t['height']) if t.get('height', '').replace('.', '').isdigit() else top[0] - (G.px(*en(top[1], top[2])) or top[0])
+        wings = [j for j, b in enumerate(B) if abs(b[0] - xs[0]) < 120 and abs(b[1] - zs[0]) < 120 and len(ring) > 2 and inside(ring, b[0], b[1])]
+        out.append([kind, style, round(h, 1), [round(v, 1) for p in g for v in p], wings])      # g: a closed outline repeats its first point
+        print('  %-24s kind %d style %d, %.1f m, %d points, wings %s' % (t.get('name', i), kind, style, h, len(ring), wings))
+    return out
+
+
 def main(cid):
     path = 'public/courses/%s/course.json' % cid
     course = json.load(open(path, encoding='utf-8'))
@@ -125,7 +158,9 @@ def main(cid):
             if road(x, z) > REACH: continue
             nx, nz = min(R, key=lambda p: math.hypot(p[0] - x, p[1] - z))
             shrines.append([round(x, 1), round(z, 1), round(math.atan2(nz - z, nx - x), 3), int(t['historic'] == 'wayside_cross')])
-    course['landmarks'] = {'churches': churches, 'shrines': shrines, 'aqueduct': aqueduct(cid, local, en, S, G, list(zip(r['x'], r['z'])))}
+    ways = {e['id']: e for e in json.load(open(os.path.join(bc.CACHE, 'osm/%s/overpass.json' % cid)))['elements'] if e['type'] == 'way'}
+    course['landmarks'] = {'churches': churches, 'shrines': shrines, 'aqueduct': aqueduct(cid, local, en, S, G, list(zip(r['x'], r['z']))),
+                           'sights': sights(ways, local, en, S, G, B, course['terrain'])}
     dsm.save(path, course, {})
     print('churches %d (%d with a tower), shrines and crosses %d within %d m' % (len(churches), sum(1 for c in churches if c[3]), len(shrines), REACH))
 

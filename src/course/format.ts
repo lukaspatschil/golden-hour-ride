@@ -25,7 +25,9 @@ export interface CourseFile {
    *  (heights over the ground, side 0: no tower), wayside shrines and crosses as [x, z, ang facing the road, 0 shrine | 1 cross] */
   landmarks?: { churches: [number[], number, number, number, number, number, number][]; shrines: [number, number, number, number][];
     /** the Aquädukt Mödling: [x0, z0, x1, z1 (its axis, end to end), deck, buried foot (absolute), pier width, arch centres (m along the axis)] */
-    aqueduct?: [number, number, number, number, number, number, number, number[]] };
+    aqueduct?: [number, number, number, number, number, number, number, number[]];
+    /** sights.ts: [kind (0 lookout, 1 ruin, 2 temple, 3 castle), style, height, outline [x, z, ...] as mapped, wing indices inside] */
+    sights?: [number, number, number, number[], number[]][] };
 }
 
 /** landuse.bin's classes, bits 0-2 */
