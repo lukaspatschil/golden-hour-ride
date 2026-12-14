@@ -1,9 +1,10 @@
 # Wienerwald: closer to the real place
 
-Status: revision 9 (2026-12-14), after rounds 1–8 of the plan review (round 6: Map OK, Code and Look NOT OK,
+Status: revision 10 (2026-12-14), after rounds 1–9 of the plan review (round 6: Map OK, Code and Look NOT OK,
 both on swapping trees after the start; the user chose: all trees before the first frame, no swap during the ride.
 Round 7: all three NOT OK on fixed distances that don't follow the strip width, and on start-time headroom.
-Round 8: Look OK, Code OK, Map NOT OK on when the tree windows are fixed). Waiting for the three reviewers' OK.
+Round 8: Look OK, Code OK, Map NOT OK on when the tree windows are fixed; round 9: Map NOT OK on one leftover
+line about the same.) Waiting for the three reviewers' OK.
 
 ## Goal
 
@@ -249,9 +250,9 @@ Every distance below follows W.
   buildings. Church towers: within ±3 m of a published height where one exists.
 - Tree heights: OSM `natural=tree` with a `height` tag, nDSM height within ±3 m for 80 %; on the photo pairs with
   roadside trees, the Map reviewer checks relative heights (tree vs house).
-- Trees: on 10 orthophoto windows along the road, picked after W is known, centred on the road and lying inside
-  W − 20 (e.g. 100 m along × 2(W − 20) across), hand-marked crowns vs placed trees within 4 m:
-  recall ≥ 70 %, precision ≥ 80 %.
+- Trees: on the 10 orthophoto windows at the along-road positions fixed in Phase 0, sized once W is stored: centred
+  on the road, 100 m along × 2(W − 20) across. Hand-marked crowns vs placed trees within 4 m: recall ≥ 70 %,
+  precision ≥ 80 %. The W used is logged with the results; a rebuild at another W re-sizes the windows and re-marks.
 - Look: no roof spikes or pancakes, no flat blocks turned pitched, no lone trees on posts or roofs, no doubled
   street trees, no stretched leaf cards, no visible seam at W (density, crown size and colour compared across it), forest edges not see-through, in the 13
   viewpoints.
