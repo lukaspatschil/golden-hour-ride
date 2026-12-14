@@ -1,7 +1,7 @@
 # Wienerwald: closer to the real place
 
-Status: revision 5 (2026-12-14), after rounds 1–4 of the plan review (round 4: Map OK, Code OK, Look NOT OK on
-tree pop-in; all blocking points and the notes are worked in below). Waiting for the three reviewers' OK.
+Status: revision 6 (2026-12-14), after rounds 1–5 of the plan review (round 5: Map OK, Code and Look NOT OK on
+when tree sections may swap; all blocking points and the notes are worked in below). Waiting for the three reviewers' OK.
 
 ## Goal
 
@@ -61,8 +61,8 @@ DSM − DTM (nDSM) is consistent; the open question is how old and in which seas
      the Phase 1 tree sidecar and the Phase 3 texture upload are planned that way. That work runs in chunks of at
      most 8 ms each (no dropped frames mid-ride), reuses the existing materials (`folMat`, `beechMat`) so no shader
      compiles mid-ride, uploads only the changed instance range (`addUpdateRange`), and the frame time with it is
-     logged next to the instance count. **No pop-in**: what the rider can see at the start is done before the first
-     frame (see Phase 1, trees); later changes land only where the rider is not looking, or fade in.
+     logged next to the instance count. **No pop-in**: what the rider can see at the start is done before the ride
+     starts (see Phase 1, trees); later changes land only where the camera is not looking, or fade in.
    - **Buildings are never deferred**: their sidecar (eaves, ridge, roof class) is read before the first frame even if
      Phase 5 triggers, so houses never change height mid-ride.
    - The 1 760 ms budget is not raised. Reviewers get the measured ms and KB numbers, not just pass/fail.
@@ -139,7 +139,7 @@ and written here (reviewer estimate: 20–40 min, ~0.5 GB in `tools/.cache`).
 with `heights.bin` before the first frame. The tuple slot `b[5]` keeps the OSM or guessed height (the hut branch tests
 `b[5] <= 3`, `storeysHeight` tests 5.6); the flat/pitched result goes into the roof slot `b[6]`, and where it comes
 from the DSM it overrides `pitched()`'s size rule (`d <= 20 && w <= 60`), so wide pitched halls and naves keep their
-roof. All on the **absolute DSM** (not
+roof. It does not override `roof:shape` (Phase 2): a human tag wins. The build asserts ridge ≤ `terrain.max`. All on the **absolute DSM** (not
 per-pixel nDSM, which would add the hillside's drop across the footprint to the roof).
 - Pixels more than 3 m above the 90th percentile of the footprint are dropped (crowns, chimneys, cranes).
 - **Ridge** = 97th percentile of what is left.
@@ -161,7 +161,7 @@ per-pixel nDSM, which would add the hillside's drop across the footprint to the 
   the guessed h (rule 4): `span = houseSpan(lo, hi, hGuess)`; null drops the house as today, otherwise
   `top = hi + hReal`. Each house still draws its two colours either way. How many houses change storeys between the
   game ground and the DTM ring is logged.
-- **Storeys**: h is rounded to whole storeys (n × 3 m + 0.4 m, at least one). A two-storey house gets 6.4 m and stays
+- **Storeys**: h = n × 3 m + 0.4 m with n = max(1, round((eaves − hi − 0.4) / 3)), halves rounding up. A two-storey house gets 6.4 m and stays
   under the shared `sy >= 8.5` modern-window switch; only real 3+ storey houses reach it. The switch itself (shared
   shader) is not changed.
 - Minimum 20 pixels in the 1.0–3.5 m ring; below that (garages, sheds), and where ridge − ground < 2 m (built after
@@ -183,12 +183,26 @@ per-pixel nDSM, which would add the hillside's drop across the footprint to the 
   are **hidden** (zero-scale matrix), never removed from `spots`: the scatter loop runs to a tree count, so leaving
   spots out would take more draws and reshuffle the forest. Choices in the swap (fade, thin) use a hash of the spot's
   position, not `rnd()`.
-- **No pop-in, atomic swaps**: the sidecar is cut into route sections of 500 m. The section(s) visible from the start
-  (500 m around the start point; a few hundred trees, within the P1 share) are swapped **before the first frame**.
-  The rest load after it: each section's DSM instances are prepared hidden, then in one frame the replaced trees are
-  hidden and the DSM trees shown together, never half a section. A section is committed only while it is more than
-  600 m ahead of the rider or behind them, so no swap happens in view. The `shots` spec waits until all sections are
-  committed before it captures.
+- **No pop-in.** The sidecar is cut into route sections of 500 m, each with its bounding box (trees reach 170 m
+  from the road). All distances below are straight-line from the camera to the box, never distance along the route
+  (the route passes itself within 300 m at km 18.0/18.74 and across the start/finish).
+  - **At the start**: every section whose box is within 600 m of the rider's own starting position (km 0, or
+    `joinStart` with its correction for a joined rider) is swapped before the ride starts: before the first frame
+    if its matrices fit the P1 share, otherwise after it while the loading overlay still holds; the overlay then
+    waits for it (that wait is measured and logged, cap 300 ms). The tree count and ms of this window are measured,
+    not assumed (estimate: ~5 000 trees in closed beech forest).
+  - **During the ride**: a section commits only when its box is outside the camera frustum (with a 10 % margin; the
+    rider can turn the view) or more than 2 km away. Haze at golden hour hides almost nothing at 600 m, so distance
+    alone is not enough. Sections are prepared nearest-ahead first.
+  - **Fallback**: a section that cannot commit for 20 s while within 2 km (a long straight with it in view)
+    cross-fades tree by tree: replaced trees shrink and DSM trees grow over 1 s, in ≤ 8 ms chunks.
+  - **Atomic commit**: matrices are computed in earlier ≤ 8 ms chunks; the commit frame only copies a section's
+    contiguous range, hides the replaced trees and uploads (one merged min–max `addUpdateRange` per set and
+    `needsUpdate` once, on both foliage and trunk meshes).
+  - The DSM sets are allocated at full capacity, laid out by section, every instance starting at zero scale, and are
+    always added to the scene (`pines.ts` skips meshes with `count === 0`). Two DSM sets, with and without shadows
+    (≤ 150 m and 150–170 m), as `kind` splits today.
+  - The `shots` spec uses a test hook that forces all commits before it moves the camera.
 - DSM trees inside a house's footprint as `houseFit` moved it (up to 3.5 m, past the build's 2 m mask) are skipped in
   the client (`inHouse`).
 - **No doubles**: inside 150 m, an OSM `natural=tree` within max(3 m, the DSM crown radius) of a DSM tree is hidden
@@ -198,13 +212,15 @@ per-pixel nDSM, which would add the hillside's drop across the footprint to the 
 - **No seam**: DSM trees are extracted out to 170 m. In closed forest a maximum is one crown, so the scattered wood
   fill stays between the real trees; inside 130 m scatter is thinned evenly (by spot hash) to keep the wood bitmap's
   total density, and from 130 to 170 m DSM trees fade out while scatter fades back to 100 %, so density is
-  continuous across 150 m.
+  continuous across 150 m. "Fade" here means thinning by spot hash (`folMat` uses alphaTest and has no per-instance
+  opacity).
 - DSM trees cast shadows within 150 m like today's near trees.
 - Cap: DSM trees + visible scatter no more than today's count + 30 % (Phase 0 count). If it binds, DSM trees farthest
   from the road go first, never by array truncation.
 - Format: uint16 x/z at 0.2 m from the course box's x0/z0 (up to 13 107 m; the box is 10 940 × 8 740 m), uint8
   height and uint8 radius at 0.2 m: 6 bytes a tree, sorted by route section. Start sections before the first frame,
-  the rest after it (above). Sidecars count toward the course size limit (`LIMIT` in `build_course.py`).
+  the rest after it (above). Sidecars count toward the course size limit (`LIMIT` in `build_course.py`, which today
+  adds up only the JSON and `heights.bin`; updated).
 - If the flight was leaf-off: the Phase 1 orthophoto sample check also verifies the 12 m² rule doesn't drop sparse
   bare-branch roadside broadleaves.
 
@@ -282,8 +298,8 @@ still look wrong.
 - Stored as a palette-index PNG used as a ground texture (decoded by the browser off the main thread, read in the
   shader with smooth filtering of the decoded colour, not of indices), cap 400 KB. Cropped to the tiles the 300 m
   strip touches, and its GPU upload happens **after the first frame** (an uncropped 2 200 × 1 750 RGBA texture is
-  ~15 MB and `texImage2D` runs on the main thread); once uploaded, its blend weight fades 0 → 1 over 0.4 s so field
-  colours never snap. Fades out from 250 to 300 m. Does not repaint vine rows, road,
+  ~15 MB and `texImage2D` runs on the main thread); it is uploaded while the loading overlay holds and fades in
+  before the ride starts; if it arrives later, its blend weight fades 0 → 1 over 3 s so field colours never snap. Fades out from 250 to 300 m. Does not repaint vine rows, road,
   kerbs or woods.
 - **Done when:** on the Phase 0 reference points whose street photo shows open ground (at least 15; if fewer exist,
   the user decides whether Phase 3 ships), the ground hue class in the game matches the street photo at ≥ 85 %
