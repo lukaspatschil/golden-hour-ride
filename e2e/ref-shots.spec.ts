@@ -15,6 +15,7 @@ const VIEWS: [name: string, km: number, yaw: number, pitch: number][] = [
   ['seam-left-9.45', 9.45, 80, 10], ['seam-right-24.6', 24.6, -80, 12],
   ['fields-2.5', 2.5, 0, 0], ['vines-6', 6, 0, 0], ['fields-13', 13, 0, 0],
   ['aqueduct-28.85', 28.85, -3, 0],                   // OSM way 26507162 crosses the road at km 28.96; from here its ends are 38 deg right and 33 deg left
+  ['church-4.0', 4.0, -30, 12], ['church-29.25', 29.25, 120, 15],   // Phase 2c: towers in view (the 43 m one at km 4.4; a church on the hill, looking back)
 ];
 test.setTimeout(1_200_000);
 

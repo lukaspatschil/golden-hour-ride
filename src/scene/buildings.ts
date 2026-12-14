@@ -20,7 +20,7 @@ export function drawn(real: RealCourse, road: Road, meshH: (x: number, z: number
   const R = real.roofs;
   return real.osm.buildings.flatMap((b, i) => {
     const fit = houseFit(b, roadAt, ground, R ? { kind: R.kind[i]!, eaves: R.eaves[i]!, ridge: R.ridge[i]! } : undefined);
-    return fit ? [{ b, fit: { ...fit, colour: R?.colour[i] ?? 0 } }] : [];
+    return fit ? [{ b, fit: { ...fit, colour: R?.colour[i] ?? 0 }, i }] : [];
   });
 }
 /** Within m metres of a drawn house: gardens and yards, mown short. */
@@ -109,12 +109,25 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   let ng = 0, ns = 0;
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
-  if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit }) => {        // 19th-century Leckhampton leaves its modern town out
+  const church = new Set(real.landmarks?.churches.flatMap(c => c[0]) ?? []);
+  const nave = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xe9e1cd, roughness: 0.95 }), church.size);      // a church's plain lime-washed walls, no house windows
+  let nn = 0;
+  if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit, i: bi }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
     const span = fit, h = w * d <= 20 && !fit.kind ? Math.min(fit.h, 3.2) : fit.h, r = Math.max(w, d) / 2, top = span.top - fit.h + h;      // a wayside chapel or kiosk is one storey, whatever its mapped levels (unless the surface model measured it)
     for (let dx = -r; dx <= r; dx += 5) for (let dz = -r; dz <= r; dz += 5) houses.add(cellKey(x + dx, z + dz));
     q.setFromAxisAngle(up, -ang);
     const wall = wallHSL(rnd()), guess = roofHSL(rnd()), seen = fit.colour ? ROOF_CLASS[fit.colour]! : null, roofC = seen ?? guess;      // the photo's colour where it was read; the draw is made either way
+    if (church.has(bi)) {      // a church's nave (after the draws, so no other house changes): plain walls under a steep gable along its length; the tower is churches.ts'
+      const i = nw++, long = w >= d, [rw, rd] = long ? [w, d] : [d, w], rh = fit.kind === 2 && fit.roofH >= 1 ? Math.min(fit.roofH, rd * 0.75) : rd * 0.6;
+      walls.setMatrixAt(i, m4.makeScale(0, 0, 0));
+      plinth.setMatrixAt(i, m4.compose(ps.set(x, span.base, z), q, sc.set(w + 0.08, span.top - span.base + 0.05, d + 0.08)));
+      nave.setMatrixAt(nn++, m4.compose(ps.set(x, span.base + 0.3, z), q, sc.set(w, span.top - span.base - 0.3, d)));
+      q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
+      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(rw + 0.6, rh, rd + 0.8))); gabled.setColorAt(ng, col.setHSL(...roofC));
+      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.8), rd))); gableEnds.setColorAt(ng++, col.setHex(0xe9e1cd));
+      return;
+    }
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
       const hutTop = span.top - fit.h + (fit.kind ? fit.h : Math.min(fit.h, 2.8)), wood = spotRandom(z, x) < 0.6, rh = Math.min(1.8, Math.min(w, d) * 0.4), long = w >= d;
       shed.setMatrixAt(ns, m4.compose(ps.set(x, span.base, z), q, sc.set(w, hutTop - span.base, d)));      // one storey, whatever the map's default height
@@ -142,6 +155,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     } else if (peaked) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, fit.kind ? rr : Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, seen ? tile.setHSL(...seen) : tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen, unless the photo shows otherwise
   });
+  nave.count = nn; nave.castShadow = nave.receiveShadow = true; nave.frustumCulled = false; scene.add(nave);
   walls.count = plinth.count = nw; pitched_.count = np; flat.count = nf; gabled.count = gableEnds.count = ng; shed.count = ns;
   for (const m of [walls, plinth, pitched_, flat, gabled, gableEnds, shed]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
 

@@ -21,6 +21,9 @@ export interface CourseFile {
   /** sidecar (Wienerwald, tools/landuse.py): one byte per terrain grid point, the landuse class (LANDUSE) in bits 0-2,
    *  a wood mapped needleleaved in bit 3, broadleaved in bit 4 */
   landuse?: string;
+  /** Wienerwald (tools/landmarks.py): churches as [wing indices into osm.buildings, tower x, z, side, ang, body top, spire top]
+   *  (heights over the ground, side 0: no tower), wayside shrines and crosses as [x, z, ang facing the road, 0 shrine | 1 cross] */
+  landmarks?: { churches: [number[], number, number, number, number, number, number][]; shrines: [number, number, number, number][] };
 }
 
 /** landuse.bin's classes, bits 0-2 */

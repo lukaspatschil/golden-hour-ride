@@ -515,3 +515,16 @@ Problems and decisions taken without asking during the autonomous run through th
       Drawn in the game's own golden-hour roof palette (`ROOF_CLASS`, placement.ts); the guess's draw is kept.
     - Deviation: no lean shift for buildings over 12 m (about 1 %); sampled where they stand.
     - `roof:shape=flat` over a DSM-pitched reading: 1 building. Pitched tags over a flat reading are left to the DSM.
+  - 2c, `tools/landmarks.py` (after `dsm.py`) → course.json `landmarks`; version 5.
+    - Churches and chapels from the cached OSM buildings: 19, 12 with a tower (the DSM peak in the outline stands
+      over 4 m above the nave's median roof). Tower heights from the DSM over the ground: 10.8–47.4 m (St. Othmar
+      47.4, Spitalskirche 30.4, St. Nikolaus 16.1). A 1 m DSM can miss a needle's tip, so spires may read a few
+      metres short; published heights were not looked up (no source per church to hand).
+    - Naves: plain lime wash without windows, a steep gable along the long side (the DSM ridge, capped at 0.75 of
+      the depth). Towers: shaft, belfry with an arched opening, a four-sided spire in weathered copper or slate
+      (by position, no shared draw).
+    - Shrines and crosses within 300 m of the road: 3. Overpass is down (see above), so only those in the cached
+      way query are in; the node query waits for a working Overpass.
+    - Seen from the road: most towers stand behind houses (St. Nikolaus behind the three-storey house in front,
+      as on the map). Two ref views added where towers show: church-4.0, church-29.25.
+    - Cost: first frame median 1 553 ms (1 541–1 722); other courses pixel-identical; gate 76/76.

@@ -13,6 +13,7 @@ export interface RealCourse {
   /** per grid cell: the vine rows' direction in degrees (0–179), NO_ROWS in a vineyard without visible rows, NOT_VINE elsewhere */ rows: Uint8Array;
   /** per grid cell: the ground between the rows in the photo, 0 grass, 1 straw, 2 earth */ alleys: Uint8Array;
   /** from BEV's surface model (Wienerwald): roofs per osm.buildings entry, real trees near the road */ roofs: Roofs | null; trees: DsmTrees | null;
+  /** churches, shrines and crosses (Wienerwald), or null */ landmarks: NonNullable<CourseFile['landmarks']> | null;
   /** landuse.bin (Wienerwald), one byte per grid cell, or null */ landuse: Uint8Array<ArrayBuffer> | null;
   /** the landuse byte at the nearest grid point (0 off the grid or without landuse.bin) */ use(x: number, z: number): number;
 }
@@ -39,7 +40,7 @@ export function realCourse({ file: f, heights, roofs = null, trees = null, landu
   }
   return {
     x0, z0, cell, nx, nz, origin: f.origin, quarry: f.features.quarry, credit: f.credit, osm, h: heights,
-    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys, roofs, trees, landuse,
+    wood: bit(bytes(osm.woods)), vine: bit(vines), rows, alleys, roofs, trees, landuse, landmarks: f.landmarks ?? null,
     use: (x, z) => {
       const ix = Math.round((x - x0) / cell), iz = Math.round((z - z0) / cell);
       return !landuse || ix < 0 || iz < 0 || ix >= nx || iz >= nz ? 0 : landuse[iz * nx + ix]!;

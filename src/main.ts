@@ -22,6 +22,7 @@ import * as sheep from './scene/sheep';
 import * as pasture from './scene/pasture';
 import * as vineyards from './scene/vineyards';
 import * as landuse from './scene/landuse';
+import * as churches from './scene/churches';
 import { LANDUSE } from './course/format';
 import * as tracks from './scene/tracks';
 import * as horizon from './scene/horizon';
@@ -129,6 +130,7 @@ if (lights) built['lights'] = lights;
 let vines: ((at: THREE.Vector3) => void) | null = null;
 if (real) {
   const house = buildings.build(scene, road, ground, real, ENTRY.scenery.includes('town'), houses);
+  if (real.landmarks) built['landmarks'] = churches.build(scene, real, ground.meshH);
   if (cells) { const v = vineyards.build(scene, road, ground, real, cells, house, tracks.build(scene, real, ground, img)); built['vines'] = v.built; vines = v.update; }
 }
 clouds.build(scene, S.sunFlat);
