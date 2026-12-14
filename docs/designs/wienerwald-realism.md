@@ -80,7 +80,7 @@ Every phase ends with the same review. A phase is done only when **all three** a
 
 | Reviewer | Model | Looks at | Gets |
 |---|---|---|---|
-| Look | antigravity · gemini-4-neon, thought level high | does it look right and better, any new ugliness | before/after shots of the fixed viewpoints, reference pairs |
+| Look | claudeAgent · claude-opus-5-5, effort medium (Gemini dropped at the user's request, 2026-12-14) | does it look right and better, any new ugliness | before/after shots of the fixed viewpoints, reference pairs |
 | Map fidelity | claudeAgent · claude-opus-5-5, effort medium | does it match the real place | shots, reference pairs, the measurements below, course data, OSM / orthophoto / DSM |
 | Code and cost | claudeAgent · claude-opus-5-5, effort medium | correctness, tests, other courses untouched, ms and KB, licences | the diff, gate output, measured ms and KB |
 
