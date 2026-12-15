@@ -8,7 +8,7 @@ import type { Stamp } from './sheep';
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean, mown?: (x: number, z: number) => boolean, wood?: (x: number, z: number) => boolean) {
   const { H, tPos, tMix: mix, tRoad, X0, Z0, TC, NX, NZ } = terrain;
   const data = new Float32Array(NX * NZ * 4);
-  if (TC * Math.SQRT2 + 2 >= 30) throw new Error(`meadow: ${TC} m cells: a cell over the tarmac would reach past the shader's 30 m signed-distance switch`);
+  if (TC * Math.SQRT2 + 1 >= 30) throw new Error(`meadow: ${TC} m cells: a cell over the tarmac would reach past the shader's 30 m signed-distance switch`);      // the diagonal, plus half the route points' 2 m spacing
   for (let k = 0; k < NX * NZ; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
     const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, n = tRoad ? null : road.nearRoad(x, z), rd = tRoad ? tRoad[k]! : n ? (n.side < 0 ? -n.d : n.d) : 100;      // signed; a real course's terrain has it already
     data.set([H[k]!, Math.min(Math.max(rd, -100), 100), Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) || wood?.(x, z) ? 1 : 0), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);   // none between vine rows: the ground there is mown or tilled
