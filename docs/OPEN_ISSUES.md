@@ -743,3 +743,12 @@ Problems and decisions taken without asking during the autonomous run through th
         - Left, small: a few pale stair-stepped cells 5–10 m from the road (Wienerwald km 17, Seasons km 8). A softer ramp (5–9 m) could close them.
         - Seen, not from this change: Seasons km 8 has a bare stair-stepped earth strip at the road edge; Leckhampton km 7 has a tuft strip ending on a straight line against a pale hillside field; Wienerwald km 15.5 and 16.5 photos show ploughed brown earth where the game has a flat green-yellow field; a small green light near the horizon at km 20.
     - Code: the shade threshold is now pinned by a test (cc5ff03). The wood and vine mask before the fill sits in `main()`, untested; Look checks it on screen.
+- **Open-issues pass (2026-12-15, user: "Verarbeitet die offenen issues"), the items left by Phase 3 and the tuft-gap fix:**
+  - Pale far meadow (km 2, 16 yaw 60, 21 far): not the dry-grass drift (turning it off changed almost nothing). Past the tufts the bare ground's grass texture reads khaki, and Phase 3 kept it on green cells. Green cells now take Phase 2's green-crop tint (`gc0 * (0.82, 1.08, 0.55)`), at the same brightness. Wienerwald only.
+  - Pale cells 5–10 m from the road: the meadow now starts at 5–9 m (was 6.5–9.5). Smaller at Seasons km 8; a few remain at Wienerwald km 17. No tufts on pavements (km 4.5).
+  - Green light near the horizon at km 20: not found at full resolution in the reviewer's own shot. Closed.
+  - Seasons km 8 "bare earth strip": the gravel shoulder (to 6.8 m), ragged where the verge tufts stand in front of it. By design; unchanged.
+  - Leckhampton km 7 straight line: the outer edge of the verge tufts (16 m) against a hillside with no meadow tufts. Older than this work; left.
+  - km 15.5 and 16.5: the photos show ploughed earth, the orthophoto a standing crop (another crop stage). A data limit; left.
+  - Grass tufts not tinted by the ground class: meadow tufts already stay off Phase 2's fields, and the verge's mown strip is green in the photos too. Left.
+  - Still open: the user's decision on the Phase 2 roof-colour target; the first-frame median at load under 4 (the host stays above it).

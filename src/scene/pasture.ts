@@ -55,7 +55,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: {
       .replace('#include <begin_vertex>', `
       vec2 dc = abs(wxz - uMeadowC);
       float keep = (1. - smoothstep(${(S * 0.36).toFixed(1)}, ${(S * 0.48).toFixed(1)}, max(dc.x, dc.y)))
-                 * smoothstep(6.5, 9.5, rd) * (1. - ${mown ? 'smoothstep(0.32, 0.5, fl.z + smoothstep(0., 0.15, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.03)' : 'smoothstep(0.15, 0.5, fl.z)'});        // thin out far away, off the road, off the rock (by the vines: short of the cell's edge, where their wavering paint may begin, on a ragged line)
+                 * smoothstep(5., 9., rd) * (1. - ${mown ? 'smoothstep(0.32, 0.5, fl.z + smoothstep(0., 0.15, fl.z) * (sin(wxz.x * 0.21 + wxz.y * 0.13) + sin(wxz.y * 0.19 - wxz.x * 0.11)) * 0.03)' : 'smoothstep(0.15, 0.5, fl.z)'});        // thin out far away, off the road, off the rock (by the vines: short of the cell's edge, where their wavering paint may begin, on a ragged line)
       float cs = cos(aInst.z), sn = sin(aInst.z);
       vec3 loc = vec3(position.x * aInst.w, position.y * aTall, position.z * aInst.w);
       loc.xz = vec2(cs * loc.x - sn * loc.z, sn * loc.x + cs * loc.z);

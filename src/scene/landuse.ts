@@ -53,7 +53,7 @@ export function ground(terrain: Terrain, real: RealCourse, gl: THREE.WebGLRender
     {
       vec4 o = texture2D(uGround, ((vMapUv * 4. - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${step.toFixed(3)} + 0.5) / vec2(${img.width}., ${img.height}.));
       float w = o.a * smoothstep(5., 9., abs(vRoad)) * (1. - vWood), g0 = dot(gc0, vec3(0.333));
-      vec3 t = mix(mix(gc0, vec3(g0) * ${STRAW}, o.r), vec3(g0) * ${EARTH}, o.g);      // the photo's class wins over the landuse paint's hue
+      vec3 t = mix(mix(gc0 * vec3(0.82, 1.08, 0.55), vec3(g0) * ${STRAW}, o.r), vec3(g0) * ${EARTH}, o.g);      // the photo's class wins over the landuse paint's hue; green ground as Phase 2's green crop, not the bare texture's khaki
       gc = mix(gc, t * dot(gc, vec3(0.333)) / max(dot(t, vec3(0.333)), 1e-4), w);      // at the brightness the game and its paint give
     }
     vec3 r1 = texture2D(uRock`);
