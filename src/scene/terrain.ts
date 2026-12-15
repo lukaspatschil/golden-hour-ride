@@ -65,6 +65,17 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     const u = fx - ix, v = fz - iz, a = h(iz * NX + ix), b = h((iz + 1) * NX + ix), c = h((iz + 1) * NX + ix + 1), d = h(iz * NX + ix + 1);
     return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v);
   }
+  // A triangle whose corners stand up a slope can lift its middle over the tarmac (20 m cells: km 10.9, 29.25):
+  // lower its corners until the mesh is under the road there. Only lowers, so no pass makes a new spot.
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < road.n; i++) {
+    const p = road.P[i]!, r = road.R[i]!;
+    for (let o = -3.5; o <= 3.5; o += 1.75) {
+      const x = p.x + r.x * o, z = p.z + r.z * o, over = meshH(x, z) - (p.y - 0.3);
+      if (over <= 0) continue;
+      const fx = (x - X0) / TC, fz = (z - Z0) / TC, ix = Math.min(NX - 2, Math.max(0, Math.floor(fx))), iz = Math.min(NZ - 2, Math.max(0, Math.floor(fz))), a = iz * NX + ix;
+      for (const k of fx - ix + fz - iz <= 1 ? [a, a + NX, a + 1] : [a + NX + 1, a + NX, a + 1]) { H[k] = H[k]! - over; tPos[k * 3 + 1] = H[k]!; }
+    }
+  }
   const tGeo = new THREE.BufferGeometry();
   tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));

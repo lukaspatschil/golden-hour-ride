@@ -752,3 +752,6 @@ Problems and decisions taken without asking during the autonomous run through th
   - km 15.5 and 16.5: the photos show ploughed earth, the orthophoto a standing crop (another crop stage). A data limit; left.
   - Grass tufts not tinted by the ground class: meadow tufts already stay off Phase 2's fields, and the verge's mown strip is green in the photos too. Left.
   - Still open: the user's decision on the Phase 2 roof-colour target; the first-frame median at load under 4 (the host stays above it).
+  - **Approved: Map OK (15 of 15 non-seasonal open-ground points, 100 %), Look OK, Code OK** (041524a; the Code notes followed in 438619e: `GREEN` shared with `paint()`, the `ground()` doc).
+  - Found by Look, fixed: terrain over the tarmac. A 20 m triangle whose corners stand up a slope lifted its middle over the road: 90 spots on Wienerwald, up to 1 m over the centre line at km 10–11, visible at km 10.9 and 29.25. `terrain.ts` now lowers a triangle's corners wherever the mesh is above the road − 0.3 m across the tarmac (±3.5 m, every route point, two passes; it only lowers, so no new spot appears). 0 spots on every course after. First frame median 1609 ms after, 1599 ms before (5 runs each at load ~6): within noise.
+  - Left from Look: the bare earth bank at km 2 right (5–20 m) has few tufts, as before.
