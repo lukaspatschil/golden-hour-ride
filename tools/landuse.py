@@ -79,6 +79,7 @@ def main(cid):
     woods = [e for e in json.load(open(os.path.join(bc.CACHE, 'osm/%s/overpass.json' % cid)))['elements']
              if e.get('tags', {}).get('landuse') == 'forest' or e.get('tags', {}).get('natural') == 'wood']
     import vine_rows as vr
+    vr.use(cid)
     tiles = {}
     def colour(x, z):        # the mean of 7 x 7 pixels (11 m) round the spot
         px, py = vr.merc(*bc.tm_inverse(x, -z, lat0, lon0), z=ZOOM)

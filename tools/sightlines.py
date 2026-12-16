@@ -49,7 +49,7 @@ def main(cid):
     L = [(x, z) for x in range(-12000, 12001, 6000) for z in range(-12000, 12001, 6000)]
     EN = [bc.laea(*bc.tm_inverse(x, -z, lat0, lon0)) for x, z in L]
     fwd = np.linalg.lstsq(np.array([[x, z, 1] for x, z in L]), np.array(EN), rcond=None)[0]
-    S, G = bc.AtDgm('DSM'), bc.AtDgm('DTM')
+    S, G = bc.dem(cfg, 'DSM'), bc.dem(cfg)
     en = lambda x, z: (fwd[0][0] * x + fwd[1][0] * z + fwd[2][0], fwd[0][1] * x + fwd[1][1] * z + fwd[2][1])
     dsm, dtm = lambda x, z: S.px(*en(x, z)), lambda x, z: G.px(*en(x, z))
     r = course['route']; every = max(1, round(STEP / (r['s'][1] - r['s'][0])))

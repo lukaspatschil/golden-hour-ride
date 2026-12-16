@@ -14,7 +14,7 @@ in the same round. Their notes that don't block go to `docs/OPEN_ISSUES.md`.
 1. Commit and push first; reviewers review a commit, not a working tree.
 2. Put the review material in `tools/.cache/<phase><round>/` (gitignored, and not under `test-results/`, which the
    e2e runs clear): before/after shots, `ref/index.html` from
-   `npx playwright test --project=shots e2e/ref-shots.spec.ts` then `python3 tools/ref_photos.py <id> --sheet <dir>`,
+   `COURSE=<id> npx playwright test --project=shots e2e/ref-shots.spec.ts` then `python3 tools/ref_photos.py <id> --sheet <dir>`,
    the measurement output.
 3. Start three **new** `delegate_task` calls in one turn (role `review`, the model the user confirmed). A re-check
    after a fix is a new delegate with the new commit and the old findings, never `t3_thread_send` to the old thread.

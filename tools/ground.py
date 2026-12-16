@@ -71,6 +71,7 @@ def encode(cls, alpha):
 
 
 def main(cid):
+    vr.use(cid)
     path = 'public/courses/%s/course.json' % cid
     course = json.load(open(path, encoding='utf-8'))
     cfg = json.load(open('tools/courses/%s.json' % cid))

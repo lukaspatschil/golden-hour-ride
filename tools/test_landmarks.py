@@ -27,14 +27,14 @@ class Arches(unittest.TestCase):
     ground = staticmethod(lambda t: 70.0 if 15 <= t <= 175 else 100.0)
 
     def test_seven_arches_between_the_rock_walls(self):
-        pier, c = landmarks.arches(self.ground, 190, 100.0)
+        pier, c = landmarks.arches(self.ground, 190, 100.0, 7, 17.0, 4.0)
         self.assertEqual(len(c), 7); self.assertAlmostEqual(pier, (162 - 7 * 17) / 6)
         self.assertAlmostEqual(c[0] - 8.5, 14); self.assertAlmostEqual(c[-1] + 8.5, 176)
 
     def test_the_road_runs_through_the_middle_of_an_arch(self):
-        _, c = landmarks.arches(self.ground, 190, 100.0, road=95)
+        _, c = landmarks.arches(self.ground, 190, 100.0, 7, 17.0, 4.0, road=95)
         self.assertAlmostEqual(min(abs(x - 95) for x in c), 0)
-        with self.assertRaises(SystemExit): landmarks.arches(self.ground, 190, 100.0, road=95 + 13)     # nowhere near an arch: refuse
+        with self.assertRaises(SystemExit): landmarks.arches(self.ground, 190, 100.0, 7, 17.0, 4.0, road=95 + 13)     # nowhere near an arch: refuse
 
 
 if __name__ == '__main__':

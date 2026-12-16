@@ -9,9 +9,9 @@ course.json `landmarks` (through dsm.py's save()):
             take the style's plaster); the outline as mapped (closed: its first point again at the end); style STONE, TIMBER, ROOFED (a stone base under a roofed lookout), YELLOW or
             WHITE; height over the ground (OSM height, else the DSM peak); the wings it covers in osm.buildings
   aqueduct: [x0, z0, x1, z1, deck, bottom, pier, [arch centres]]   the Aquädukt Mödling (Phase 4): its axis from end to
-            end (the OSM way, run EMBED m into the rock each side), the deck's height and the wall's buried foot
-            (absolute, m), the piers' width and each arch's centre along the axis (m from x0, z0); the arches are SPAN
-            wide, their crowns CROWN under the deck
+            end (the OSM way, run `embed` m into the rock each side), the deck's height and the wall's buried foot
+            (absolute, m), the piers' width and each arch's centre along the axis (m from x0, z0); the arches are `span`
+            wide, their crowns `crown` under the deck
 
     python3.11 tools/landmarks.py [course]
 """
@@ -25,19 +25,15 @@ import dsm  # noqa: E402
 TOWER = 4.0           # the peak stands this far over the nave's median roof: a tower or a roof turret
 SPIRE = 0.35          # the spire's share of the tower's height
 REACH = 300           # shrines and crosses further from the road can't be seen
-AQUEDUCT = 26507162   # OSM way: Aquädukt Mödling. de.wikipedia (Stadler 1873): 190 m long, about 28 m high at most and 24 m
-SPAN, ARCHES, CROWN = 17.0, 7, 4.0      # clear under the crown, seven arches of about 17 m, the outer ones against the rock
 LOOKOUT, RUIN, TEMPLE, CASTLE = 0, 1, 2, 3
 STONE, TIMBER, ROOFED, YELLOW, WHITE = 0, 1, 2, 3, 4
-SIGHTS = {        # OSM way: (kind, style), as their photos show them (Wikimedia Commons, by their Wikidata items)
-    94341826: (CASTLE, WHITE), 223296107: (CASTLE, YELLOW),              # Jagdschloss Gaaden, Schloss Sparbach
-    105300901: (RUIN, STONE), 96026541: (RUIN, STONE), 26130045: (RUIN, STONE), 294176588: (RUIN, STONE), 242180592: (RUIN, STONE),
-    # Burgruine Mödling, Augengläser, Amphitheater, Römerwand, Pfefferbüchsel
-    96026543: (LOOKOUT, STONE), 242921394: (LOOKOUT, STONE), 1120803761: (LOOKOUT, STONE),       # Schwarzer Turm, Wilhelmswarte, a tower
-    767325257: (LOOKOUT, TIMBER), 280273683: (LOOKOUT, ROOFED),             # Theresienwarte, Sittnerwarte
-    50822629: (TEMPLE, WHITE),                                          # Husarentempel
-}
-EMBED = 8             # the axis runs on into the rock at each end: 174 m between the rock faces + 2 x 8 = the published 190
+KINDS = {'lookout': LOOKOUT, 'ruin': RUIN, 'temple': TEMPLE, 'castle': CASTLE}
+STYLES = {'stone': STONE, 'timber': TIMBER, 'roofed': ROOFED, 'yellow': YELLOW, 'white': WHITE}
+# Which landmarks a course has is in tools/courses/<id>.json 'landmarks' (none: no sights, no aqueduct):
+#   sights:   [{way, kind, style, name}]   OSM ways the user chose from tools/sightlines.py; kind and style as their photos
+#             show them (KINDS, STYLES)
+#   aqueduct: {way, arches, span, crown, embed}   an OSM way spanning the road; arch count and clear span (m) as published,
+#             crown: m from the arches' crown to the deck, embed: m the axis runs on into the rock at each end
 
 
 def inside(poly, x, z):
@@ -65,18 +61,18 @@ def tower(poly, ndsm):
     return cx, cz, side, round(top * (1 - SPIRE), 1), round(top, 1)
 
 
-def arches(ground, length, deck, road=None):
-    """(pier width, arch centres) for ARCHES arches of SPAN on piers between the valley's walls, ground(t) the ground at
-    t m along the axis: the outer arches spring where the rock reaches their springing line, CROWN + SPAN / 2 under the deck.
+def arches(ground, length, deck, n, span, crown, road=None):
+    """(pier width, arch centres) for n arches of span m on piers between the valley's walls, ground(t) the ground at
+    t m along the axis: the outer arches spring where the rock reaches their springing line, crown + span / 2 under the deck.
     road: where the road passes under (m along the axis); the row slides so that arch is centred on it (the piers'
     places aren't published, but the road runs through an arch), at most half a pier + 2 m."""
-    spring = deck - CROWN - SPAN / 2
+    spring = deck - crown - span / 2
     low = min(range(int(length) + 1), key=ground)
     a = next(t for t in range(low, -1, -1) if ground(t) >= spring)
     b = next(t for t in range(low, int(length) + 1) if ground(t) >= spring)
-    pier = (b - a - ARCHES * SPAN) / (ARCHES - 1)
-    if pier < 1: raise SystemExit('the valley is %d m wide at the springing line: too narrow for %d arches' % (b - a, ARCHES))
-    centres = [a + SPAN / 2 + k * (SPAN + pier) for k in range(ARCHES)]
+    pier = (b - a - n * span) / (n - 1)
+    if pier < 1: raise SystemExit('the valley is %d m wide at the springing line: too narrow for %d arches' % (b - a, n))
+    centres = [a + span / 2 + k * (span + pier) for k in range(n)]
     if road is not None:
         shift = road - min(centres, key=lambda c: abs(c - road))
         if abs(shift) > pier / 2 + 2: raise SystemExit('the road passes %.1f m off its arch\'s centre: check the layout' % shift)
@@ -84,8 +80,9 @@ def arches(ground, length, deck, road=None):
     return pier, centres
 
 
-def aqueduct(cid, local, en, S, G, route):
-    way = json.loads(bc.fetch('https://api.openstreetmap.org/api/0.6/way/%d/full.json' % AQUEDUCT, 'osm/%s/aqueduct.json' % cid))
+def aqueduct(cid, aq, local, en, S, G, route):
+    way = json.loads(bc.fetch('https://api.openstreetmap.org/api/0.6/way/%d/full.json' % aq['way'], 'osm/%s/aqueduct.json' % cid))
+    EMBED = aq['embed']
     nodes = {e['id']: e for e in way['elements'] if e['type'] == 'node'}
     w = next(e for e in way['elements'] if e['type'] == 'way')
     (x0, z0), (x1, z1) = local(nodes[w['nodes'][0]]['lat'], nodes[w['nodes'][0]]['lon']), local(nodes[w['nodes'][-1]]['lat'], nodes[w['nodes'][-1]]['lon'])
@@ -98,16 +95,17 @@ def aqueduct(cid, local, en, S, G, route):
     gap = lambda t: min(math.hypot(p[0] - at(t)[0], p[1] - at(t)[1]) for p in near)
     road = min(range(int(L)), key=gap) if near else None
     road = road if road is not None and gap(road) < 3 else None       # the road passes under, not beside
-    pier, centres = arches(ground, L, deck, road)
+    pier, centres = arches(ground, L, deck, aq['arches'], aq['span'], aq['crown'], road)
     bottom = min(ground(t) for t in range(int(L))) - 4
     print('  aqueduct %.0f m (OSM %.0f + %d m into the rock each side), deck %.1f, %.1f m over the valley floor, piers %.1f m, road under it at %s m' % (L, n, EMBED, deck, deck - bottom - 4, pier, road))
     return [round(v, 2) for v in (x0, z0, x1, z1, deck, bottom, pier)] + [[round(c, 2) for c in centres]]
 
 
-def sights(ways, local, en, S, G, B, T):
+def sights(chosen, ways, local, en, S, G, B, T):
     out = []
     on_grid = lambda x, z: T['x0'] + 40 < x < T['x0'] + (T['nx'] - 1) * T['cell'] - 40 and T['z0'] + 40 < z < T['z0'] + (T['nz'] - 1) * T['cell'] - 40
-    for i, (kind, style) in SIGHTS.items():
+    for c in chosen:
+        i, kind, style = c['way'], KINDS[c['kind']], STYLES[c['style']]
         e = ways[i]; t = e['tags']
         g = [local(p['lat'], p['lon']) for p in e['geometry']]
         if not all(on_grid(*p) for p in g):      # past the terrain grid only the coarse far ring stands, which a tower would float over
@@ -131,7 +129,7 @@ def main(cid):
     lat0 = (min(p[0] for p in ll) + max(p[0] for p in ll)) / 2; lon0 = (min(p[1] for p in ll) + max(p[1] for p in ll)) / 2
     local = lambda la, lo: (lambda e, n: (e, -n))(*bc.tm(la, lo, lat0, lon0))
     en = lambda x, z: bc.laea(*bc.tm_inverse(x, -z, lat0, lon0))
-    S, G = bc.AtDgm('DSM'), bc.AtDgm('DTM')
+    S, G = bc.dem(cfg, 'DSM'), bc.dem(cfg)
     def ndsm(x, z):
         s, g = S.px(*en(x, z)), G.px(*en(x, z))
         return None if s is None or g is None else s - g
@@ -159,8 +157,10 @@ def main(cid):
             nx, nz = min(R, key=lambda p: math.hypot(p[0] - x, p[1] - z))
             shrines.append([round(x, 1), round(z, 1), round(math.atan2(nz - z, nx - x), 3), int(t['historic'] == 'wayside_cross')])
     ways = {e['id']: e for e in json.load(open(os.path.join(bc.CACHE, 'osm/%s/overpass.json' % cid)))['elements'] if e['type'] == 'way'}
-    course['landmarks'] = {'churches': churches, 'shrines': shrines, 'aqueduct': aqueduct(cid, local, en, S, G, list(zip(r['x'], r['z']))),
-                           'sights': sights(ways, local, en, S, G, B, course['terrain'])}
+    lm = cfg.get('landmarks', {})
+    course['landmarks'] = {'churches': churches, 'shrines': shrines}
+    if lm.get('aqueduct'): course['landmarks']['aqueduct'] = aqueduct(cid, lm['aqueduct'], local, en, S, G, list(zip(r['x'], r['z'])))
+    course['landmarks']['sights'] = sights(lm.get('sights', []), ways, local, en, S, G, B, course['terrain'])
     dsm.save(path, course, {})
     print('churches %d (%d with a tower), shrines and crosses %d within %d m' % (len(churches), sum(1 for c in churches if c[3]), len(shrines), REACH))
 

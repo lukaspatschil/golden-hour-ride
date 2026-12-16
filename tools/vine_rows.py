@@ -20,9 +20,17 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 Z = 18
-URL = 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/%d/%d/%d.jpeg'
-CACHE = 'tools/.cache/ortho'
-CREDIT = 'Vine rows, fields, roof and ground colours: Datenquelle basemap.at, CC BY 4.0.'      # landuse.py, roof_colour.py and ground.py read the same orthophoto
+# tools/courses/<id>.json 'ortho' -> (Web Mercator tile URL with {z} {x} {y}, cache folder, credit). A new country is a new entry.
+ORTHO = {'basemap-at': ('https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', 'tools/.cache/ortho',
+                        'Datenquelle basemap.at, CC BY 4.0')}
+URL, CACHE, SOURCE, CREDIT = None, None, None, None      # set by use(); landuse.py, roof_colour.py and ground.py read the same orthophoto
+
+
+def use(cid):
+    """Point tile() at the course's orthophoto. Every tool that reads the orthophoto calls this first."""
+    global URL, CACHE, SOURCE, CREDIT
+    URL, CACHE, SOURCE = ORTHO[json.load(open('tools/courses/%s.json' % cid))['ortho']]
+    CREDIT = 'Vine rows, fields, roof and ground colours: %s.' % SOURCE
 NO_ROWS = 255
 FAINT = 0.12                      # coherence below this: no rows to see
 BARE_COH, BARE_GREEN = 0.25, 5     # weak rows on brown ground: a bare or tilled strip, not vines
@@ -39,7 +47,7 @@ def tile(ty, tx, z=Z, rgb=False):
     path = '%s/%d/%d/%d.jpg' % (CACHE, z, ty, tx)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        req = urllib.request.Request(URL % (z, ty, tx), headers={'User-Agent': 'golden-hour-ride-course-builder'})
+        req = urllib.request.Request(URL.format(z=z, x=tx, y=ty), headers={'User-Agent': 'golden-hour-ride-course-builder'})
         for attempt in range(4):
             try:
                 body = urllib.request.urlopen(req, timeout=30).read(); break
@@ -207,7 +215,7 @@ def main(cid):
     cfg = json.load(open('tools/courses/%s.json' % cid))
     latlon = read_gpx(open(cfg['source']).read())
     lat0 = (min(p[0] for p in latlon) + max(p[0] for p in latlon)) / 2; lon0 = (min(p[1] for p in latlon) + max(p[1] for p in latlon)) / 2
-    rows, n = measure(course, lat0, lon0)
+    use(cid); rows, n = measure(course, lat0, lon0)
     bare = sum(r == NO_ROWS for r in rows)
     print('vineyard cells %d: rows seen in %d, none in %d' % (n, n - bare, bare))
     course['osm']['rows'] = base64.b64encode(bytes(rows)).decode()

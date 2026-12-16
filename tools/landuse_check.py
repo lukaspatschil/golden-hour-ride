@@ -29,6 +29,7 @@ def label(course, lu, x, z):
 
 
 def main(cid, out):
+    vr.use(cid)
     course = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))
     lu = open('public/courses/%s/%s' % (cid, course['landuse']), 'rb').read()
     pts = json.load(open('tools/courses/%s.samples.json' % cid))['landuse']

@@ -216,10 +216,8 @@ def main(cid, mode='roofs', w=150):
     cfg = json.load(open('tools/courses/%s.json' % cid))
     ll = bc.read_gpx(open(cfg['source']).read())
     lat0 = (min(p[0] for p in ll) + max(p[0] for p in ll)) / 2; lon0 = (min(p[1] for p in ll) + max(p[1] for p in ll)) / 2
-    dsm, dtm = bc.AtDgm('DSM'), bc.AtDgm('DTM')
-    for E, N in ((4760000, 2780000),):                               # the same grid and release, or stop
-        a, b = dsm.tile(E, N), dtm.tile(E, N)
-        if [(L['w'], L['tile']) for L in a.levels] != [(L['w'], L['tile']) for L in b.levels]: raise SystemExit('DSM and DTM grids differ')
+    dsm, dtm = bc.dem(cfg, 'DSM'), bc.dem(cfg)
+    if not dsm.same_grid(dtm, *ll[0]): raise SystemExit('DSM and DTM grids differ')      # the same grid and release, or stop
 
     def frame(x, z):
         """EPSG:3035 E, N of local x, z, as an affine map round (x, z): good to centimetres across a building."""

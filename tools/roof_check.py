@@ -19,6 +19,7 @@ FORM = ['guess (DSM: none)', 'flat', 'pitched']
 
 
 def main(cid, out):
+    vr.use(cid)
     course = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))
     raw = open('public/courses/%s/%s' % (cid, course['dsm']['roofs']), 'rb').read()
     lo, hi, n = struct.unpack_from('<ffI', raw)

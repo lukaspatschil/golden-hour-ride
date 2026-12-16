@@ -93,7 +93,7 @@ def main(cid):
 
 
 def ortho(lat, lon, heading, look, half_m=150):
-    """A basemap.at orthophoto square round (lat, lon), turned so the riding direction is up; a dot for the rider,
+    """An orthophoto square round (lat, lon), turned so the riding direction is up; a dot for the rider,
     a line for where the shot looks."""
     import numpy as np
     from PIL import Image, ImageDraw
@@ -136,6 +136,7 @@ def photo(p, heading, yaw, path):
 
 def sheet(cid, out):
     import bisect
+    __import__('vine_rows').use(cid)
     route = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))['route']
     P = json.load(open('tools/courses/%s.photos.json' % cid))
     photos, views = {p['km']: p['photo'] for p in P['points']}, P.get('views', {})       # views: a fixed view's own photo, picked by hand
@@ -152,8 +153,8 @@ def sheet(cid, out):
                        ', photo: %s %s by %s, %s' % (p['source'], p['id'], p['author'], p['licence']) if got else ', no street photo: orthophoto only (riding direction up)'))
     open(os.path.join(out, 'index.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><title>%s reference</title><style>body{font:14px sans-serif;background:#222;color:#ddd}'
-        'img{height:300px}th{text-align:left;padding:4px 0 24px}</style><p>Street photos: Mapillary, CC BY-SA 4.0, authors as named. Orthophoto: Datenquelle basemap.at, CC BY 4.0.</p>'
-        '<table>%s</table>' % (cid, ''.join(rows)))
+        'img{height:300px}th{text-align:left;padding:4px 0 24px}</style><p>Street photos: Mapillary, CC BY-SA 4.0, authors as named. Orthophoto: %s.</p>'
+        '<table>%s</table>' % (cid, __import__('vine_rows').SOURCE, ''.join(rows)))
     print('wrote', os.path.join(out, 'index.html'))
 
 

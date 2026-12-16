@@ -11,8 +11,8 @@ north-west corner, cell, nx, nz, min, max) with heights as base64 little-endian 
 import base64, json, math, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_course import AtDgm, read_gpx, tm_inverse  # noqa: E402
-from vine_rows import merc, tile  # noqa: E402
+from build_course import dem as heights, read_gpx, tm_inverse  # noqa: E402
+from vine_rows import merc, tile, use  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -33,6 +33,7 @@ def colour(lat, lon, half_px, cache):
 
 
 def main(cid):
+    use(cid)
     path = 'public/courses/%s/course.json' % cid
     course = json.load(open(path, encoding='utf-8'))
     cfg = json.load(open('tools/courses/%s.json' % cid))
@@ -43,7 +44,7 @@ def main(cid):
     x1 = math.ceil((t['x0'] + (t['nx'] - 1) * t['cell'] + REACH) / CELL) * CELL; z1 = math.ceil((t['z0'] + (t['nz'] - 1) * t['cell'] + REACH) / CELL) * CELL
     nx, nz = (x1 - x0) // CELL + 1, (z1 - z0) // CELL + 1
     print('far ground: %d × %d points, %.1f × %.1f km' % (nx, nz, (x1 - x0) / 1000, (z1 - z0) / 1000))
-    dem, cache, hs, cols = AtDgm(), {}, [], bytearray()
+    dem, cache, hs, cols = heights(cfg), {}, [], bytearray()
     half_px = CELL / 2 / (156543.03392 * math.cos(math.radians(lat0)) / 2 ** ZOOM)
     for iz in range(nz):
         for ix in range(nx):
@@ -59,7 +60,7 @@ def main(cid):
                      'heights': base64.b64encode(struct.pack('<%dH' % len(hs), *[round((h - lo_h) / (hi_h - lo_h) * 65535) for h in hs])).decode(),
                      'colors': base64.b64encode(bytes(cols)).decode()}
     print('heights %.0f to %.0f m, %d without data' % (lo_h, hi_h, len(hs) - len(good)))
-    credit = 'Far ground: BEV ALS DTM and basemap.at orthophoto, CC BY 4.0.'
+    credit = cfg['far_credit']
     if credit not in course['credit']: course['credit'] += ' ' + credit
     open(path, 'wb').write(json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode())
     print('wrote', path)

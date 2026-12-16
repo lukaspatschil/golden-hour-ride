@@ -18,11 +18,13 @@ references the build did not use (street photos, OSM tags, published heights), n
 
 Ask, in one AskUserQuestion round, only what you cannot find out:
 - **Course id and display name**, which side of the road one rides on, the region text.
-- **Region data.** The tools read Austrian open data: BEV ALS DTM/DSM 1 m (`AtDgm` in `tools/build_course.py`) and the
-  basemap.at orthophoto (`tools/vine_rows.py` `URL`). Inside Austria everything works as is. Elsewhere, find the
-  country's open 1 m DTM/DSM and orthophoto first (e.g. England: Environment Agency LiDAR, see
-  `tools/build_leckhampton.py`), and tell the user what exists and its licence. A new source is a new class in
-  `HEIGHTS` and a new tile URL, with its own credit line; a phase whose data does not exist there is dropped, and the
+- **Region data.** Each course names its sources in `tools/courses/<id>.json`: `heights` (a key of `HEIGHTS` in
+  `tools/build_course.py`: DTM and DSM, read through `bc.dem(cfg, product)` by every tool) and `ortho` (a key of
+  `ORTHO` in `tools/vine_rows.py`: a Web Mercator tile URL, its cache folder and credit). Only Austria exists today
+  (`at-dgm`: BEV ALS 1 m; `basemap-at`). Elsewhere, find the country's open 1 m DTM/DSM and orthophoto first (e.g.
+  England: Environment Agency LiDAR, see `tools/build_leckhampton.py`), and tell the user what exists and its
+  licence. A new country is a new `HEIGHTS` class (the interface is in the comment above it) and a new `ORTHO`
+  entry, plus the credit lines (`credit`, `far_credit`). A phase whose data does not exist there is dropped, and the
   user hears which.
 - **Review loop**: the default is three reviewers, all OK, max four rounds per phase, then ask the user. Confirm the
   reviewer model if the user has not fixed one (Wienerwald: claudeAgent claude-opus-5-5, effort medium, no Gemini).
@@ -36,37 +38,37 @@ time, mostly on start-time budget and "nothing changes during the ride").
 
 ## 1. The base build
 
-1. GPX to `tools/sources/<id>.gpx`; config `tools/courses/<id>.json` like `tools/courses/wienerwald.json`
-   (`source`, `heights`, `start`, `cell` (20 m is what the start-time budget allowed for a 30 km loop), `margin`,
-   `scrub`, `credit`, `version: 1`). The build ignores `side` and `scenery` there; they live in the registry (step 4).
-2. Base build, now: `python3 tools/build_course.py <id>`, `python3.11 tools/horizon.py <id>`, and
-   `python3.11 tools/vine_rows.py <id>` only if the course has vineyards. Every tool defaults to `wienerwald` when
-   no id is given: always pass the id.
-3. The realism tools run later, each in its phase, never before Phase 0 has fixed the baselines. Their order, since
-   each rewrites `public/courses/<id>/course.json` and **rerunning one means rerunning every one after it**:
+1. GPX to `tools/sources/<id>.gpx`; config `tools/courses/<id>.json` like `tools/courses/wienerwald.json`:
+   `source`, `heights`, `ortho`, `credit`, `far_credit`, `start`, `cell` (20 m is what the start-time budget allowed
+   for a 30 km loop), `margin`, `scrub`, `version: 1`. `landmarks` and `views` come later (Phases 0 and 4). The
+   build ignores `side` and `scenery` there; they live in the registry (step 4).
+2. Base build, now: `python3 tools/build_course.py <id>`, then `python3.11 tools/vine_rows.py <id>` (only with
+   vineyards), then `python3.11 tools/horizon.py <id>`. Every tool defaults to `wienerwald` when no id is given:
+   always pass the id.
+3. The realism tools run later, each in its phase, never before Phase 0 has fixed the baselines. Each rewrites
+   `public/courses/<id>/course.json`, so **rerunning one means rerunning every one after it**. This full order
+   rebuilds the Wienerwald byte for byte from its GPX (checked 2026-12-16):
 
    | Step | Command | Phase |
    |---|---|---|
    | roofs from the DSM | `python3.11 tools/dsm.py <id> roofs` | 1 |
-   | real trees | `python3.11 tools/dsm.py <id> trees --w <W>` (rerun after landmarks: it masks the aqueduct) | 1 |
    | roof colour and shape | `python3.11 tools/roof_colour.py <id>` (needs roofs.bin fresh from `dsm.py roofs`) | 2 |
-   | churches, shrines, sights | `python3.11 tools/landmarks.py <id>` | 2 / 4 |
    | landuse | `python3.11 tools/landuse.py <id>` | 2 |
+   | churches, shrines, sights, aqueduct | `python3.11 tools/landmarks.py <id>` | 2 / 4 |
+   | real trees | `python3.11 tools/dsm.py <id> trees --w <W>` (after landmarks: it masks the aqueduct) | 1 |
    | ground colour | `python3.11 tools/ground.py <id>` | 3 |
 
-   **Wienerwald-only code to generalise first**: `landmarks.py` hard-codes the Aquädukt Mödling (`AQUEDUCT`, an OSM
-   way id it always fetches) and the user's picked sights (`SIGHTS`, OSM way → kind and style). Move both into
-   `tools/courses/<id>.json` (no aqueduct: `None`) before running it on a new course. The sights come from
-   `python3.11 tools/sightlines.py <id>`, whose list goes to the user to choose from. `AtDgm` (Austria) is used
-   directly in `dsm.py`, `horizon.py`, `landmarks.py` and `sightlines.py`, not through `HEIGHTS`. Outside Austria, route those
-   through the config's height source too.
+   Landmarks are per course in `tools/courses/<id>.json` `landmarks` (format in the comment at the top of
+   `tools/landmarks.py`): `sights` are the OSM ways the user picked from `python3.11 tools/sightlines.py <id>`'s
+   list, with kind and style as their photos show them; `aqueduct` only where one spans the road, with its published
+   arch count and span. Without the key a course gets churches and shrines only.
 4. Register it in `src/course/registry.ts`: `version` equal to course.json, `side`, `region`, and the `scenery` tags
    that fit the place (`town` draws every mapped house, `forest` denser woods with conifers, `vines` vineyard rows;
    see the comment on `CourseEntry`). Add it to `e2e/smoke.spec.ts` (URL list and the first-frame budget loop) and
    `e2e/pixels.spec.ts`. Tests that pin which courses carry a sidecar (`src/scene/ground.test.ts`, `sights.test.ts`,
    `aqueduct.test.ts` check `has == ['wienerwald']`) get the new id where it now has that data.
-5. Make `e2e/ref-shots.spec.ts` take the course from `COURSE` (it is hard-wired to Wienerwald) and give the new
-   course its own fixed viewpoints.
+5. Fixed look viewpoints for the reference sheet go into `tools/courses/<id>.json` `views` (name, km, yaw, pitch,
+   note), chosen in Phase 0; `COURSE=<id> OUT=<dir> npx playwright test --project=shots e2e/ref-shots.spec.ts`.
 
 Phase order after the base: **0 → 1 → 2 → 4 → 3** (yardstick, DSM heights and trees, OSM landuse and roofs,
 landmarks, ground colour). Phase 3 runs only if the Phase 2 review says the fields still look wrong.

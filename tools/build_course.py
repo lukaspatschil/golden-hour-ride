@@ -239,8 +239,15 @@ class AtDgm:
         E, N = laea(lat, lon)
         return self.tile(E, N).at(lv, E, N)
     def px(self, E, N): return self.tile(E, N).px(E, N)
+    def same_grid(self, other, lat, lon):
+        """True when this and other (DSM and DTM) come from one grid and release at lat, lon."""
+        E, N = laea(lat, lon); a, b = self.tile(E, N), other.tile(E, N)
+        return [(L['w'], L['tile']) for L in a.levels] == [(L['w'], L['tile']) for L in b.levels]
 
+# tools/courses/<id>.json 'heights' -> a class taking product 'DTM' (ground) or 'DSM' (surface) with at(lv, lat, lon),
+# px(E, N) in EPSG:3035 (1 m, None where no data) and same_grid(other, lat, lon). A new country is a new entry here.
 HEIGHTS = {'at-dgm': AtDgm}
+def dem(cfg, product='DTM'): return HEIGHTS[cfg['heights']](product)
 
 # ---------------------------------------------------------------- OSM
 
@@ -322,9 +329,9 @@ def build(cid):
     pts, L = resample([(x, z, p[2], p[3]) for x, z, p in zip(xs, zs, pts)], STEP)
     n = len(pts); print('route: %d points, %.0f m' % (n, L))
 
-    dem = HEIGHTS[cfg['heights']]()
+    ground_src = dem(cfg)
     def ground(lv, x, z):
-        return dem.at(lv, *tm_inverse(x, -z, lat0, lon0))
+        return ground_src.at(lv, *tm_inverse(x, -z, lat0, lon0))
     ys = []
     for k, (x, z, _, _) in enumerate(pts):                 # the road surface: the flattest spot across the track, at 2 m
         a, b = pts[k - 1], pts[(k + 1) % n]; dx, dz = b[0] - a[0], b[1] - a[1]; l = math.hypot(dx, dz) or 1; rx, rz = -dz / l, dx / l
@@ -360,7 +367,7 @@ def build(cid):
             a, b, c, d = lattice[j][i], lattice[j][i + 1], lattice[j + 1][i], lattice[j + 1][i + 1]
             la = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (c[0] * (1 - u) + d[0] * u) * v
             lo = (a[1] * (1 - u) + b[1] * u) * (1 - v) + (c[1] * (1 - u) + d[1] * u) * v
-            h = dem.at(lv, la, lo)
+            h = ground_src.at(lv, la, lo)
             if h is None: holes += 1
             grid.append(h)
     fill = sum(ys) / n
