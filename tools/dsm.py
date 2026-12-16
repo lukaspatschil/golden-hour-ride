@@ -170,6 +170,7 @@ def spaced(cands):
 
 
 CAP = math.ceil(73503 * 0.3)      # real crowns add at most 30 % to Wienerwald's 73 503 tree instances in Phase 0 (docs/OPEN_ISSUES.md)
+# shortcut: one cap for every course, from the Wienerwald's start-time budget; measure a new course's tree count in its Phase 0 and set its own
 
 
 def crowns(hs):
@@ -217,6 +218,7 @@ def main(cid, mode='roofs', w=150):
     ll = bc.read_gpx(open(cfg['source']).read())
     lat0 = (min(p[0] for p in ll) + max(p[0] for p in ll)) / 2; lon0 = (min(p[1] for p in ll) + max(p[1] for p in ll)) / 2
     dsm, dtm = bc.dem(cfg, 'DSM'), bc.dem(cfg)
+    if cfg['dsm_credit'] not in course['credit']: course['credit'] += ' ' + cfg['dsm_credit']
     if not dsm.same_grid(dtm, *ll[0]): raise SystemExit('DSM and DTM grids differ')      # the same grid and release, or stop
 
     def frame(x, z):
@@ -247,13 +249,9 @@ def main(cid, mode='roofs', w=150):
     print('wrote roofs.bin, %d KB; its roof colours are gone: run tools/roof_colour.py %s next' % (len(blob) // 1024, cid))
 
 
-CREDIT = ' Roofs and trees: Datenquelle BEV, ALS DSM 1 m, CC BY 4.0.'
-
-
 def save(path, course, new):
-    """course.json with the DSM credit and the new sidecars {name: bytes}, held with heights.bin and the other sidecar
+    """course.json and the new sidecars {name: bytes}, held with heights.bin and the other sidecar
     to build_course's 4 MB; nothing is written if it doesn't fit."""
-    if CREDIT.strip() not in course['credit']: course['credit'] += CREDIT
     text = json.dumps(course, separators=(',', ':'), ensure_ascii=False).encode()
     d = os.path.dirname(path)
     side = ['heights.bin'] + [course['dsm'][k] for k in ('roofs', 'trees') if k in course.get('dsm', {})] + ([course['landuse']] if 'landuse' in course else []) + ([course['ground']] if 'ground' in course else [])

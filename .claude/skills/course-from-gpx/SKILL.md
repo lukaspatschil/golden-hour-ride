@@ -24,7 +24,7 @@ Ask, in one AskUserQuestion round, only what you cannot find out:
   (`at-dgm`: BEV ALS 1 m; `basemap-at`). Elsewhere, find the country's open 1 m DTM/DSM and orthophoto first (e.g.
   England: Environment Agency LiDAR, see `tools/build_leckhampton.py`), and tell the user what exists and its
   licence. A new country is a new `HEIGHTS` class (the interface is in the comment above it) and a new `ORTHO`
-  entry, plus the credit lines (`credit`, `far_credit`). A phase whose data does not exist there is dropped, and the
+  entry, plus the credit lines (`credit`, `far_credit`, `dsm_credit`). A phase whose data does not exist there is dropped, and the
   user hears which.
 - **Review loop**: the default is three reviewers, all OK, max four rounds per phase, then ask the user. Confirm the
   reviewer model if the user has not fixed one (Wienerwald: claudeAgent claude-opus-5-5, effort medium, no Gemini).
@@ -39,7 +39,7 @@ time, mostly on start-time budget and "nothing changes during the ride").
 ## 1. The base build
 
 1. GPX to `tools/sources/<id>.gpx`; config `tools/courses/<id>.json` like `tools/courses/wienerwald.json`:
-   `source`, `heights`, `ortho`, `credit`, `far_credit`, `start`, `cell` (20 m is what the start-time budget allowed
+   `source`, `heights`, `ortho`, `credit`, `far_credit`, `dsm_credit`, `start`, `cell` (20 m is what the start-time budget allowed
    for a 30 km loop), `margin`, `scrub`, `version: 1`. `landmarks` and `views` come later (Phases 0 and 4). The
    build ignores `side` and `scenery` there; they live in the registry (step 4).
 2. Base build, now: `python3 tools/build_course.py <id>`, then `python3.11 tools/vine_rows.py <id>` (only with

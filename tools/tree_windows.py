@@ -12,8 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def main(cid, out):
     import numpy as np
     from PIL import Image, ImageDraw
-    from vine_rows import merc, window, use
-    use(cid)
+    import vine_rows as vr
+    from vine_rows import merc, window
+    vr.use(cid)
     c = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))
     r, t, W = c['route'], c['terrain'], c['dsm']['w']
     raw = open('public/courses/%s/%s' % (cid, c['dsm']['trees']), 'rb').read()
@@ -46,7 +47,7 @@ def main(cid, out):
     open(os.path.join(out, 'trees.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><style>body{font:14px sans-serif;background:#222;color:#ddd}</style>'
         '<p>%s: W = %d, windows 100 m along x %d m across, riding direction up. Yellow: placed real trees (crown radius, '
-        'height in m). Red: the route. Orthophoto: %s.</p>%s' % (cid, W, 2 * across, __import__('vine_rows').SOURCE, ''.join(rows)))
+        'height in m). Red: the route. Orthophoto: %s.</p>%s' % (cid, W, 2 * across, vr.SOURCE, ''.join(rows)))
     print('wrote', os.path.join(out, 'trees.html'))
 
 

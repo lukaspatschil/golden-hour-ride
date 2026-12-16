@@ -5,6 +5,7 @@
   "source": "tools/sources/wienerwald.gpx",
   "heights": "at-dgm",
   "ortho": "basemap-at",
+  "dsm_credit": "Roofs and trees: Datenquelle BEV, ALS DSM 1 m, CC BY 4.0.",
   "far_credit": "Far ground: BEV ALS DTM and basemap.at orthophoto, CC BY 4.0.",
   "side": "right",
   "scenery": [],

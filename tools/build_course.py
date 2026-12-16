@@ -244,7 +244,8 @@ class AtDgm:
         E, N = laea(lat, lon); a, b = self.tile(E, N), other.tile(E, N)
         return [(L['w'], L['tile']) for L in a.levels] == [(L['w'], L['tile']) for L in b.levels]
 
-# tools/courses/<id>.json 'heights' -> a class taking product 'DTM' (ground) or 'DSM' (surface) with at(lv, lat, lon),
+# tools/courses/<id>.json 'heights' -> a class taking product 'DTM' (ground) or 'DSM' (surface) with at(lv, lat, lon)
+# (lv: overview level, 0 = 1 m, each level up doubles the cell: horizon.py reads level 6, 64 m),
 # px(E, N) in EPSG:3035 (1 m, None where no data) and same_grid(other, lat, lon). A new country is a new entry here.
 HEIGHTS = {'at-dgm': AtDgm}
 def dem(cfg, product='DTM'): return HEIGHTS[cfg['heights']](product)

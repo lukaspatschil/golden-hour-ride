@@ -44,6 +44,7 @@ STEP = 4                          # degrees: cells of one parcel, a degree or tw
 
 
 def tile(ty, tx, z=Z, rgb=False):
+    assert URL, 'vine_rows.use(cid) first: it picks the course\'s orthophoto'
     path = '%s/%d/%d/%d.jpg' % (CACHE, z, ty, tx)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)

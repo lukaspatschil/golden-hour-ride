@@ -136,7 +136,8 @@ def photo(p, heading, yaw, path):
 
 def sheet(cid, out):
     import bisect
-    __import__('vine_rows').use(cid)
+    import vine_rows as vr
+    vr.use(cid)
     route = json.load(open('public/courses/%s/course.json' % cid, encoding='utf-8'))['route']
     P = json.load(open('tools/courses/%s.photos.json' % cid))
     photos, views = {p['km']: p['photo'] for p in P['points']}, P.get('views', {})       # views: a fixed view's own photo, picked by hand
@@ -154,7 +155,7 @@ def sheet(cid, out):
     open(os.path.join(out, 'index.html'), 'w').write(
         '<!doctype html><meta charset=utf-8><title>%s reference</title><style>body{font:14px sans-serif;background:#222;color:#ddd}'
         'img{height:300px}th{text-align:left;padding:4px 0 24px}</style><p>Street photos: Mapillary, CC BY-SA 4.0, authors as named. Orthophoto: %s.</p>'
-        '<table>%s</table>' % (cid, __import__('vine_rows').SOURCE, ''.join(rows)))
+        '<table>%s</table>' % (cid, vr.SOURCE, ''.join(rows)))
     print('wrote', os.path.join(out, 'index.html'))
 
 

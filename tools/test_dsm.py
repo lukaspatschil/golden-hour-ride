@@ -96,7 +96,7 @@ class Save(unittest.TestCase):
             open(os.path.join(d, 'heights.bin'), 'wb').write(b'x' * 100)
             path, course = os.path.join(d, 'course.json'), {'credit': 'Route.', 'dsm': {'trees': 'trees.bin'}}
             dsm.save(path, course, {'trees.bin': b'y' * 10})
-            self.assertTrue(json.load(open(path))['credit'].endswith(dsm.CREDIT))
+            self.assertEqual(json.load(open(path))['credit'], 'Route.')
             with self.assertRaises(SystemExit): dsm.save(path, course, {'trees.bin': b'z' * dsm.bc.LIMIT})
             self.assertEqual(open(os.path.join(d, 'trees.bin'), 'rb').read(), b'y' * 10)
 

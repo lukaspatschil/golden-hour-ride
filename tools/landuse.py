@@ -1,5 +1,5 @@
 """What OSM already knows about the ground (docs/designs/wienerwald-realism.md Phase 2). Run after build_course.py and
-dsm.py; adds landuse.bin next to heights.bin and names it in course.json (dsm.py's save(): credit-free, size-checked).
+dsm.py; adds landuse.bin next to heights.bin and names it in course.json (dsm.py's save(): size-checked).
 
 landuse.bin: one byte per terrain grid point (row by row from x0, z0, as heights.bin):
   bits 0-2: the landuse class, LANDUSE below (0: none mapped)
