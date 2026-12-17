@@ -1,5 +1,17 @@
 import type { Page } from '@playwright/test';
 
+/** After a course jump the verge builds one nearby chunk per frame. A timer alone can expire
+ *  before the grass appears on a busy GPU. Keep the existing minimum for shadows and camera motion. */
+export async function settleScene(page: Page, minimumMs = 1500) {
+  await page.evaluate(async ms => {
+    const start = performance.now();
+    for (let frame = 0; frame < 16 || performance.now() - start < ms; frame++) {
+      await new Promise(requestAnimationFrame);
+    }
+    if (document.getElementById('lost')) throw new Error('Graphics reset during reference capture');
+  }, minimumMs);
+}
+
 /** Spread of brightness (0–255) over a PNG screenshot; near 0 means a blank, single-colour image. Decoded in a scratch page, so no image library is needed. */
 export async function lumaStdDev(page: Page, png: Buffer): Promise<number> {
   const scratch = await page.context().newPage();

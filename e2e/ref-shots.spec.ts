@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { test, waitForFirstFrame } from './fixtures/test';
+import { settleScene } from './fixtures/pixels';
 
 // The realism plan's yardstick (docs/designs/wienerwald-realism.md, Phase 0), not in the gate:
 //   COURSE=<id> OUT=dir npx playwright test --project=shots e2e/ref-shots.spec.ts      (COURSE: wienerwald if unset)
@@ -23,7 +24,7 @@ test(`reference shots, ${COURSE}`, async ({ page }) => {
   await page.keyboard.press('h');
   for (const [name, km, yaw, pitch] of shots) {
     const look = () => page.evaluate(([s, y, p]) => { const r = (window as any).ride; r.s = s; r.v = 0; r.lookTo?.(y || p ? y : null, p); }, [km * 1000, yaw, pitch]);
-    await look(); await page.waitForTimeout(1500);
+    await look(); await settleScene(page);
     await look(); await page.waitForTimeout(1000);          // the phone's look lets go after 2.5 s of quiet: ask again
     writeFileSync(`${out}/${name}.png`, await page.screenshot());
   }
