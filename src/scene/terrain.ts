@@ -148,9 +148,10 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     ${woods && real?.landuse && !xmas ? `
     // Close up we see the forest floor, not the crowns painted on distant hills. Use the existing fine
     // grass grain for dry leaves, with patches of moss left between them. Fade before the canopy takes over.
-    float forest = smoothstep(0.12, 0.85, vWood) * (1. - smoothstep(30., 80., length(vViewPosition)));
+    // Leave the sunlit verge grassy. Let the litter build up gradually under the trees.
+    float forest = smoothstep(0., 1., vWood) * smoothstep(6., 18., abs(vRoad)) * (1. - smoothstep(30., 80., length(vViewPosition)));
     float leaf = smoothstep(0.04, 0.24, gc.g + (r1.r - l2) * 0.32);
-    gc *= mix(vec3(1.), vec3(2.8, 0.72, 0.52), forest * (0.32 + 0.68 * leaf));` : ''}
+    gc *= mix(vec3(1.), vec3(1.48, 0.93, 0.72), forest * (0.32 + 0.68 * leaf));` : ''}
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9) * (1. - vWood);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);${coast ? CLIFF : ''}
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);
