@@ -141,6 +141,12 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
     vec3 r1 = texture2D(uRock, vMapUv * 0.3).rgb, r2 = texture2D(uRock, vMapUv * 0.041).rgb, r3 = texture2D(uRock, vMapUv * 0.009).rgb;
     float l2 = dot(r2, vec3(0.333)), l3 = dot(r3, vec3(0.333));
     vec3 rc = mix(r1, r2, 0.4) * (0.35 + l2 * 1.2 + l3 * 1.6);                          // light and dark bands across whole rock faces
+    ${woods && real?.landuse && !xmas ? `
+    // Close up we see the forest floor, not the crowns painted on distant hills. Use the existing fine
+    // grass grain for dry leaves, with patches of moss left between them. Fade before the canopy takes over.
+    float forest = smoothstep(0.12, 0.85, vWood) * (1. - smoothstep(30., 80., length(vViewPosition)));
+    float leaf = smoothstep(0.04, 0.24, gc.g + (r1.r - l2) * 0.32);
+    gc *= mix(vec3(1.), vec3(2.8, 0.72, 0.52), forest * (0.32 + 0.68 * leaf));` : ''}
     float rockAmt = smoothstep(0.3, 0.7, vMix.x + (l2 - 0.3) * 0.9) * (1. - vWood);                     // ragged edges where grass gives way to rock
     float snowAmt = smoothstep(0.35, 0.65, vMix.y + (l3 - 0.3) * 0.8);${coast ? CLIFF : ''}
     diffuseColor.rgb *= mix(mix(gc, rc, rockAmt), ${xmas ? 'vec3(0.66, 0.70, 0.78)' : 'vec3(0.92)'}, snowAmt) * mix(1., vShade, uSunAmt);

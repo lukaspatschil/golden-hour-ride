@@ -39,6 +39,31 @@ export function nearHouse(houses: readonly { b: readonly number[]; fit: { x: num
   return (x: number, z: number) => cells.has(key(x, z));
 }
 
+/** Extend each slope past the wall without raising the ridge or leaving daylight above the gable. */
+export function gableSlope(depth: number, rise: number, overhang: number) {
+  const drop = rise * (2 * overhang / depth);
+  return { drop, height: rise + drop, width: depth + 2 * overhang };
+}
+
+/** Tiles in metres along the eaves and up each slope. The hips' end faces run a quarter of the long axis.
+ *  Filter both axes before the repeats become subpixel. Flat roofs share this material but keep their colour. */
+function tileRoof(mat: THREE.MeshStandardMaterial) {
+  mat.onBeforeCompile = s => {
+    s.vertexShader = 'varying vec3 vTile;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+      bool endFace = abs(normal.x) > 0.5;
+      float along = endFace ? position.z * size.z : position.x * size.x;
+      float run = endFace ? size.x * 0.25 : size.z * 0.5;
+      vTile = vec3(along / 0.24, position.y * length(vec2(run, size.y)) / 0.32, normal.y > 0. && normal.y < 0.99 ? 1. : 0.);`);
+    s.fragmentShader = 'varying vec3 vTile;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 show = 1. - smoothstep(vec2(0.18), vec2(0.55), fwidth(vTile.xy));
+      vec2 tile = fract(vTile.xy);
+      float lip = smoothstep(0., 0.15, tile.y) - 0.925;
+      float roll = sin(6.283185 * tile.x);
+      diffuseColor.rgb *= 1. + vTile.z * (0.32 * lip * show.y + 0.09 * roll * show.x);`);
+  };
+}
+
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: RealCourse, town = false, houseList?: ReturnType<typeof drawn>): (x: number, z: number) => boolean {
   if (!real.osm.buildings.length) return () => false;
   const { meshH } = terrain;
@@ -64,14 +89,26 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     for (let i = 0; i < 900; i++) { const l = 205 + (r() - 0.5) * 50 | 0; ag.fillStyle = `rgba(${l},${l - 4},${l - 14},0.5)`; ag.fillRect(128 + r() * 128, r() * 128, 2 + r() * 5, 1 + r() * 2); }
     ag.drawImage(atlas[0], 128, 0, 128, 128, 0, 128, 128, 128); ag.drawImage(atlas[0], 128, 0, 128, 128, 128, 128, 128, 128);      // one plaster for the three new bays
     const box = (x: number, y: number, w: number, h: number, c: string) => { ag.fillStyle = c; ag.fillRect(x, y, w, h); };
+    // Recessed frames and muted sky reflected in the glass. Keep the four existing bay shapes.
+    const glass = (x: number, y: number, w: number, h: number) => {
+      const pane = ag.createLinearGradient(x, y, x + w * 0.12, y + h);
+      pane.addColorStop(0, '#20262a'); pane.addColorStop(0.18, '#586777'); pane.addColorStop(0.64, '#34404a'); pane.addColorStop(1, '#222a2e');
+      ag.fillStyle = pane; ag.fillRect(x, y, w, h);
+      box(x, y, 2, h, '#252b32');
+    };
+    glass(44, 34, 40, 56);
+    box(63, 34, 2, 56, '#efebe0'); box(44, 61, 40, 2, '#efebe0');
     // tall double casement, green shutters
     box(128 + 30, 26, 14, 72, '#5f6b4a'); box(128 + 84, 26, 14, 72, '#5f6b4a');
     for (let y = 30; y < 96; y += 6) { box(128 + 30, y, 14, 1, '#4c573a'); box(128 + 84, y, 14, 1, '#4c573a'); }
-    box(128 + 44, 26, 40, 72, '#efebe0'); box(128 + 47, 29, 34, 66, '#2b343d'); box(128 + 63, 29, 2, 66, '#efebe0'); box(128 + 47, 49, 34, 2, '#efebe0'); box(128 + 40, 98, 48, 5, '#efebe0');
+    box(128 + 44, 26, 40, 72, '#efebe0'); glass(128 + 47, 29, 34, 66); box(128 + 63, 29, 2, 66, '#efebe0'); box(128 + 47, 49, 34, 2, '#efebe0'); box(128 + 40, 98, 48, 5, '#efebe0');
     // wide modern window
-    box(14, 128 + 40, 100, 48, '#e6e3dc'); box(17, 128 + 43, 94, 42, '#3a4652'); box(47, 128 + 43, 3, 42, '#e6e3dc'); box(79, 128 + 43, 3, 42, '#e6e3dc'); box(12, 128 + 88, 104, 4, '#cfcac0');
+    box(14, 128 + 40, 100, 48, '#e6e3dc'); glass(17, 128 + 43, 94, 42); box(47, 128 + 43, 3, 42, '#e6e3dc'); box(79, 128 + 43, 3, 42, '#e6e3dc'); box(12, 128 + 88, 104, 4, '#cfcac0');
     // small window in plain plaster
-    box(128 + 50, 128 + 38, 30, 34, '#efebe0'); box(128 + 53, 128 + 41, 24, 28, '#2b343d'); box(128 + 64, 128 + 41, 2, 28, '#efebe0'); box(128 + 47, 128 + 72, 36, 4, '#efebe0');
+    box(128 + 50, 128 + 38, 30, 34, '#efebe0'); glass(128 + 53, 128 + 41, 24, 28); box(128 + 64, 128 + 41, 2, 28, '#efebe0'); box(128 + 47, 128 + 72, 36, 4, '#efebe0');
+    for (const [x, y, w] of [[36, 99, 56], [168, 103, 48], [12, 220, 104], [175, 204, 36]] as const) {
+      box(x + 1, y, w, 2, 'rgba(63,48,35,0.38)'); box(x + 2, y + 2, w, 2, 'rgba(63,48,35,0.16)');
+    }
   }
   const wallMap = new THREE.CanvasTexture(atlas ? atlas[0] : wc); wallMap.wrapS = wallMap.wrapT = THREE.RepeatWrapping; wallMap.colorSpace = THREE.SRGBColorSpace; wallMap.anisotropy = GL.maxAniso;
   const wallMat = new THREE.MeshStandardMaterial({ map: wallMap, roughness: 0.95 });
@@ -105,16 +142,26 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   ends.computeVertexNormals();
   const B = real.osm.buildings, box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const roofMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+  if (town) tileRoof(roofMat);
   const walls = new THREE.InstancedMesh(box, wallMat, B.length), plinth = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1 }), B.length), pitched_ = new THREE.InstancedMesh(hip, roofMat, B.length), flat = new THREE.InstancedMesh(box, roofMat, B.length);
   const gabled = new THREE.InstancedMesh(gable, roofMat, B.length), gableEnds = new THREE.InstancedMesh(ends, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.95, side: THREE.DoubleSide }), B.length);     // the walls' plaster tone
   // Weingartenhütten: a small building out in the vines is a timber or rough-stone hut under a low gable, no plastered windows
   const shed = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 1 }), B.length);      // as the gable ends' tint
   let ng = 0, ns = 0;
+  // The gable closes at the wall line. Only the eaves project beyond it.
+  const addGable = (x: number, top: number, z: number, w: number, d: number, rise: number, overhang: number, tile: THREE.Color, plaster: THREE.Color) => {
+    const slope = gableSlope(d, rise, overhang);
+    gabled.setMatrixAt(ng, m4.compose(ps.set(x, top - slope.drop, z), q, sc.set(w + overhang + 0.2, slope.height, slope.width)));
+    gabled.setColorAt(ng, tile);
+    gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(w, rise, d)));
+    gableEnds.setColorAt(ng++, plaster);
+  };
   let np = 0, nf = 0, nw = 0;
   const houses = new Set<number>(), cellKey = (x: number, z: number) => Math.floor(x / 10) * 4096 + Math.floor(z / 10);
   const church = new Set(real.landmarks?.churches.flatMap(c => c[0]) ?? []);
   const sightOf = new Map((real.landmarks?.sights ?? []).flatMap(([kind, style, , , wings]) => wings.map(w => [w, [kind, style]] as const)));      // sights.ts builds towers, ruins and the temple; a castle stays a house in its plaster
   const nave = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0xe9e1cd, roughness: 0.95 }), church.size);      // a church's plain lime-washed walls, no house windows
+  const plasterNave = new THREE.Color(0xe9e1cd);
   let nn = 0;
   if (town) (houseList ?? drawn(real, road, meshH)).forEach(({ b, fit, i: bi }) => {        // 19th-century Leckhampton leaves its modern town out
     const [, , w, d, ang, , roof] = b, { x, z } = fit;
@@ -130,8 +177,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       plinth.setMatrixAt(i, m4.compose(ps.set(x, pl[0], z), q, sc.set(w + 0.08, pl[1], d + 0.08)));
       nave.setMatrixAt(nn++, m4.compose(ps.set(x, nv[0], z), q, sc.set(w, nv[1], d)));
       q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, span.top, z), q, sc.set(rw + 0.6, rh, rd + 0.8))); gabled.setColorAt(ng, col.setHSL(...roofC));
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, span.top - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.8), rd))); gableEnds.setColorAt(ng++, col.setHex(0xe9e1cd));
+      addGable(x, span.top, z, rw, rd, rh, 0.4, col.setHSL(...roofC), plasterNave);
       return;
     }
     if (Math.max(w, d) <= 8 && (real.vine(x, z) || (b[5]! <= 3 && [-20, 0, 20].some(dx => [-20, 0, 20].some(dz => real.vine(x + dx, z + dz)))))) {      // in the vines, or a mapped hut, shed or one-storey cabin (up to 3 m) beside them
@@ -141,8 +187,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
       const endC = col.clone();
       q.setFromAxisAngle(up, -ang + (long ? 0 : Math.PI / 2));
       const [rw, rd] = long ? [w, d] : [d, w];
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, hutTop, z), q, sc.set(rw + 0.5, rh, rd + 0.6))); gabled.setColorAt(ng, col.setHSL(...roofC));
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, hutTop - 0.01, z), q, sc.set(rw, rh * rd / (rd + 0.6), rd))); gableEnds.setColorAt(ng++, endC);
+      addGable(x, hutTop, z, rw, rd, rh, 0.3, col.setHSL(...roofC), endC);
       return;
     }
     const i = nw++;
@@ -156,8 +201,7 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
     const peaked = fit.kind ? rr > 0 : pitched(w, d, h, roof);
     if (peaked && w >= d && spotRandom(z, x) < 0.6) {       // most village houses: a gable, ridge along the long side
       const rh = fit.kind ? rr : Math.min(4.5, d * 0.5);
-      gabled.setMatrixAt(ng, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.6, rh, d + 0.8))); gabled.setColorAt(ng, tile);
-      gableEnds.setMatrixAt(ng, m4.compose(ps.set(x, top - 0.01, z), q, sc.set(w, rh * d / (d + 0.8), d))); gableEnds.setColorAt(ng++, plaster);
+      addGable(x, top, z, w, d, rh, 0.4, tile, plaster);
     } else if (peaked) { pitched_.setMatrixAt(np, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.8, fit.kind ? rr : Math.min(4, d * 0.4), d + 0.8))); pitched_.setColorAt(np++, tile); }
     else { flat.setMatrixAt(nf, m4.compose(ps.set(x, top, z), q, sc.set(w + 0.3, 0.3, d + 0.3))); flat.setColorAt(nf++, seen ? tile.setHSL(...seen) : tile.setHSL(0.1, 0.04, 0.24 + spotRandom(x, z) * 0.14)); }      // gravel and bitumen, unless the photo shows otherwise
   });
@@ -170,9 +214,20 @@ export function build(scene: THREE.Scene, road: Road, terrain: Terrain, real: Re
   for (let i = 0; i < 500; i++) { const l = 30 + rnd() * 50 | 0; hg.fillStyle = `rgb(${l * 0.7 | 0},${l + 20},${l * 0.4 | 0})`; hg.fillRect(rnd() * 64, rnd() * 64, 2 + rnd() * 3, 2 + rnd() * 3); }
   const [sc2, sg] = canvas2d(64, 64); sg.fillStyle = '#9c927c'; sg.fillRect(0, 0, 64, 64); speck(sg, 64, 64, 150, 90, 500);
   const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const stone = tex(sc2);
+  if (town) {
+    // Use the dry-stone wall's grain on the exposed base, at a constant scale even on a steep hillside.
+    plinth.material.map = stone;
+    plinth.material.color.setRGB(0.86, 0.88, 0.96);
+    plinth.material.onBeforeCompile = s => {
+      s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+        float width = abs(normal.x) > 0.5 ? length(instanceMatrix[2].xyz) : length(instanceMatrix[0].xyz);
+        vMapUv = uv * vec2(width, length(instanceMatrix[1].xyz)) / 1.6;`);
+    };
+  }
   const L = real.osm.lines, kinds = [
     new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ map: tex(hc), roughness: 1 }), L.length),
-    new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ map: tex(sc2), roughness: 1 }), L.length)] as const, n = [0, 0];
+    new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ map: stone, roughness: 1 }), L.length)] as const, n = [0, 0];
   for (const [x1, z1, x2, z2, kind] of L) {
     const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, len = Math.hypot(x2 - x1, z2 - z1);
     q.setFromAxisAngle(up, -Math.atan2(z2 - z1, x2 - x1));

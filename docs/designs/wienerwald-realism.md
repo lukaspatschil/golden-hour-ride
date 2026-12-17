@@ -294,8 +294,9 @@ Every distance below follows W.
   - 40 random sample points within 300 m of the road: landuse class matches the orthophoto at ≥ 85 %.
   - Roof form: the 20 Phase 0 photo buildings, form matches the orthophoto at ≥ 16 (form comes from the DSM, so the
     orthophoto is independent).
-  - Roof colour: on the 20 Phase 0 photo buildings with a visible roof, the colour class matches the street photo at
-    ≥ 16 (colour comes from the orthophoto, so it is checked against the photos, not against the orthophoto).
+  - Roof colour (user decision, 2026-12-17): keep all 20 Phase 0 buildings. Require a colour class match for
+    ≥ 80 % of roofs visible in the street photos (at least 6 matches if 7 are visible). Report obscured or out-of-frame
+    roofs separately. Colour comes from the orthophoto, so the street photos remain the independent check.
   - Look: no landuse edges staircasing or bleeding over the road, church silhouettes where the photos show them,
     `leaf_type` stands read as beech vs pine in the forest viewpoints.
   - Start time within the P2 share; tests for the leaf_type/landuse mapping and roof-colour classes.

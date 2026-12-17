@@ -22,6 +22,12 @@ export function paint(terrain: Terrain, real: RealCourse) {
       ivec2 ci = clamp(ivec2(floor((wj - vec2(${x0.toFixed(1)}, ${z0.toFixed(1)})) / ${cell.toFixed(1)} + 0.5)), ivec2(0), ivec2(${nx - 1}, ${nz - 1}));
       float code = floor(texelFetch(uUse, ci, 0).r * 255. + 0.5), cls = mod(code, 8.), tone = mod(floor(code / 32.), 4.);
       float on = smoothstep(5., 9., abs(vRoad)) * (1. - vWood), l = dot(gc, vec3(0.333));
+      // Near the bike the blades shade their roots. Soften the pale patches between the verge and meadow
+      // without extending the tufts onto the road, lawns, or tilled ground.
+      if (cls == ${LANDUSE.meadow}. || cls == ${LANDUSE.none}.) {
+        float verge = smoothstep(4., 6., abs(vRoad)) * (1. - smoothstep(9., 16., abs(vRoad)));
+        gc *= 1. - 0.32 * verge * (1. - vWood) * (1. - smoothstep(25., 65., length(vViewPosition)));
+      }
       if (cls == ${LANDUSE.farmland}.) {
         vec3 field = tone > 1.5 ? vec3(l) * ${EARTH} : tone > 0.5 ? vec3(l) * ${STRAW} : gc * ${GREEN};
         float drill = 0.94 + 0.06 * sin(dot(wp, vec2(0.6, 0.8)) * 6.283 / 0.25);      // drill lines a quarter metre apart, only up close
