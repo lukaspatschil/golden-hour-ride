@@ -81,6 +81,8 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   tGeo.setAttribute('uv', new THREE.BufferAttribute(tUv, 2));
   tGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
   tGeo.computeVertexNormals();
+  // The meadow texture's fourth channel is the same dryness used for the ground. Write it once here.
+  const meadowData = new Float32Array(NV * 4);
   const tMix = new Float32Array(NV * 2), tWood = new Float32Array(NV);
   {
     const nrm = tGeo.attributes['normal']!.array, col = new THREE.Color();
@@ -90,7 +92,9 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
       const x = tPos[k * 3]!, ht = tPos[k * 3 + 1]!, z = tPos[k * 3 + 2]!, ny = nrm[k * 3 + 1]!;
       let rk = coast ? Math.max(smooth(0.76, 0.58, ny), smooth(4.5, 2.5, ht)) : smooth(0.86, 0.66, ny);
       const sn = coast ? 0 : xmas ? smooth(0.42, 0.72, ny) * 1.25 : (real ? 0 : smooth(330, 430, ht) * smooth(0.5, 0.75, ny));     // the valley's snowline; a real course's hills are as high as they are, without snow
-      col.copy(gA).lerp(gB, smooth(0.3, 0.7, fbm(x / 45, z / 45, 3)) * (real?.osm.vines ? 0.3 : 1));      // wine country's meadows stay green in the photos
+      const dry = smooth(0.3, 0.7, fbm(x / 45, z / 45, 3));
+      meadowData[k * 4 + 3] = dry;
+      col.copy(gA).lerp(gB, dry * (real?.osm.vines ? 0.3 : 1));      // wine country's meadows stay green in the photos
       if (coast) col.lerp(gorse, smooth(0.6, 0.72, fbm(x / 16 + 3, z / 16 + 8, 3)) * 0.75).lerp(heath, smooth(0.58, 0.7, fbm(x / 38 + 21, z / 38 + 4, 3)) * 0.6);   // gorse in yellow drifts, heather in dusty purple
       if (woods && real!.wood(x, z)) {         // under a closed canopy the ground reads as the crowns from afar: dark, mottled green
         const rd = Math.abs(tRoad[k]!), m = fbm(x / 24 + 11, z / 24 + 5, 3);
@@ -175,7 +179,7 @@ export function build(scene: THREE.Scene, road: Road, real: RealCourse | null, s
   const mesh = new THREE.Mesh(tGeo, mat);
   mesh.receiveShadow = true; mesh.castShadow = true;
   scene.add(mesh);
-  return { H, tPos, tCol, tMix, tRoad: real ? tRoad : undefined, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
+  return { H, tPos, tCol, tMix, meadowData, tRoad: real ? tRoad : undefined, X0, Z0, X1, Z1, TC, NX, NZ, meshH, canopy, mat, mesh };
 }
 export type Terrain = ReturnType<typeof build>;
 

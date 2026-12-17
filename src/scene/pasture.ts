@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import { rnd, fbm, smooth, U } from './util';
+import { rnd, smooth, U } from './util';
 import type { Road } from './road';
 import type { Terrain } from './terrain';
 import type { Stamp } from './sheep';
 
 /** The meadow: a field of grass that travels with the rider and reads the terrain's height from a texture. */
 export function build(scene: THREE.Scene, road: Road, terrain: Terrain, grass: { tuftGeo: THREE.BufferGeometry; map: THREE.Texture | null }, stamps: Stamp[], xmas: boolean, mown?: (x: number, z: number) => boolean, wood?: (x: number, z: number) => boolean) {
-  const { H, tPos, tMix: mix, tRoad, X0, Z0, TC, NX, NZ } = terrain;
-  const data = new Float32Array(NX * NZ * 4);
+  const { H, tPos, tMix: mix, meadowData: data, tRoad, X0, Z0, TC, NX, NZ } = terrain;
   if (TC * Math.SQRT2 + 1 >= 30) throw new Error(`meadow: ${TC} m cells: a cell over the tarmac would reach past the shader's 30 m signed-distance switch`);      // the diagonal, plus half the route points' 2 m spacing
   for (let k = 0; k < NX * NZ; k++) {             // per terrain vertex: height, distance to road, rock/snow, dryness
     const x = tPos[k * 3]!, z = tPos[k * 3 + 2]!, n = tRoad ? null : road.nearRoad(x, z), rd = tRoad ? tRoad[k]! : n ? (n.side < 0 ? -n.d : n.d) : 100;      // signed; a real course's terrain has it already
-    data.set([H[k]!, Math.min(Math.max(rd, -100), 100), Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) || wood?.(x, z) ? 1 : 0), smooth(0.3, 0.7, fbm(x / 45, z / 45, 3))], k * 4);   // none between vine rows: the ground there is mown or tilled
+    data[k * 4] = H[k]!;
+    data[k * 4 + 1] = Math.min(Math.max(rd, -100), 100);
+    data[k * 4 + 2] = Math.max(mix[k * 2]!, mix[k * 2 + 1]!, mown?.(x, z) || wood?.(x, z) ? 1 : 0);
+    // The fourth channel is already filled by terrain.build.
   }
   for (const s of stamps) {            // grazed pasture and stubble: shorter grass, or none
     const i0 = Math.round((s.x - X0) / TC), j0 = Math.round((s.z - Z0) / TC), n = Math.ceil(s.r / TC);
