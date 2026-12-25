@@ -21,6 +21,7 @@ CSS:
 Map:
 
 ```js
+  // a slim picture of the road ahead: the race from start to finish, or else one lap, with everyone on it as a coloured dot
   const map = document.createElement('canvas'), mctx = map.getContext('2d'), prof = { key: '' };
   const drawMap = (rc, rows) => {
     const w = Math.max(150, $('grp-list').clientWidth - 26), h = 34, dpr = Math.min(2, devicePixelRatio || 1), from = rc ? rc.from : 0, len = rc ? rc.dist : LEN, key = from + ':' + len;
@@ -38,12 +39,25 @@ Map:
       c.lineWidth = r.me ? 1.6 : 1; c.strokeStyle = r.me ? '#fff' : 'rgba(20,16,12,.7)'; c.stroke();
     }
     return map;
+  };
 ```
 
 Used in the list:
 
 ```js
     $('grp-list').replaceChildren(drawMap(null, rows.map(r => ({ ...r, pos: r.pos }))), ...out); $('grp-list').hidden = false;
+```
+
+
+The same commit also changed `gapWords` (plan 22 quotes the old version): "12 s ahead **of you**", "12 s behind **you**". Take this version when building plan 22's list:
+
+```js
+export const gapWords = (gap, v, mine, len) => {           // gap in metres, plus when they are up the road
+  const t = Math.round(Math.abs(gap) / Math.max(1.5, gap > 0 ? mine : v)), way = gap > 0 ? ' ahead' : ' behind', laps = Math.floor(Math.abs(gap) / len);
+  if (laps) return laps + (laps > 1 ? ' laps' : ' lap') + way;
+  return t < 1 ? 'beside you' : (t < 100 ? t + ' s' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0')) + way + (gap > 0 ? ' of you' : ' you');
+};
+export const nth = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 ```
 
 ## What we have

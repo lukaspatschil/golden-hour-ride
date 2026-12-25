@@ -21,7 +21,7 @@
 
 1. **Physics pure:** `src/core/downhill.ts` exports constants (`MU = 0.85·9.81`, `TAR = 3`, `EDGE = 5.6`, `BRAKE = 7`, `KS = 2`), `curvatureTable(at, finish)` (κ every 2 m from tangent change over ±4 m, needs only an `at(s)` returning `t`/`r`), `speedOn(v, power, climb, brake, lat, dt)` (upstream `speed()` without the crash/done guard), `steerStep(S, v, dt, kapAt)` (the inner loop: `cmax`, `S.c`, `S.grip`, the sub-stepped `psi`/`lat` integration, self-centring, clamps, returns `'crash' | null`), `inputBlend(S, dt)` (keys ease, mouse/finger/phone direct, brake ramp, phone timeout), `bendWarning(v, s, kapAt)` (returns `{ dir, hairpin, safeKmh, brake } | null`), `fmt(t)`. All upstream numbers verbatim. ≥ 90 % coverage.
 2. **DOM/camera** in `src/ui/downhill.ts` (bar, warning, steer dot, brake button, crash fade, card) and the camera part in `src/scene/downhill-camera.ts` (`camera(pose, dt)` verbatim logic: lean `atan(v²c/g)·0.8`, look 9 m ahead along `psi`, rough-ground shake, the fall).
-3. **World:** in plan 26's sandbox, `public/challenges/downhill/world.js` + `files.json` (texture paths → the shared folder of plan 27 decision 2). Quote below as a diff against the highlands world (plan 27 has the full highlands file).
+3. **World:** in plan 26's sandbox, `public/challenges/downhill/world.js` + `files.json` (texture entries carry the shared-folder URL as third field, plan 27 decision 2). Quote below as a diff against the highlands world (plan 27 has the full highlands file).
    - **Without plan 26** (option B): run the challenge on one of our own courses, from the bottom of its longest climb to the end of the following descent (a pure `findChallenge(heights, s)`); our road width (7 m) fits `EDGE = 5.6`. No chevron boards or banners then. Decide when taking the plan.
 4. **Ride integration** (`src/main.ts`): `if (DH) st.v = DH.speed(...)` replaces `speedFor` on this course; `DH.step(dt)` after `st.s` advances; `DH.camera(pose, dt)` after the cockpit pose (cockpit body hidden during a fall). Laps off, ghost off, skip refused ("No skipping on the challenge"), M8 off (`INWORLD`), look-around pointerdown ignored on this course (upstream: `if (e.button || CHALLENGE) return;` in the gaze handler: ours is `src/ui/look.ts`).
 5. **Keys:** ours uses ↑/↓ for power and ←/→ for skip (`src/ui/menu.ts` L69–72). On this course the downhill key handler runs first and swallows ← → ↓ (and A, D, S, Space); ↑ keeps raising power. Same as upstream.
@@ -69,7 +69,7 @@ New tokens: `--c-danger` `#b02020` (crash flash, brake button `rgba(160,30,30,.7
 - Mouse steering on a page where look-around also uses the mouse: disabled on this course (decision 4).
 - Grip numbers are upstream's feel, not measured; fine for a game, note it in OPEN_ISSUES.
 - iOS needs `DeviceMotionEvent.requestPermission()` from a tap (upstream does it on the button press); Android sends `devicemotion` without asking.
-- The relay keeps taps for a minute: ~8 steer messages/s → ~480 rows per minute per pairing in memory; the Node relay's map handles that, but add a cap (latest 1 steer per code is enough: drop older `steer:` taps on insert).
+- **Relay overflow:** our relay keeps at most `MAX_TAPS = 100` taps per code for a minute (`remote/server/index.ts` L10, OPEN_ISSUES "Relay in memory"); 8 steer messages a second fill that in ~12 s and push out gear taps. In `handle()` for `/api/remote/tap`: when the new action starts with `steer:`, remove earlier `steer:` taps of that code before pushing (only the newest counts). Test it in `index.test.ts`.
 
 ## Acceptance
 

@@ -6,7 +6,7 @@
 
 The gap tiles show only the size of the gap ("12 s", "1:40", "—" when level), and the line under each says which side you are on:
 
-- Pacer tile (`#h-pacer`): `12 s` / `behind the 180 W pacer` (or `ahead of …`, `level with …`). The number turns gold (`--c-accent`) only while you lead; otherwise it is `--white-75`-ish (see DESIGN below).
+- Pacer tile (`#h-pacer`): `12 s` / `behind the 180 W pacer` (or `ahead of …`, `level with …`). The number turns gold (`--c-accent`) only while you lead; otherwise `--white-75` (see DESIGN below).
 - Ghost tile (`#h-ghost`): `12 s` / `behind ghost`; when the ghost has finished: `—` / `ghost has finished` (was `done`).
 - Lap target (`#lapgap`): `#lg-n` shows `4 s` or `—`, `#lg-l` shows `ahead of best lap` (falls back to the target name while quiet). Gold as today (`n >= 0`).
 - Streaming strip: built from the same words (`4 s ahead of Steady`, `12 s behind ghost`).
@@ -177,7 +177,7 @@ No new token: upstream uses `rgba(255,255,255,.85)`; we take the existing `--whi
 ## Risks
 
 - `ui/pacer.ts` and `ui/hud.ts` both writing `#h-pw2` → flicker. Remove it from `pacer.ts`.
-- The phone remote and the streaming strip are the only other readers of `#lg-n`; `public/remote-laptop.js` does not read it (checked).
+- The phone remote and the streaming strip are the only other readers of `#lg-n`; `git grep -n "h-gap\|h-ggap\|h-pw2\|lg-n\|lg-l" origin/main -- e2e public` finds only `e2e/laps.spec.ts` L29, so neither the remote nor other specs read these elements.
 - Words are longer than the old number: check the HUD tile width on a 700 px window (`hudFit` in `core/hud-fit.ts` measures the bottom row; run `e2e/frame.spec.ts`).
 
 ## Acceptance

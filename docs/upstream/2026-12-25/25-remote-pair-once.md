@@ -188,6 +188,7 @@ No new token. `rm-new` is a text button: `background: none; border: 0; color: va
 - The remembered code is a long-lived bearer secret; mitigated by "Pair a different phone" and the relay keeping taps only one minute.
 - `navigator.locks` in Playwright Chromium: supported. If a page crashes the lock goes with it.
 - `window.rideRemote.code` was a constant; make it a getter so tests read the current code.
+- Code selection becomes async (the lock), so `window.rideRemote` and the Devices row appear a tick later: existing `e2e/remote-hooks.spec.ts` tests that read `rideRemote` right after `goto` need `await page.waitForFunction(() => window.rideRemote)` first.
 
 ## Acceptance
 
