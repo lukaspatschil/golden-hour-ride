@@ -11,6 +11,8 @@ type Options = {
   bt: 'none' | TrainerKind;
   /** gate: start signed in to the fake Supabase (a session in localStorage, as after login) */
   session: boolean;
+  /** Faded buttons ignore clicks, as for a rider. Off by default: Playwright clicks without moving the mouse, so a test idle for 3 s could not click them. */
+  idleBlocksClicks: boolean;
 };
 type Fixtures = { pageErrors: Error[]; blockOtherHosts: void; server: FakeServer };
 
@@ -21,6 +23,7 @@ export const test = base.extend<Options & Fixtures>({
   storage: [{ 'golden-hour-ride-welcomed': '1' }, { option: true }],
   bt: ['none', { option: true }],
   session: [true, { option: true }],
+  idleBlocksClicks: [false, { option: true }],
   // gate: the fake Supabase's store, for the test to read and change
   server: async ({}, use) => use(newFakeServer()),
 
@@ -39,8 +42,10 @@ export const test = base.extend<Options & Fixtures>({
     await use(errors);
   }, { auto: true }],
 
-  page: async ({ page, storage, bt, baseURL, session, server }, use, info) => {
+  page: async ({ page, storage, bt, baseURL, session, server, idleBlocksClicks }, use, info) => {
     if (bt !== 'none') await page.addInitScript(installBluetoothFake, bt);
+    if (!idleBlocksClicks) await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(
+      document.createElement('style'), { textContent: 'body.nocursor #place, body.nocursor #ctl > * { pointer-events: auto !important; }' }))));
     const gate = info.project.name !== 'net';          // gate and shots: the fake Supabase, signed in
     if (gate) { await routeFakeSupabase(page, server); await routeFakeRealtime(page, server); }
     if (gate && session) storage = { ...storage, ...sessionStorageItems() };
