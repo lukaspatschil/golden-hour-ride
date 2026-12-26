@@ -10,7 +10,7 @@ export type WorldSound = 'birds' | 'pines' | 'sea' | 'winter' | 'none';
 export interface Stage { at: number; name: string; note: string; water: '' | 'left' | 'right' | 'river-left' | 'river-right' }
 export interface Journey { name: string; stages: Stage[] }
 
-export const MAX_ROUTE = 20000, MAX_LENGTH = 150_000;      // points, and metres round the loop (a 100 km journey fits)
+export const MAX_ROUTE = 20000, MAX_LENGTH = 150_000, MIN_LENGTH = 100;      // points, and metres round the loop (a 100 km journey fits)
 export const MAX_FILES = 300, MAX_BYTES = 80 * 1024 * 1024;
 const SOUNDS: readonly WorldSound[] = ['birds', 'pines', 'sea', 'winter', 'none'];
 const WATER = ['left', 'right', 'river-left', 'river-right'] as const;
@@ -25,11 +25,14 @@ export const clip = (v: unknown, n: number): string => String(v ?? '').replace(/
 /** Metres round a closed loop of points. */
 export const loopLength = (r: readonly Point3[]): number => r.reduce((d, p, i) => { const q = r[(i + 1) % r.length]!; return d + Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); }, 0);
 /** A route the ride can use: 8 to 20000 points, each [x, height, z] in metres, within 30 km of the middle and 9 km of height,
- *  at most 150 km round (the ride keeps a point every 1.5 m). */
+ *  at least 100 m and at most 150 km round (the ride keeps a point every 1.5 m). */
 export function checkRoute(r: unknown): Point3[] | null {
   const ok = Array.isArray(r) && r.length >= 8 && r.length <= MAX_ROUTE && r.every(p => triple(p)
     && Math.abs(p[0]) < 3e4 && Math.abs(p[2]) < 3e4 && Math.abs(p[1]) < 9000) ? r.map(p => [p[0], p[1], p[2]] as Point3) : null;
-  return ok && loopLength(ok) <= MAX_LENGTH ? ok : null;
+  // a point on top of the one before (or the last on the first) makes a zero-length step: dropped, and what is left must still be a loop
+  const same = (a: Point3, b: Point3) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  const pts = ok?.filter((p, i) => !same(p, ok[(i + 1) % ok.length]!));
+  return pts && pts.length >= 8 && loopLength(pts) >= MIN_LENGTH && loopLength(pts) <= MAX_LENGTH ? pts : null;
 }
 
 /** How a world is lit, with every value checked or clamped; null when it gives no look at all. */

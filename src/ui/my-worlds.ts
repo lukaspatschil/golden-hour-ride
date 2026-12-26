@@ -76,10 +76,11 @@ export function watchWorld(w: StoredWorld, changed: (files: WorldFiles) => void)
   const look = async () => {
     if (busy || document.hidden) return; busy = true;
     try {
+      if ((await fromHandle(dir, true)).stamp === stamp) return;          // nothing changed: no file read
       const read = await fromHandle(dir);
       if (read.stamp !== stamp) { stamp = read.stamp; await put({ ...w, files: read.files, stamp, name: nameOf(read.files) || w.name, changed: Date.now() }); changed(read.files); }
     } catch (e) { const m = (e as Error)?.message; if (m && /too big|world\.js/.test(m)) worldError(m); }
-    busy = false;
+    finally { busy = false; }
   };
   const begin = () => { chip.textContent = 'Watching “' + w.folder + '” for changes'; chip.hidden = false; setInterval(look, 1200); };
   dir.queryPermission({ mode: 'read' }).then(p => {

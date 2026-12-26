@@ -151,3 +151,9 @@ test('the world kit page gives this site’s own addresses and its two files', a
   for (const f of ['KIT.md', 'starter/world.js']) expect((await page.request.get('/world-kit/' + f)).ok()).toBe(true);
   expect(await (await page.request.get('/world-kit/KIT.md')).text()).toContain('# Golden Hour Ride world kit');
 });
+
+test('a damaged stored world says so on the loading screen', async ({ page }) => {
+  await seed(page, 'bad1', 'damaged');
+  await page.goto('/?world=bad1');
+  await expect(page.locator('#loadmsg')).toContainText('This world is damaged');
+});

@@ -35,7 +35,7 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }
-  $('seasonrow').hidden = $('season').children.length < 2 || !!world;      // a world brings its own look     // one season only: nothing to choose
+  $('seasonrow').hidden = $('season').children.length < 2 || !!world;     // one season only, or a world (which brings its own look): nothing to choose
 }
 
 /** A key pressed in a form field belongs to the field. */

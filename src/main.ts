@@ -102,6 +102,9 @@ setLoadMsg(`Building ${ENTRY.name}${XMAS ? ' under snow' : ''}…`);
 const [img, course] = await Promise.all([loadImages(), loadCourse(ENTRY)]).catch((err: Error) => { loadingFailed(err.message); throw err; });
 const stored = WORLD ? await import('./storage/my-worlds').then(m => m.get(WORLD)).catch(() => undefined) : undefined;
 if (WORLD && !stored) { location.replace('/'); await new Promise(() => {}); }        // gone from this browser: back to the start
+if (stored && !(stored.files && typeof stored.files === 'object' && stored.files['world.js']?.buf instanceof ArrayBuffer)) {     // damaged in the store
+  loadingFailed('This world is damaged in this browser. Open its folder again from Course → Your worlds…'); await new Promise(() => {});
+}
 const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c'), !!stored);
 const worldSay = (t: string) => void import('./ui/my-worlds').then(m => m.worldError(t));
 let lookOf: (l: Look) => void = () => {};
@@ -226,11 +229,12 @@ if (world && stored) {
   for (const o of scene.children) if (!keep.has(o) && !(o instanceof THREE.Light)) o.visible = false;
   scene.environment = null; scene.fog = null;
   $('wx').replaceChildren(); $('wx').parentElement!.hidden = true;     // no weather of ours
+  const worldFog = new THREE.FogExp2(0, 0);       // one fog, updated as the look changes
   lookOf = l => {
     if (l.sun) S.sunDir.set(...l.sun).normalize();
     S.sun.color.set(l.sunColour); S.sun.intensity = 9 * l.sunStrength; S.sun.castShadow = false;
     S.hemi.color.set(l.sky); S.hemi.groundColor.set(l.ground); S.hemi.intensity = 2 * Math.max(0.25, l.sunStrength);
-    scene.fog = l.fog && l.fogDensity ? new THREE.FogExp2(l.fog, l.fogDensity) : null;
+    if (l.fog && l.fogDensity) { worldFog.color.set(l.fog); worldFog.density = l.fogDensity; scene.fog = worldFog; } else scene.fog = null;
   };
   lookOf(world.look);
   world.setRoad(ride.P, LEN, st.lane, st.s);

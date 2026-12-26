@@ -26,8 +26,9 @@ export const put = (w: StoredWorld): Promise<unknown> => tx('readwrite', s => s.
 export const drop = (id: string): Promise<unknown> => tx('readwrite', s => s.delete(id));
 
 type Dir = FileSystemDirectoryHandle & { entries(): AsyncIterable<[string, FileSystemHandle]> };
-/** Reads a folder by its handle (Chrome, Edge). Paths are kept from inside the folder; stamp changes whenever a file does. */
-export async function fromHandle(dir: FileSystemDirectoryHandle): Promise<Read> {
+/** Reads a folder by its handle (Chrome, Edge). Paths are kept from inside the folder; stamp changes whenever a file does.
+ *  stampOnly: only the names, sizes and times (no file is read), for the watch to ask cheaply whether anything changed. */
+export async function fromHandle(dir: FileSystemDirectoryHandle, stampOnly = false): Promise<Read> {
   const files: WorldFiles = {}, stamp: string[] = [], guard = sizeGuard();
   const walk = async (h: Dir, path: string) => {
     for await (const [name, e] of h.entries()) {
@@ -35,7 +36,8 @@ export async function fromHandle(dir: FileSystemDirectoryHandle): Promise<Read> 
       if (e.kind === 'directory') { if (!skipDir(p)) await walk(e as Dir, p + '/'); continue; }
       if (!keepPath(p)) continue;
       const f = await (e as FileSystemFileHandle).getFile(); guard(f.size);
-      files[p] = { type: typeOf(name), buf: await f.arrayBuffer() }; stamp.push(p + ':' + f.lastModified + ':' + f.size);
+      if (!stampOnly) files[p] = { type: typeOf(name), buf: await f.arrayBuffer() };
+      stamp.push(p + ':' + f.lastModified + ':' + f.size);
     }
   };
   await walk(dir as Dir, '');

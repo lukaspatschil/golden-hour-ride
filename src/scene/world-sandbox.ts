@@ -19,7 +19,9 @@ export const frameHtml = (origin: string): string => {
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
 <script type="importmap">{"imports":{"three":"${V}three.module.js","three/addons/":"${V}jsm/"}}<\/script>
 </head><body><script type="module">
-const say = m => parent.postMessage(m, '*');
+const P = parent;                                   // taken now: a world could replace window.parent later
+let nonce = null;                                   // from the ride with the files; every message carries it back
+const say = m => P.postMessage({ ...m, n: nonce }, '*');
 const where = s => { const m = /blob:[^\\s)]+?:(\\d+):(\\d+)/.exec(String(s || '')); return m ? ' (line ' + m[1] + ')' : ''; };
 addEventListener('error', e => say({ t: 'error', message: String(e.message || e.error || 'Something went wrong') + (e.lineno ? ' (line ' + e.lineno + ')' : '') }));
 addEventListener('unhandledrejection', e => { const r = e.reason; say({ t: 'error', message: String(r && r.message || r) + where(r && r.stack) }); });
@@ -29,8 +31,9 @@ let THREE = null, files = {}, urls = {}, world = null, frame = null, renderFn = 
 const each = [];
 const fileUrl = name => { name = String(name).replace(/^\\.?\\//, ''); const f = files[name]; if (!f) return null; return urls[name] || (urls[name] = URL.createObjectURL(new Blob([f.buf], { type: f.type }))); };
 addEventListener('message', async e => {
-  if (e.source !== parent) return;
+  if (e.source !== P) return;
   const m = e.data;
+  if (m.t === 'files') nonce = m.n;
   THREE = THREE || await three;
   if (m.t === 'files') {
     files = m.files; urls = {};
@@ -128,6 +131,7 @@ export async function buildWorld({ camera, files, onError, onLook, origin = loca
       init = { t: 'init', road: a, length: len, lane, fov: camera.fov, s: +start || 0 }; sendInit();
     },
     step(lap, v, s, time, grade) {
+      if (pendingLook !== undefined) { setLook(pendingLook); pendingLook = undefined; }
       camera.updateMatrixWorld(); camera.getWorldPosition(p); camera.getWorldQuaternion(q);
       send({ t: 'frame', p: [p.x, p.y, p.z], q: [q.x, q.y, q.z, q.w], fov: camera.fov, s, lap, v, time, grade });
     },
@@ -147,7 +151,7 @@ export async function buildWorld({ camera, files, onError, onLook, origin = loca
   };
   const listen = (e: MessageEvent) => {
     if (e.source !== box.contentWindow || e.origin !== 'null') return;       // only our own frame, and only while it is still a stranger
-    const m = e.data as Record<string, unknown> | null; if (!m || typeof m !== 'object') return;
+    const m = e.data as Record<string, unknown> | null; if (!m || typeof m !== 'object' || m['n'] !== nonce) return;      // and only this load of it: a page it navigated to does not know the nonce
     if (m['t'] === 'hello' && !hello) {
       hello = true; me.name = clip(m['name'], 40) || me.name;
       const r = checkRoute(m['route']);
@@ -155,7 +159,7 @@ export async function buildWorld({ camera, files, onError, onLook, origin = loca
       me.route = r; me.journey = checkJourney(m['journey'], !!r); setLook(m['look']);
       ready();
     }
-    if (m['t'] === 'look') setLook(m['look']);
+    if (m['t'] === 'look') pendingLook = m['look'];        // applied once a frame, in step(), however often the world sends it
     if (m['t'] === 'built' && hello && !me.built) { clearTimeout(watchdog); me.busy = false; me.built = true; calm(false); }
     if (m['t'] === 'error') { fail(clip(m['message'], 1500)); ready(); }
   };
@@ -163,7 +167,7 @@ export async function buildWorld({ camera, files, onError, onLook, origin = loca
   const send = (m: object) => box.contentWindow?.postMessage(m, '*');      // '*': the frame has no origin to name
   // the sandbox cannot stop a frame navigating itself, so a page that loads without our asking ends the world there
   // (the request has gone by then: what it can carry is the world's own files and the rider's pose and speed, nothing of the ride's)
-  let asked = false;
+  let asked = false, nonce = '', pendingLook: unknown = undefined;
   box.addEventListener('load', () => {
     if (asked) { asked = false; return; }
     asked = true; box.srcdoc = '<!doctype html>'; me.built = false; hello = true;
@@ -176,7 +180,8 @@ export async function buildWorld({ camera, files, onError, onLook, origin = loca
     const helloed = new Promise<void>(r => { ready = r; });
     const loaded = new Promise(r => box.addEventListener('load', r, { once: true })); asked = true; box.srcdoc = frameHtml(origin); await loaded;
     const copy: WorldFiles = {}; for (const [k, f] of Object.entries(fs)) copy[k] = { type: f.type, buf: f.buf.slice(0) };
-    send({ t: 'files', files: copy });
+    nonce = crypto.randomUUID();
+    send({ t: 'files', files: copy, n: nonce });
     await Promise.race([helloed, new Promise(r => setTimeout(r, LOAD_MS))]);
     if (!hello && !me.error) fail('world.js did not load within 20 seconds.');
   };

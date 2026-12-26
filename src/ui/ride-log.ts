@@ -23,6 +23,10 @@ export let lastSaved: { id: string; track: TrackPoint[]; time: number; dist: num
 let base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
 const mark = () => ({ time: st.time, dist: st.dist, work: st.work, climb: st.climb, n: st.track.length });
 
+// Your worlds (plan 26) live only in this browser, so their rides do too: never uploaded, kept in the local log.
+const server = () => buffering() && !course.id.startsWith('world-');
+const regionOf = (c: string) => c.startsWith('world-') ? 'Your world' : courseById(c).region;
+
 function entry(): Pending | null {
   const rows = st.track.slice(base.n), dist = st.dist - base.dist;
   if (dist < LOG_MIN || !rows.length) return null;
@@ -37,7 +41,7 @@ function entry(): Pending | null {
 /** Signed in: buffer this ride, then send what waits; a ride still going stays back.
  *  'sent', 'waiting' or '' (nothing to keep, or signed out). */
 export async function sync(): Promise<'sent' | 'waiting' | ''> {
-  if (!client || !buffering()) return '';
+  if (!client || !server()) return '';
   const e = entry(), stopped = st.stopped, at = mark(), mine = id;
   if (stopped) releaseRide(mine); else holdRide(mine);   // a stopped ride may go; one being ridden stays with this tab
   if (e && !await putPending(e)) return 'waiting';
@@ -60,11 +64,11 @@ export function initRideLog(entryOf: CourseEntry): void {
     const now = performance.now();
     if (!document.hidden && !st.stopped) ride.s += Math.min(10, (now - last) / 1000);
     last = now; ride.m = Math.round(st.dist);
-    if (ride.m < LOG_MIN || buffering()) return;
+    if (ride.m < LOG_MIN || server()) return;
     ok = saveLogRide(ride);
   };
   st.saveRide = async () => {
-    if (!buffering()) { save(); return ''; }
+    if (!server()) { save(); return ''; }
     const r = await sync();
     return r === 'sent' ? 'Saved' : r === 'waiting' ? 'Will upload when online' : '';
   };
@@ -87,7 +91,7 @@ export function initRideLog(entryOf: CourseEntry): void {
       .filter(r => r.id !== id).sort((a, b) => a.t.localeCompare(b.t));
   };
   const draw = async () => {
-    const net = buffering(), all: (LogRide & { strava?: boolean })[] = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
+    const net = server(), all: (LogRide & { strava?: boolean })[] = net ? await kept() : loadLog().filter(r => r.t !== ride.t);
     const now = net ? { t: new Date(st.track[base.n]?.[0] ?? Date.now()).toISOString(), m: Math.round(st.dist - base.dist), s: st.time - base.time }
       : { t: ride.t, m: Math.round(st.dist), s: ride.s };
     if (now.m >= LOG_MIN) all.push({ ...now, c: course.id });
@@ -97,7 +101,7 @@ export function initRideLog(entryOf: CourseEntry): void {
     const parts: HTMLElement[] = [el('h3', 'Ride log'), tot];
     const rows = all.slice(-10).reverse().map(r => {
       const tr = el('tr');
-      tr.append(el('td', day(r.t)), el('td', courseById(r.c).region, 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'), el('td', r.strava ? '✓' : '', 'muted'));
+      tr.append(el('td', day(r.t)), el('td', regionOf(r.c), 'muted'), el('td', mins(r.s), 'muted'), el('td', km(r.m) + ' km'), el('td', r.strava ? '✓' : '', 'muted'));
       if (r.strava) tr.title = 'On Strava';
       return tr;
     });

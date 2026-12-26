@@ -19,6 +19,13 @@ describe('checkRoute', () => {
     expect(checkRoute('nope')).toBeNull();
     const zigzag = Array.from({ length: 20 }, (_, i) => [i % 2 ? 29000 : -29000, 0, i * 100]);      // 20 × 58 km: within reach, far too long
     expect(checkRoute(zigzag)).toBeNull();
+    expect(checkRoute(Array.from({ length: 8 }, () => [5, 5, 5]))).toBeNull();                       // all one point: no length
+    expect(checkRoute(Array.from({ length: 8 }, (_, i) => [i, 0, 0]))).toBeNull();                   // under 100 m round
+  });
+  it('drops repeated points, the last on the first included', () => {
+    const r = ring(8), out = checkRoute([r[0], ...r.flatMap(p => [p, p])])!;
+    expect(out).toHaveLength(8);
+    expect(checkRoute([...ring(8).slice(0, 7), ring(8)[6]])).toBeNull();                              // 7 left once the repeat goes
     expect(loopLength([[0, 0, 0], [3, 4, 0], [0, 0, 0]] as [number, number, number][])).toBe(10);
   });
   it('copies the points, dropping anything extra on them', () => {

@@ -27,6 +27,8 @@ Your world runs in a sandboxed frame underneath the game, with no access to anyt
 - **No sound.** The game plays the wind, tyres and background sounds; you can choose which background in `look` (below).
 - **No input.** The rider never clicks or types in your world. You find out what is happening from `kit.state`.
 - **No compressed-asset decoders.** Draco, Meshopt and Basis/KTX2 decoders need files from the internet, so they will not load. Use plain `.glb` models and ordinary pictures.
+- **Never navigate the frame** (`location.href = …`, links): the game stops the world at once and shows an error. (A world that does it anyway can send the rider's position, speed and riding time along with that one request: a reason riders should only open worlds they trust.)
+- **Never block for long.** In some browsers your world shares the game's process, and a loop that never ends (`while (true)`) freezes the whole ride, trainer and all. Spread heavy work over frames, or use a Worker.
 - **Do not draw the rider, a bicycle, handlebars, numbers or any text on screen.** The game draws those.
 
 ## world.js
