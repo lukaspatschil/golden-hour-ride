@@ -13,14 +13,15 @@ describe('streamLines', () => {
     expect(streamLines({ ...base, grade: -1.24 })[1]).toBe('220 W · 36 km/h · -1.2 %');
   });
   it('words the lap gap, before ghost and pacer', () => {
-    const l = (text: string) => streamLines({ ...base, lapGap: { text, name: 'Steady' }, ghost: 5, pacer: 3 })[1];
-    expect(l('+4 s')).toContain('4 s ahead of Steady');
-    expect(l('−12 s')).toContain('12 s behind Steady');
-    expect(l('0 s')).toContain('level with Steady');
-    expect(l('—')).toContain('−5 s ghost');
+    const l = (text: string, word: string) => streamLines({ ...base, lapGap: { text, word }, ghost: 5, pacer: 3 })[1];
+    expect(l('4 s', 'ahead of Steady')).toContain('4 s ahead of Steady');
+    expect(l('12 s', 'behind Steady')).toContain('12 s behind Steady');
+    expect(l('—', 'level with Steady')).toMatch(/ · level with Steady$/);
+    expect(l('—', '')).toMatch(/ · 5 s behind ghost$/);
   });
   it('falls back to the pacer, or no gap', () => {
-    expect(streamLines({ ...base, pacer: -3 })[1]).toContain('+3 s pacer');
+    expect(streamLines({ ...base, pacer: -3 })[1]).toContain('3 s ahead of pacer');
+    expect(streamLines({ ...base, pacer: 0.2 })[1]).toMatch(/ · level with pacer$/);
     expect(streamLines(base)[1].split(' · ')).toHaveLength(3);
   });
 });

@@ -16,6 +16,9 @@ test('Settings show only the usable lines; power − and +, one fold open at a t
   await expect(page.locator('#pacer')).toBeVisible();
   await page.locator('#pacer').click();
   await expect(page.locator('#pacer')).toHaveAttribute('aria-checked', 'true');
+  await page.evaluate(() => { const p = (window as any).ride.pacer; p.gap = -200; p.secs = -30; });   // well behind you: you lead
+  await expect(page.locator('#h-pw2')).toContainText(/^ahead of the \d+ W pacer$/);
+  await expect(page.locator('#h-pacer')).toHaveClass(/lead/);
   await fold(page, 'More').click();
   await expect(page.locator('#pacer')).toBeHidden();
   await expect(page.locator('#logbtn')).toBeVisible();

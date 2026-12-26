@@ -19,8 +19,8 @@
   <div id="h-hrt" hidden><b id="h-hr">–</b><span>bpm</span></div>
   <div id="h-cadt" hidden><b id="h-cad">–</b><span>rpm</span></div>
   <div id="h-gear" hidden><b id="h-ge">6</b><span>gear</span></div>
-  <div id="h-pacer" hidden><b id="h-gap">0 s</b><span id="h-pw2">pacer</span></div>
-  <div id="h-ghost" hidden><b id="h-ggap">0 s</b><span>ghost</span></div>
+  <div id="h-pacer" hidden><b id="h-gap">—</b><span id="h-pw2">pacer</span></div>
+  <div id="h-ghost" hidden><b id="h-ggap">—</b><span id="h-gw">ghost</span></div>
   <div id="h-peers" hidden><b id="h-pn">0</b><span id="h-pg">riders</span></div>
 </div>
 <div id="place"><button id="course" title="Choose where to ride. Changing place reloads the ride." aria-expanded="false">Course</button>
@@ -45,7 +45,7 @@
     <div class="fold">
       <button class="row" aria-expanded="false"><span class="k">Pacer and ghost</span><span class="right"><span class="v" id="pacerv">Off</span><span class="chev"></span></span></button>
       <div class="inner">
-        <div class="row" title="A computer rider who holds a set power on your road, obeying the same hills you do. The number at the bottom is the gap: minus when they are ahead of you, plus when you are ahead."><span class="k">Ride with a pacer</span><button class="switch" id="pacer" role="switch" aria-checked="false" aria-label="Pacer"></button></div>
+        <div class="row" title="A computer rider who holds a set power on your road, obeying the same hills you do. The gap shows at the bottom left: how many seconds apart you are, and whether you are ahead or behind."><span class="k">Ride with a pacer</span><button class="switch" id="pacer" role="switch" aria-checked="false" aria-label="Pacer"></button></div>
         <div class="row"><span class="k">Their power</span><span class="stepper"><button id="pless" aria-label="Pacer easier">−</button><output id="pwatts">180 W</output><button id="pmore" aria-label="Pacer harder">+</button></span></div>
         <div class="stack" title="They wait: the pacer eases off when you fall more than 20 seconds behind. They ride on: they leave you."><span class="k">If you drop behind</span><div class="seg" id="pwait"><button data-wait="1" class="on">They wait</button><button data-wait="0">They ride on</button></div></div>
         <div class="row"><span class="k">Race your best ride</span><span class="right"><span class="v" id="ghostv">None yet</span><button class="switch" id="ghost" role="switch" aria-checked="false" aria-label="Ghost" disabled></button></span></div>
@@ -115,6 +115,8 @@
   </dl>
   <h3>Gears and hills</h3>
   <p>Both need a smart trainer. A gear changes how hard the pedals feel. Hills sets how much of each slope you feel: 50 % makes a 10 % climb pedal like 5 %.</p>
+  <h3>Gaps</h3>
+  <p>The pacer, the ghost and the lap target each show a number and the words under it: the number is how many seconds apart you are, and the words say whether you are ahead or behind. Gold means you are ahead.</p>
   <h3>Ghost</h3>
   <p>Ride a course for five minutes or more and stop, and your fastest ride there is kept. Turn on <b>Ghost</b> in Settings to race it: a see-through rider sets off beside you and rides it again.</p>
   <h3>Lap target</h3>

@@ -11,7 +11,7 @@ import { lapBell } from '../audio/wind';
 import type { LapPost } from '../scene/lap-post';
 
 interface Opts { course: string; len: number; start: number; slope: (s: number) => number; post: LapPost; hoodX: () => number }
-let o: Opts, high = false, ln = 0, best: BestLap | null = null, sayT = 0, gapT = 0;
+let o: Opts, high = false, ln = 0, best: BestLap | null = null, sayT = 0, gapT = 0, word = '';
 const tables: Partial<Record<LapTarget, number[]>> = {};
 /** the lap state; start and len for the tests */
 export const lap = { ...newLap(true), target: 'off' as LapTarget, start: 0, len: 1 };
@@ -34,6 +34,9 @@ const label = () => {
     b.classList.toggle('on', k === lap.target); if (k === 'best') b.hidden = !best;
   }
 };
+/** The lap gap's words ("ahead of best lap"), empty while quiet; for the streaming strip. */
+export const lapWord = (): string => word;
+
 export function setLapTarget(k: LapTarget): string {
   if (k === 'best' && !best) return 'No best lap yet';
   lap.target = k; saveLapTarget(k); label();
@@ -74,9 +77,9 @@ export function updateLaps(dt: number, gazeTurned: boolean): void {
   $('lapfill').style.transform = `scaleX(${(p / o.len).toFixed(4)})`;
   if ((gapT -= dt) > 0) return;
   gapT = 1;                                                 // once a second, in whole seconds
-  const T = table(), g = gapLine(T ? timeAt(T, p, o.len) - lap.t : null, lap.t), name = targetName(lap.target);
-  $('lg-n').textContent = g.text; lg.classList.toggle('gold', g.gold);
-  $('lg-l').textContent = name[0]!.toUpperCase() + name.slice(1);
+  const name = targetName(lap.target), T = table(), g = gapLine(T ? timeAt(T, p, o.len) - lap.t : null, lap.t, name);
+  $('lg-n').textContent = g.text; lg.classList.toggle('gold', g.gold); word = g.word;
+  $('lg-l').textContent = g.word || name[0]!.toUpperCase() + name.slice(1);
   $('lg-t').textContent = `Lap ${lap.n} · ${clockTime(lap.t)}`;
   // never over the right-hand hood (a narrow window moves it up above the bars), nor over the map credit
   if (!gazeTurned) high = innerWidth - 30 - o.hoodX() < 150;

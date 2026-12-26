@@ -6,7 +6,7 @@ import { streamLines, streamFromQuery } from '../core/stream-text';
 import { loadStream, saveStream } from '../storage/prefs';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
-import { lap } from './laps';
+import { lap, lapWord } from './laps';
 
 let sv = { on: false, name: '' }, keptOn = false;   // keptOn: what Settings chose; a ?stream in the address is for this visit only
 const apply = (save = true) => {
@@ -35,7 +35,7 @@ export function updateStream(): void {
   const [a, b] = streamLines({
     name: sv.name, place: $('course').textContent?.replace(' ▾', '') ?? '', lap: lap.live ? lap.n : null,
     power: st.power, v: st.v, grade: st.grade,
-    lapGap: lg.hidden ? null : { text: $('lg-n').textContent ?? '—', name: $('lg-l').textContent ?? '' },
+    lapGap: lg.hidden ? null : { text: $('lg-n').textContent ?? '—', word: lapWord() },
     ghost: ghost.on && !ghost.done ? ghost.secs : null, pacer: pacer.on ? pacer.secs : null,
   });
   $('sb-a').textContent = a; $('sb-b').textContent = b;

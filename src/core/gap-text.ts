@@ -1,8 +1,12 @@
-/** The gap to a pacer or ghost in seconds, as the HUD shows it: minus when they are ahead, plus when you are. */
-export function gapText(secs: number): string {
-  const t = Math.round(Math.abs(secs)); if (!t) return '0 s';
-  return (secs > 0 ? '−' : '+') + (t < 100 ? t + ' s' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
+// The gap to a pacer or ghost: the number is how far apart you are, the words say which side (a plus or minus was read the wrong way round).
+/** The size of the gap: "—" when level, "12 s", "1:40". */
+export function gapNum(secs: number): string {
+  const t = Math.round(Math.abs(secs));
+  return !t ? '—' : t < 100 ? t + ' s' : Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 }
+
+/** Which side of who you are; secs > 0 when they are ahead. */
+export const gapSide = (secs: number, who: string): string => !Math.round(secs) ? 'level with ' + who : secs > 0 ? 'behind ' + who : 'ahead of ' + who;
 
 /** A whole number of seconds in words for the ride summary: "42 s", "2 min 5 s". */
 export const byText = (t: number): string => t < 100 ? t + ' s' : Math.floor(t / 60) + ' min ' + (t % 60) + ' s';

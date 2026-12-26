@@ -1,6 +1,6 @@
 /* Pacer: a computer rider who holds a steady power on the same road. The pacer is kept as a gap in metres from you
    (plus = up the road), so skipping along the course carries them with you. Their speed comes from the same sum as
-   yours. Their watts sit under the gap, bottom left; the amber jersey is the only marker on the road. */
+   yours. The words under the gap say which side of them you are, bottom left; the amber jersey is the only marker on the road. */
 import { $ } from './dom';
 import { st } from '../state';
 import { stepPacer, pacerResult, pacerWatts, type Pacer } from '../core/pacer';
@@ -11,7 +11,7 @@ import type * as THREE from 'three';
 export const pacer: Pacer & { set: boolean } = { on: false, watts: 180, pw: 180, v: 6, gap: 0, wait: true, secs: 0, set: false };
 let rider: Rider;
 
-const label = () => { $('h-pw2').textContent = 'pacer · ' + pacer.watts + ' W'; $('pwatts').textContent = pacer.watts + ' W'; $('pacer').setAttribute('aria-checked', String(pacer.on)); };
+const label = () => { $('pwatts').textContent = pacer.watts + ' W'; $('pacer').setAttribute('aria-checked', String(pacer.on)); };
 export function setPacer(on: boolean): void {
   pacer.on = on;
   if (on) {                                                // they start beside you, at your speed; the first time, at about your own effort

@@ -1,11 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { gapText, byText, gapSecs, clockTime } from './gap-text';
+import { gapNum, gapSide, byText, gapSecs, clockTime } from './gap-text';
 
-describe('gapText', () => {
-  it('reads 0 s when level', () => { expect(gapText(0)).toBe('0 s'); expect(gapText(0.4)).toBe('0 s'); });
-  it('is minus when they are ahead', () => expect(gapText(12.4)).toBe('−12 s'));
-  it('is plus when you are ahead', () => expect(gapText(-7)).toBe('+7 s'));
-  it('switches to minutes at 100 s', () => { expect(gapText(99)).toBe('−99 s'); expect(gapText(-100)).toBe('+1:40'); expect(gapText(605)).toBe('−10:05'); });
+describe('gapNum', () => {
+  it('is a dash when level', () => { expect(gapNum(0)).toBe('—'); expect(gapNum(0.4)).toBe('—'); });
+  it('is only the size of the gap', () => { expect(gapNum(12.4)).toBe('12 s'); expect(gapNum(-7)).toBe('7 s'); });
+  it('switches to minutes at 100 s', () => { expect(gapNum(99)).toBe('99 s'); expect(gapNum(-100)).toBe('1:40'); expect(gapNum(605)).toBe('10:05'); });
+});
+
+describe('gapSide', () => {
+  it('says which side you are', () => {
+    expect(gapSide(5, 'ghost')).toBe('behind ghost');
+    expect(gapSide(-5, 'ghost')).toBe('ahead of ghost');
+    expect(gapSide(0.3, 'ghost')).toBe('level with ghost');
+  });
 });
 
 describe('byText', () => {

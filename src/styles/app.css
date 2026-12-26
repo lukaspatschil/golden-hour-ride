@@ -110,7 +110,7 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #help dt { opacity: .7; white-space: nowrap; } #help dd { margin: 0; }
 #help kbd { font: inherit; padding: 0 5px; border: 1px solid var(--white-35); border-radius: 5px; }
 #help button { margin-top: 14px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
-#h-pacer b { color: var(--c-accent); }
+#h-pacer b { color: var(--white-75); } #h-pacer.lead b { color: var(--c-accent); }
 #h-ghost b { color: var(--c-ghost); }
 #done #d-ghost { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-ghost); font-size: 14px; }
 #done #d-pacer { margin: -6px 0 18px; padding-top: 14px; border-top: 1px solid var(--white-18); color: var(--c-accent); font-size: 14px; }

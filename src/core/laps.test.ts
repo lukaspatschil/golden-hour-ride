@@ -71,10 +71,10 @@ describe('the words', () => {
     expect(quarterLine(3, -90, 'Steady', 125)).toMatchObject({ b: '2:05 so far', gold: false });
   });
   it('gapLine', () => {
-    expect(gapLine(null, 100).text).toBe('—'); expect(gapLine(5, 10).text).toBe('—'); expect(gapLine(-61, 100).text).toBe('—');
-    expect(gapLine(4.4, 100)).toEqual({ text: '+4 s', gold: true });
-    expect(gapLine(-3, 100)).toEqual({ text: '−3 s', gold: false });
-    expect(gapLine(0, 100)).toEqual({ text: '0 s', gold: true });
+    for (const q of [gapLine(null, 100, 'x'), gapLine(5, 10, 'x'), gapLine(-61, 100, 'x')]) expect(q).toEqual({ text: '—', word: '', gold: false });
+    expect(gapLine(4.4, 100, 'best lap')).toEqual({ text: '4 s', word: 'ahead of best lap', gold: true });
+    expect(gapLine(-3, 100, 'best lap')).toEqual({ text: '3 s', word: 'behind best lap', gold: false });
+    expect(gapLine(0.2, 100, 'x')).toEqual({ text: '—', word: 'level with x', gold: true });
   });
   it('finishLine', () => {
     expect(finishLine(400, null, null, 'off', '', 1)).toEqual({ a: 'Lap 1', b: '6:40', gold: false, hold: 6 });

@@ -88,11 +88,12 @@ export function quarterLine(q: number, gap: number, name: string, lapT: number):
   return { a, b: `${clockTime(lapT)} so far`, gold: false, hold };           // too far back to be worth counting
 }
 
-/** The gap at the bottom right, in whole seconds; quiet for the first 20 s of a lap and past a minute behind. */
-export function gapLine(gap: number | null, lapT: number): { text: string; gold: boolean } {
-  if (gap === null || lapT < 20 || gap < -60) return { text: '—', gold: false };
+/** The gap at the bottom right: the size in whole seconds and the words for which side of name; quiet for the first 20 s
+ *  of a lap and past a minute behind. */
+export function gapLine(gap: number | null, lapT: number, name: string): { text: string; word: string; gold: boolean } {
+  if (gap === null || lapT < 20 || gap < -60) return { text: '—', word: '', gold: false };
   const n = Math.round(gap);
-  return { text: (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' s', gold: n >= 0 };
+  return { text: n ? Math.abs(n) + ' s' : '—', word: (n > 0 ? 'ahead of ' : n < 0 ? 'behind ' : 'level with ') + name, gold: n >= 0 };
 }
 
 /** The end of a lap is good news or no news. */

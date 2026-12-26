@@ -1,6 +1,6 @@
 import { $ } from './dom';
 import { st } from '../state';
-import { gapText, clockTime } from '../core/gap-text';
+import { gapNum, gapSide, clockTime } from '../core/gap-text';
 import { hudFit } from '../core/hud-fit';
 import { bike, cadence } from '../devices/trainer';
 import { strap, heartRate } from '../devices/heart-rate';
@@ -27,8 +27,10 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   $('h-hrt').hidden = !strap.seen; $('h-hr').textContent = hr === null ? '–' : String(Math.round(hr));
   $('h-cadt').hidden = !bike.cadSeen; $('h-cad').textContent = cad === null ? '–' : String(Math.round(cad));
   $('h-gear').hidden = $('gearrow').hidden = $('hills').hidden = !bike.point; // gears and hills only mean something while a trainer is taking the gradient
-  $('h-pacer').hidden = !pacer.on; if (pacer.on) $('h-gap').textContent = gapText(pacer.secs);
-  $('h-ghost').hidden = !ghost.on; if (ghost.on) $('h-ggap').textContent = ghost.done ? 'done' : gapText(ghost.secs);
+  $('h-pacer').hidden = !pacer.on;
+  if (pacer.on) { $('h-gap').textContent = gapNum(pacer.secs); $('h-pw2').textContent = gapSide(pacer.secs, 'the ' + pacer.watts + ' W pacer'); $('h-pacer').classList.toggle('lead', Math.round(pacer.secs) < 0); }
+  $('h-ghost').hidden = !ghost.on;
+  if (ghost.on) { $('h-ggap').textContent = ghost.done ? '—' : gapNum(ghost.secs); $('h-gw').textContent = ghost.done ? 'ghost has finished' : gapSide(ghost.secs, 'ghost'); }
   const riders = list.filter(o => o.kind === 'peer').length, { ahead, behind } = nearestGaps(st.s, list);
   $('h-peers').hidden = !riders;
   if (riders) {                                          // live riders: how many, and the gap to the nearest in front and behind

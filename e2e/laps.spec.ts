@@ -26,7 +26,8 @@ test('Lap target: Knöpfe mit Watt, Wahl bleibt nach Reload', async ({ page }) =
   // the gap bottom right, once the lap has run 20 s
   await page.evaluate(() => { (window as any).ride.lap.t = 30; });
   await expect(page.locator('#lapgap')).toBeVisible();
-  await expect(page.locator('#lg-n')).toHaveText(/^[+−]?\d+ s$/);
+  await expect(page.locator('#lg-n')).toHaveText(/^(\d+ s|—)$/);
+  await expect(page.locator('#lg-l')).toHaveText(/^(ahead of|behind|level with) /);
 });
 
 for (const course of ['valley', 'wienerwald']) test(`Runde auf ${course}: Zeit an der Linie, Bestzeit gespeichert, Zusammenfassung`, async ({ page, pageErrors }) => {
