@@ -29,6 +29,9 @@ How Golden Hour Ride looks, written down so every new feature looks the same. Th
 | `--c-loading-22` | `rgba(205,185,154,.22)` | Loading hairline track |
 | `--c-quote` | `#f1e6d2` | Loading screen quote |
 | `--c-bg-60` | `rgba(11,10,9,.6)` | Loading screen once the ride shows behind |
+| `--c-world-err` | `#ffb38f` | Your worlds: a world's problem (border, panel error text) |
+| `--c-world-err-bg` | `rgba(40,18,12,.92)` | Your worlds: the problem box behind it |
+| `--c-calm-sky`, `--c-calm-dusk`, `--c-calm-ground`, `--c-calm-deep` | `#3a4a63`, `#8a6a5a`, `#2a2622`, `#121110` | The quiet evening gradient behind the ride when a world fails before it draws (`html.calm`) |
 
 Panel backgrounds, `rgba(20,16,12,a)`: `--panel-bg-45` (chips), `-70` (chip hover), `-72` (log), `-74` (menu), `-80` (panels, toast), `-90` (shifter pairing).
 
@@ -80,6 +83,8 @@ Line heights: 1.2 (body), 1.4 (shifter overlay), 1.5 (help), 1 and 13px for icon
 Menu, Devices, Help and Ride log open under the top bar on the right: `position: fixed; top: 62px; right: 18px`, width 268–300px, padding `14px`, `14px 16px`, `16px 18px` or `4px 16px` (devices, whose rows pad `12px 0`), `border-radius: 14px`, `background: var(--panel-bg-80)` (menu `-74`, log `-72`), `border: 1px solid var(--white-30)`, `backdrop-filter: blur(var(--blur-8))`. Dividers inside: `1px solid var(--white-16)` (log rows `-14`, summary `-18`).
 
 Settings (`#menu`) is the menu panel as above but 304px wide, `overflow: hidden` with a scrolling body (padding 8px) and a footer (`.pfoot`: Help as plain text, Restart as a quiet pill, Stop ride primary; `border-top: 1px solid var(--white-12)`). Text 13px. Each setting is a `.row`: 40px high, padding `0 8px`, radius 10px, name left (`.k`), control right; a closed value is `.v` at opacity .6. Controls: `.stepper` (round 30px − and + buttons, border `--white-30`, background `--white-10`, hover `--white-16`, value 62px wide), `.slide` (range 124px, `accent-color: var(--c-accent)`, value 44px), `.seg` (segmented buttons in a `--white-10` track, radius 10px/7px, selected `--white-25` and 600), `.switch` (40 × 24px, off `--white-20`, on `--c-accent` with a `--c-on-accent` knob). Rarely changed settings sit in `.fold`s (a row with a chevron, opening an `.inner` on `--white-10`); one is open at a time. A `.sep` (`--white-12`) divides the open lines from the folds. Lines that cannot be used are left out (`hidden`), not greyed.
+
+**Your worlds** (`#worlds`) is a centred dialog: up to 460px wide, radius 18px, padding `20px 22px 18px`, `--panel-bg-90`, border `--white-30`, `--blur-8`, 13px text; rows divided by `--white-12`; pill buttons (`.pill` panel button, `.gold` accent, `.quiet` borderless). Remove takes two clicks (`.sure`, as Restart). A world's problem (`#world-err`) sits centred 96px above the bottom on `--c-world-err-bg` with a `--c-world-err` border, the text in a 12px monospace block.
 
 Centred dialogs (ride summary, shifter pairing): `border-radius: 18px`, padding `22px 24px` or `18px`, width up to 340–360px.
 

@@ -12,6 +12,14 @@ export function line(f: CourseFile): Road {
   return createRoute(r.x.map((x, i) => new V3(x, r.y[i]!, r.z[i]!)), f.length);
 }
 
+/** A road through a world's own route points (a closed loop): a smooth curve through them, a point every 1.5 m as the courses have. */
+export function fromPoints(pts: readonly (readonly [number, number, number])[]): Road {
+  const v = pts.map(([x, y, z]) => new V3(x, y, z)), curve = new THREE.CatmullRomCurve3(v, true, 'centripetal');
+  curve.arcLengthDivisions = Math.ceil(v.reduce((d, p, i) => d + p.distanceTo(v[(i + 1) % v.length]!), 0) * 4);      // four steps a metre, so the length and the spacing are true on a long route
+  const len = curve.getLength();
+  return createRoute(curve.getSpacedPoints(Math.max(8, Math.round(len / 1.5))).slice(0, -1), len);
+}
+
 /** A strip of triangles along the road between two offsets to the side. */
 function strip(road: Road, offA: number, dyA: number, offB: number, dyB: number, uA: number, uB: number, vTiles: number) {
   const N = road.n, pos = new Float32Array((N + 1) * 6), uv = new Float32Array((N + 1) * 4), idx = new Uint32Array(N * 6);

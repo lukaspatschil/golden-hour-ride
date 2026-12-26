@@ -70,6 +70,7 @@ export interface RideState {
   setVol?: (k: 'world' | 'music', v: number) => void;
   /** a hood's outer edge on screen, CSS px (-1 left, 1 right) */ hoodX?: (side: -1 | 1) => number;
   /** the lap being ridden (ui/laps.ts), for the tests */ lap?: unknown;
+  /** your own world in its sandbox (scene/world-sandbox.ts), for the tests */ world?: unknown;
   setLapTarget?: (k: import('./core/laps').LapTarget) => string;
   /** the streaming view (ui/stream.ts), for the tests */ stream?: { on: boolean; name: string };
   setStream?: (on: boolean, name?: string) => void;

@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { GL } from './util';
 
 /** The WebGL renderer on #c, the scene and the camera. A lost graphics context reloads the page. */
-export function build(canvas: HTMLCanvasElement) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+/** alpha: see-through, for a world drawn underneath (scene/world-sandbox.ts). */
+export function build(canvas: HTMLCanvasElement, alpha = false) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

@@ -35,6 +35,12 @@
   --shadow-55: rgba(0,0,0,.55);
   --shadow-60: rgba(0,0,0,.6);
   --shadow-70: rgba(0,0,0,.7);
+  --c-world-err: #ffb38f;
+  --c-world-err-bg: rgba(40,18,12,.92);
+  --c-calm-sky: #3a4a63;
+  --c-calm-dusk: #8a6a5a;
+  --c-calm-ground: #2a2622;
+  --c-calm-deep: #121110;
   --blur-5: 5px;
   --blur-6: 6px;
   --blur-8: 8px;

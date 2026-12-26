@@ -26,6 +26,9 @@ describe('rideToTcx', () => {
       expect(xml).toContain(tag);
     expect(xml.match(/<Trackpoint>/g)).toHaveLength(5);
   });
+  it('escapes a name it did not write (your own worlds name themselves)', () => {
+    expect(rideToTcx(ride, { name: 'Rock & <Roll>' })).toContain('<Notes>Golden Hour Ride, Rock &amp; &lt;Roll&gt;</Notes>');
+  });
   it('counts a segment\'s distances from its first point, like its lap', () => {
     const seg: TrackPoint[] = [[0, 0, 0, 0, 5000, 5, 150, 0], [1000, 0, 0, 0, 5005, 5, 150, 5]];
     const xml = rideToTcx({ track: seg, time: 1, dist: 5 }, { name: 'x' });

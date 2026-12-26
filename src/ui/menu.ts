@@ -9,8 +9,10 @@ import { setGear, gear } from '../devices/trainer';
 /** Place is where you ride, season is what the land looks like. Both are built when the page loads, so choosing either
  *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. On the Four Seasons
  *  (began: the season the ride began in) the season buttons pick where in the year to begin, and the year brings the weather. */
-export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null): void {
-  const PLACE = courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
+let worldNow: string | null = null;
+export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null, world: string | null = null): void {
+  worldNow = world;
+  const PLACE = world ? 'worlds' : courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
   const go = (place: string | undefined, season: string | undefined) => {      // never bare /, which is the title screen
     location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
   };
@@ -22,7 +24,10 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
   }
   for (const b of [...list.children] as HTMLElement[]) {
     if (b.dataset['p'] === PLACE) { b.classList.add('on'); $('course').textContent = b.textContent + ' ▾'; }
-    b.addEventListener('click', () => { if (b.dataset['p'] === PLACE) list.hidden = true; else go(b.dataset['p'], SEASON); });
+    b.addEventListener('click', () => {
+      if (b.dataset['p'] === 'worlds') { list.hidden = true; void import('./my-worlds').then(m => m.showWorlds(true, worldNow)); }      // a panel, not a place
+      else if (b.dataset['p'] === PLACE) list.hidden = true; else go(b.dataset['p'], SEASON);
+    });
   }
   $('course').addEventListener('click', () => { list.hidden = !list.hidden; $('course').setAttribute('aria-expanded', String(!list.hidden)); });
   for (const b of [...$('season').children] as HTMLElement[]) {
@@ -30,7 +35,7 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }
-  $('seasonrow').hidden = $('season').children.length < 2;     // one season only: nothing to choose
+  $('seasonrow').hidden = $('season').children.length < 2 || !!world;      // a world brings its own look     // one season only: nothing to choose
 }
 
 /** A key pressed in a form field belongs to the field. */

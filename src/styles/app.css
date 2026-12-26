@@ -235,3 +235,42 @@ body:has(#title:not([hidden])) :is(#lapbar, #lapgap, #lapsay) { display: none; }
 #streambar[hidden], body.clean #streambar, body:has(#loading) #streambar, body:has(#title:not([hidden])) #streambar { display: none; }
 #streambar b { display: block; font-size: 20px; font-weight: 400; } #streambar span { display: block; font-size: 13px; opacity: .88; margin-top: 3px; letter-spacing: .02em; }
 body.stream :is(#hud, #lapgap, #minimap) { display: none; }
+
+/* Your worlds (upstream plan 26): a world drawn in a sandboxed frame under the ride's see-through picture */
+html.inworld body { background: transparent; }
+#world-frame { position: fixed; inset: 0; width: 100vw; height: 100vh; border: 0; pointer-events: none; z-index: -1; }
+/* a world that failed before it drew: a quiet evening sky instead of black */
+html.calm { background: linear-gradient(var(--c-calm-sky), var(--c-calm-dusk) 55%, var(--c-calm-ground) 56%, var(--c-calm-deep)); }
+#help a { color: var(--c-accent); }
+#worlds { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(460px, calc(100vw - 36px)); max-height: calc(100vh - 40px); overflow: auto; box-sizing: border-box;
+  padding: 20px 22px 18px; border-radius: 18px; background: var(--panel-bg-90); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); -webkit-backdrop-filter: blur(var(--blur-8)); font-size: 13px; line-height: 1.45; }
+#worlds[hidden], body:has(#loading) #worlds { display: none; }
+#worlds h3 { margin: 0 36px 6px 0; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+#worlds > p { margin: 0 0 14px; opacity: .8; }
+#worlds button, #worlds a { font: inherit; color: inherit; }
+#worlds .x { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--white-30); background: none; cursor: pointer; padding: 0; }
+#worlds ul { list-style: none; margin: 0 0 14px; padding: 0; }
+#worlds li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--white-12); }
+#worlds li div { flex: 1; min-width: 0; }
+#worlds li b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#worlds li small { font-size: 12px; opacity: .65; }
+#worlds .on b::after { content: ' · riding now'; font-weight: 400; opacity: .7; }
+#worlds .pill { border: 1px solid var(--white-35); border-radius: 999px; background: none; padding: 6px 12px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; }
+#worlds .pill:hover, #worlds .pill.sure { background: var(--white-14); }
+#worlds .pill.sure { border-color: var(--c-white); }
+#worlds .gold { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); font-weight: 600; }
+#worlds .gold:hover { background: var(--c-accent-light); }
+#worlds .quiet { border-color: transparent; opacity: .7; } #worlds .quiet:hover, #worlds .quiet.sure { opacity: 1; }
+#worlds .acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--white-12); }
+#worlds .empty { padding: 12px 0 14px; border-top: 1px solid var(--white-12); opacity: .7; margin: 0; }
+#worlds .bad { color: var(--c-world-err); margin: 10px 0 0; }
+#worlds button:focus-visible, #worlds a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+#world-err { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 6; width: min(560px, calc(100vw - 36px)); box-sizing: border-box; padding: 14px 16px; border-radius: 14px;
+  background: var(--c-world-err-bg); border: 1px solid var(--c-world-err); font-size: 13px; line-height: 1.45; }
+#world-err[hidden] { display: none; }
+#world-err b { display: block; margin-bottom: 4px; }
+#world-err pre { margin: 6px 0 10px; white-space: pre-wrap; font: 12px/1.4 ui-monospace, Menlo, monospace; max-height: 120px; overflow: auto; opacity: .9; }
+#world-err button { font: inherit; color: var(--c-white); background: none; border: 1px solid var(--white-40); border-radius: 999px; padding: 6px 12px; margin-right: 6px; cursor: pointer; }
+#world-watch { position: fixed; top: 52px; left: 18px; font-size: 11px; letter-spacing: .06em; opacity: .75; text-shadow: 0 1px 6px var(--shadow-60); pointer-events: none; transition: opacity .6s; }
+#world-watch[hidden] { display: none; }
+body.nocursor #world-watch, body.clean #world-watch, body:has(#loading) #world-watch { opacity: 0; }

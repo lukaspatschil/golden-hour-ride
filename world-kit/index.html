@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World kit · Golden Hour Ride</title>
+<meta name="description" content="Describe a place to your AI, and ride it on your own bike. Make your own world for Golden Hour Ride. It stays on your computer.">
+<!-- The world kit page, after upstream's world-kit/index.html (Jamie Marsland, MIT), without its film and pictures. -->
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  html { background: var(--c-bg); color: var(--c-white); }
+  body { margin: 0; font: 400 17px/1.6 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  a { color: var(--c-accent); text-underline-offset: 3px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 28px; }
+  .kicker { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--c-accent); margin: 0 0 18px; font-weight: 600; }
+  h1, h2 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; margin: 0; }
+  h1 { font-size: clamp(48px, 8vw, 96px); line-height: .98; max-width: 11ch; }
+  h2 { font-size: clamp(32px, 4.6vw, 50px); line-height: 1.08; }
+  em { color: var(--c-accent); }
+  p { margin: 0 0 16px; opacity: .8; }
+  .btn { font: 600 15px/1 inherit; display: inline-flex; align-items: center; border-radius: 999px; padding: 14px 22px; border: 1px solid var(--white-40); background: none; color: var(--c-white); text-decoration: none; cursor: pointer; }
+  .btn:hover { background: var(--white-12); }
+  .btn.gold { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on-accent); } .btn.gold:hover { background: var(--c-accent-light); }
+  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 3px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 12px; }
+  header { padding: 22px 0 0; }
+  header .top { display: flex; justify-content: space-between; font-size: 14px; } header .top a { color: var(--c-white); text-decoration: none; opacity: .85; }
+  .hero { padding: clamp(64px, 12vh, 140px) 0 0; }
+  .hero .lead { font-size: clamp(18px, 2vw, 22px); opacity: 1; max-width: 34em; margin: 22px 0 30px; }
+  section { padding-top: clamp(72px, 10vw, 120px); }
+  .steps { list-style: none; margin: 44px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--white-12); }
+  .steps li { padding: 26px 22px 8px 0; } .steps li + li { padding-left: 22px; border-left: 1px solid var(--white-12); }
+  .steps .n { font-family: Georgia, serif; font-size: 56px; line-height: 1; color: var(--c-accent); display: block; margin-bottom: 14px; }
+  .steps b { display: block; font-size: 18px; margin-bottom: 8px; font-weight: 600; } .steps span { opacity: .75; font-size: 15.5px; }
+  .ask { display: grid; grid-template-columns: .9fr 1.1fr; gap: 56px; align-items: start; }
+  .card { border-radius: 22px; padding: 28px; background: var(--panel-bg-80); border: 1px solid var(--white-30); }
+  .card .msg { font-size: 17px; line-height: 1.65; white-space: pre-wrap; }
+  .card .fill { color: var(--c-accent); font-style: italic; } .card .url { opacity: .75; word-break: break-all; font-size: 15px; }
+  .card .acts { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--white-12); } .card .btn { padding: 11px 17px; font-size: 14px; }
+  .ideas { margin: 24px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; } .ideas li { font-size: 14px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--white-14); opacity: .8; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+  .grid > div { padding: 26px; border-radius: 18px; background: var(--panel-bg-45); border: 1px solid var(--white-12); }
+  .grid b, .facts b { display: block; font-size: 18px; margin-bottom: 8px; font-weight: 600; } .grid p, .facts p { font-size: 15.5px; margin: 0; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 56px; margin-top: 40px; }
+  .end { margin-top: clamp(72px, 10vw, 120px); padding: 64px 0 0; border-top: 1px solid var(--white-12); text-align: center; } .end h2 { margin-bottom: 26px; } .end .acts { justify-content: center; }
+  footer { padding: 64px 0 44px; font-size: 14px; opacity: .6; text-align: center; }
+  @media (max-width: 900px) { .ask, .facts { grid-template-columns: 1fr; gap: 28px; } .steps { grid-template-columns: 1fr 1fr; } .steps li, .steps li + li { padding: 22px 12px 8px 0; border-left: 0; } .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { body { font-size: 16px; } .wrap { padding: 0 20px; } .steps { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="top"><b>Golden Hour Ride</b><a href="../">Ride now →</a></div>
+  <div class="hero">
+    <p class="kicker">The world kit</p>
+    <h1>Ride the world you <em>imagine</em></h1>
+    <p class="lead">Describe a place to your AI, and ride it on your own bike. A Highland loch at dusk, a desert canyon, the lanes where you grew up: your AI builds the world, and Golden Hour Ride does the riding.</p>
+    <div class="acts"><a class="btn gold" href="#message">Get the message for your AI</a><a class="btn" href="#how">How it works</a></div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="how">
+    <h2>Four steps from an idea to <em>the open road</em></h2>
+    <p style="margin-top:22px;max-width:40em">Your AI writes the world: the land, the light, the trees, the water. The game does everything else: your trainer, the climbs you feel through the pedals, workouts, laps and ride files. Making a world takes a few minutes; making it beautiful takes as long as you like.</p>
+    <ol class="steps">
+      <li><span class="n">1</span><b>Give your AI the kit</b><span>Copy the message below into Claude, ChatGPT or any AI that writes code, and describe your place.</span></li>
+      <li><span class="n">2</span><b>Save it in a folder</b><span>A world is a folder with a file called world.js, and any pictures it uses.</span></li>
+      <li><span class="n">3</span><b>Open it in the game</b><span>In Chrome or Edge: Course → Your worlds… → Open a world folder. You're riding it.</span></li>
+      <li><span class="n">4</span><b>Change it as you ride</b><span>Ask for a change and save. The world reloads in place, mid-ride. Problems come with a button to copy them back to your AI.</span></li>
+    </ol>
+  </section>
+  <section id="message" class="ask">
+    <div>
+      <p class="kicker">The message for your AI</p>
+      <h2>Paste this, then <em>dream a little</em></h2>
+      <p style="margin-top:22px">The message points your AI at the kit: the rules a world follows, and a starter world to build from. If your AI can't open web addresses, download the two files and attach them instead.</p>
+      <ul class="ideas" aria-label="Ideas"><li>A Highland loch at dusk</li><li>Desert canyon under stars</li><li>Cherry blossom lanes</li><li>A Dutch polder in spring</li><li>Snowy pine forest</li><li>The road home</li></ul>
+    </div>
+    <div class="card">
+      <div class="msg" id="msg">Please make me a world for Golden Hour Ride, an indoor cycling game.
+
+Read the world kit first:
+<span class="url" id="u-kit">KIT.md</span>
+Start from the starter world:
+<span class="url" id="u-starter">starter/world.js</span>
+
+The world I'd like: <span class="fill">[the place, the time of day, the weather, what's along the road]</span>
+
+Give me the finished files to save in one folder.</div>
+      <div class="acts"><button class="btn gold" id="copy">Copy the message</button><a class="btn" href="KIT.md" download>KIT.md</a><a class="btn" href="starter/world.js" download="world.js">Starter world.js</a></div>
+    </div>
+  </section>
+  <section>
+    <p class="kicker">Walled off</p>
+    <h2>Your world is <em>yours alone</em></h2>
+    <div class="grid">
+      <div><b>It stays on your computer</b><p>Your world is kept in your browser and nowhere else. Nobody else can see it, and nothing is uploaded.</p></div>
+      <div><b>It can't reach anything else</b><p>A world runs walled off from the game. It can't touch your trainer, your settings, your Strava or the internet.</p></div>
+      <div><b>Your AI, your way</b><p>Use whichever AI you like. Any cost of making a world is between you and your AI; the game and the kit are free.</p></div>
+    </div>
+  </section>
+  <section>
+    <p class="kicker">Good to know</p>
+    <div class="facts">
+      <div><b>Your own road, or ours</b><p>A world can use the game's own valley loop, or bring its own route, even one made from a ride you've done: your AI can turn a GPX file into a route.</p></div>
+      <div><b>Everything else still works</b><p>Your trainer, workouts, the pacer, your ghost, laps and ride files all work in your own worlds.</p></div>
+      <div><b>Private, for now</b><p>Worlds can't be shared yet, and group rides stay on the game's own courses.</p></div>
+      <div><b>Best in Chrome or Edge</b><p>Other browsers can open a world, but can't watch the folder and reload it as you change it.</p></div>
+    </div>
+  </section>
+  <div class="end">
+    <h2>Where will you <em>ride tonight?</em></h2>
+    <div class="acts"><a class="btn gold" href="#message">Get the message for your AI</a><a class="btn" href="../">Open Golden Hour Ride</a></div>
+  </div>
+</main>
+<footer>Golden Hour Ride · World kit version 1 · <a href="KIT.md">KIT.md</a> · after the world kit by Jamie Marsland (MIT)</footer>
+<script>
+  // the message names this site's own addresses, wherever it is served
+  for (const [id, f] of [['u-kit', 'KIT.md'], ['u-starter', 'starter/world.js']]) document.getElementById(id).textContent = new URL(f, location.href).href;
+  document.getElementById('copy').addEventListener('click', async e => {
+    const b = e.currentTarget, t = document.getElementById('msg').innerText;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+    catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('msg')); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Press ⌘C or Ctrl+C'; }
+    setTimeout(() => { b.textContent = 'Copy the message'; }, 2500);
+  });
+</script>
+</body>
+</html>

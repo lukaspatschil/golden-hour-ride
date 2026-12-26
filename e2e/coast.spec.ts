@@ -6,7 +6,7 @@ test('Atlantic Coast: the crown of the road, a storm with no weather buttons, li
   await page.goto('/?course=valley');
   await waitForFirstFrame(page);
   await page.locator('#course').click();
-  await expect(page.locator('#places button')).toHaveText(['Alps', 'Atlantic Coast', 'Leckhampton Hill', 'Wienerwald', 'The Four Seasons']);
+  await expect(page.locator('#places button')).toHaveText(['Alps', 'Atlantic Coast', 'Leckhampton Hill', 'Wienerwald', 'The Four Seasons', 'Your worlds…']);
   await page.locator('#places [data-p="coast"]').click();
   await page.waitForURL(/\?course=coast$/);
   await page.goto('/?course=coast&calm');

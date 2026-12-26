@@ -25,7 +25,7 @@
   <div id="h-peers" hidden><b id="h-pn">0</b><span id="h-pg">riders</span></div>
 </div>
 <div id="place"><button id="course" title="Choose where to ride. Changing place reloads the ride." aria-expanded="false">Course</button>
-  <div id="places" hidden><button data-p="valley">Alps</button><button data-p="coast">Atlantic Coast</button><button data-p="leckhampton">Leckhampton Hill</button><button data-p="wienerwald">Wienerwald</button><button data-p="seasons">The Four Seasons</button></div>
+  <div id="places" hidden><button data-p="valley">Alps</button><button data-p="coast">Atlantic Coast</button><button data-p="leckhampton">Leckhampton Hill</button><button data-p="wienerwald">Wienerwald</button><button data-p="seasons">The Four Seasons</button><button data-p="worlds" title="Worlds you or your AI made with the world kit. They stay on this computer.">Your worlds…</button></div>
 </div>
 <div id="ctl">
   <span class="dd" id="netdot" hidden title="Server"></span>
@@ -93,6 +93,8 @@
 <div id="help" hidden role="dialog" aria-label="Help">
   <h3>Riding</h3>
   <p>Click <b>Connect bike</b> at the top right, connect your trainer and pedal. It needs Chrome or Edge. With no trainer, set your power under Power in Settings, or with the ↑ and ↓ keys. Drag on the picture to look around.</p>
+  <h3>Your worlds</h3>
+  <p>Make your own place to ride with your own AI and the <a href="world-kit/" target="_blank" rel="noopener">world kit</a>, then open its folder from <b>Course → Your worlds…</b>. It stays on this computer, walled off from everything else. In Chrome and Edge it reloads by itself when you change it.</p>
   <h3>Say it</h3>
   <p>Turn on <b>Voice</b> from the same place, then say:</p>
   <dl>
@@ -144,6 +146,13 @@
   <div class="acts"><button id="resume">Keep riding</button><button id="again">New ride</button></div>
   <div class="acts" style="margin-top:8px"><span id="d-strava"></span><button id="tcx" title="Saves a .tcx file of this ride. Upload it at strava.com/upload/select, or to Garmin Connect, TrainingPeaks and others.">Download .tcx</button></div>
 </div>
+<div id="worlds" hidden role="dialog" aria-label="Your worlds"><h3>Your worlds</h3><button class="x" id="wd-x" aria-label="Close">✕</button>
+  <p>Worlds made with the world kit, by you or your AI. They stay on this computer: nobody else can see them, and they cannot reach your trainer, your settings or anything else of yours.</p>
+  <ul id="wd-list"></ul><p class="empty" id="wd-none">No worlds yet. Make one with the world kit, then open its folder here.</p>
+  <div class="acts"><button class="pill gold" id="wd-open">Open a world folder</button><a class="pill quiet" id="wd-kit" href="world-kit/" target="_blank" rel="noopener">Get the world kit ↗</a></div>
+  <p class="bad" id="wd-bad" role="alert" hidden></p><input type="file" id="wd-files" webkitdirectory multiple hidden></div>
+<div id="world-err" hidden role="alert"><b>Your world has a problem</b><span>The ride carries on without it. Ask your AI to fix this, then open the folder again.</span><pre id="we-text"></pre><button id="we-copy">Copy for your AI</button><button id="we-x">Close</button></div>
+<div id="world-watch" hidden></div>
 <div id="title" hidden role="dialog" aria-label="Golden Hour Ride"></div>
 <div id="credit"></div>
 <div id="streambar" hidden><b id="sb-a"></b><span id="sb-b"></span></div>

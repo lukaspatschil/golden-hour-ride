@@ -48,6 +48,7 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 - 3D engine: Three.js (MIT).
 - The Four Seasons lane (route, ground, lake, weathers): ported from Jamie Marsland's golden-hour-ride (upstream 4ca39d8), MIT.
 - The Atlantic Coast (headland, sea, wet road, storm sky, lighthouses, lightning): ported from the same, MIT.
+- Your worlds (the world sandbox, `public/world-kit/KIT.md`, `public/world-kit/starter/world.js` and the world kit page): ported from the same (upstream 9b0d800, d1dbf6a, 3d009f1), MIT. three.js add-ons for worlds are served from our own `/vendor/three/` (copied from `node_modules/three` at build).
 
 ## Licence
 

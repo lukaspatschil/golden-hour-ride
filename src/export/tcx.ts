@@ -28,6 +28,6 @@ export function rideToTcx(ride: { track: readonly TrackPoint[]; time: number; di
 <Lap StartTime="${iso(t0)}"><TotalTimeSeconds>${Math.round(ride.time)}</TotalTimeSeconds><DistanceMeters>${ride.dist.toFixed(1)}</DistanceMeters><Calories>0</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod>
 <Track>
 ${body}
-</Track></Lap><Notes>Golden Hour Ride, ${course.name}</Notes></Activity></Activities>
+</Track></Lap><Notes>Golden Hour Ride, ${course.name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</Notes></Activity></Activities>
 </TrainingCenterDatabase>`;
 }

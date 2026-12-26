@@ -36,6 +36,8 @@
 			}
 		}
 		header @other Cache-Control "no-cache"
+		# Your worlds: the sandboxed world frame has an opaque origin, so it imports three from here in CORS mode
+		header /vendor/* Access-Control-Allow-Origin "*"
 		file_server
 	}
 }

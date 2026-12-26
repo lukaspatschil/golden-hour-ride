@@ -39,6 +39,10 @@ export function placeWorldSound(camera: Cam, road: Road, len: number, courseId: 
   bed = c?.bed && FILES.has(c.bed[0]) ? c.bed : null; dryBed = !!c?.dry;
 }
 
+const BEDS: Record<string, [string, number] | null> = { birds: ['birds', 0.5], pines: ['pines', 0.35], sea: ['sea', 1], winter: ['season-winter', 0.3], none: null };
+/** Your worlds: no placed sounds, only the bed the world's look asks for (birds if none); silent unless that file is listed. */
+export function worldBed(sound: string | null): void { spots = []; const b = BEDS[sound ?? 'birds'] ?? null; bed = b && FILES.has(b[0]) ? b : null; }
+
 function startWorld() {
   const a = ac!, bus = a.createGain(); bus.gain.value = 0; bus.connect(a.destination);
   const mk = (p: Placed): Emit => {
