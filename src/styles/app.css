@@ -143,6 +143,7 @@ body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and 
 #place, #ctl > * { transition: opacity .35s, background-color .35s, border-color .35s; }
 body.nocursor #place, body.nocursor #ctl > :not(#menubtn) { opacity: 0; pointer-events: none; transition-duration: 1.2s; }
 body.nocursor #menubtn { opacity: .45; background: transparent; border-color: transparent; transition-duration: 1.2s; }
+body.stream.nocursor #menubtn { opacity: 0; }                     /* nothing of the controls on a broadcast */
 body.nocursor:has(#place :focus-visible, #ctl :focus-visible) :is(#place, #ctl > *) { opacity: 1; pointer-events: auto; }
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 34vw; text-align: right; }
 #h-pg { white-space: pre-line; }   /* riders, ahead, behind: stacked, clear of the credit */

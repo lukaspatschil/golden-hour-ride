@@ -9,6 +9,9 @@ test('?stream gathers the numbers into one strip, is kept, and the menu turns it
   await expect(page.locator('#sb-b')).toHaveText(/^\d+ W · \d+ km\/h · [+-]\d+\.\d %/);
   await expect(page.locator('#hud')).toBeHidden();
   await expect(page.locator('#minimap')).toBeHidden();
+  await page.mouse.move(100, 100);
+  await expect(page.locator('body')).toHaveClass(/nocursor/, { timeout: 6_000 });
+  await expect(page.locator('#menubtn')).toHaveCSS('opacity', '0');   // no faint cog on a broadcast
 
   await page.goto('/?course=valley');                              // the address is for one visit: not kept
   await waitForFirstFrame(page);

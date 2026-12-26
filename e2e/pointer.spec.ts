@@ -21,6 +21,8 @@ test('the buttons fade with the idle pointer, the cog stays faint, and a key bri
   await expect(page.locator('body')).toHaveClass(/nocursor/, { timeout: 6_000 });
   await expect(page.locator('#place')).toHaveCSS('opacity', '0');
   await expect(page.locator('#menubtn')).toHaveCSS('opacity', '0.45');
+  await page.keyboard.press('ArrowUp');                              // riding keys leave the screen clear
+  await expect(page.locator('body')).toHaveClass(/nocursor/);
   await page.keyboard.press('Shift');
   await expect(page.locator('body')).not.toHaveClass(/nocursor/);
   await expect(page.locator('#place')).toHaveCSS('opacity', '1');

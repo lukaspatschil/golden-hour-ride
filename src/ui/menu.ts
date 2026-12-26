@@ -92,7 +92,7 @@ export function setMenu(open: boolean): void {
   if (open) { $('help').hidden = true; setDevices(false); }
 }
 
-/** Once you are riding and the mouse has been still for three seconds the pointer and buttons hide; any movement, tap or key brings them back. */
+/** Once you are riding and the mouse has been still for three seconds the pointer and buttons hide; any movement, tap or non-riding key brings them back. */
 function initIdlePointer(): void {
   let still: ReturnType<typeof setTimeout> | undefined;
   const PANELS = ['menu', 'devices', 'help', 'places', 'log', 'title', 'done'];
@@ -106,6 +106,7 @@ function initIdlePointer(): void {
   for (const id of PANELS) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   const moved = (e: Event) => {
     if (e instanceof MouseEvent && e.type === 'mousemove' && !e.movementX && !e.movementY) return;   // Chrome fires still moves on layout changes
+    if (e instanceof KeyboardEvent && /^(Arrow(Up|Down|Left|Right)|[.,<>])$/.test(e.key)) return;   // riding keys change the ride, not the screen
     document.body.classList.remove('nocursor'); clearTimeout(still); still = setTimeout(idle, 3000);
   };
   addEventListener('mousemove', moved); addEventListener('pointerdown', moved); addEventListener('keydown', moved); still = setTimeout(idle, 3000);

@@ -48,7 +48,7 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 **Streaming strip:** `#streambar` at the top left, 64px down, `--panel-bg-72` with a 3px `--c-accent` left border and radius 0 12px 12px 0; name, place and lap in 20px 400, numbers and gap in 13px at opacity .88. With `body.stream` the HUD, `#lapgap` and the minimap hide, and `#place` and `#ctl` fade with the idle pointer.
 
-**Idle buttons:** while riding with the mouse still (`body.nocursor`), `#place` and `#ctl` fade out except the cog `#menubtn` (opacity .45, no chip); any move, tap or key restores them, and keyboard focus inside keeps them visible.
+**Idle buttons:** while riding with the mouse still (`body.nocursor`), `#place` and `#ctl` fade out except the cog `#menubtn` (opacity .45, no chip; gone too under `?stream`); any move, tap or key except the riding keys restores them, and keyboard focus inside keeps them visible.
 
 ## Type
 
