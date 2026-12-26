@@ -41,6 +41,10 @@ test('Ein Mitfahrer erscheint, wird nach 5 s blass und ist nach 30 s weg', async
   await expect(rows.nth(0).locator('span')).toHaveText('200 W');
   await expect(rows.nth(0).locator('small')).toHaveText(/^\d+ s ahead of you$/);
   await expect(rows.nth(1).locator('b')).toHaveText(/\(you\)$/);
+  // above the rows, the lap's height strip with both of you on it as dots
+  const strip = page.locator('#grp-list > canvas');
+  await expect(strip).toBeVisible();
+  expect(await strip.evaluate((c: HTMLCanvasElement) => c.width)).toBeGreaterThan(0);
 
   // the page sends its own position on its own topic, once a second
   await expect.poll(() => server.sent.length).toBeGreaterThan(1);

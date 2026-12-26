@@ -57,6 +57,7 @@ import { updateHud } from './ui/hud';
 import { initStream } from './ui/stream';
 import { initLaps, updateLaps } from './ui/laps';
 import { initMinimap, updateMinimap } from './ui/minimap';
+import { initGroupList } from './ui/group-list';
 import { initLook } from './ui/look';
 import { initAccount } from './ui/title';
 import { shouldShowTitle } from './ui/title-logic';
@@ -185,6 +186,7 @@ const pacerRider = buildRider(scene, false), ghostRider = buildRider(scene, true
 initPacer(pacerRider);
 initGhost(ghostRider, COURSE);
 initMinimap(road);
+initGroupList(road);
 // a bare / with a server shows the title screen over the standing scene; any ride parameter rides straight away
 const title = online() && shouldShowTitle(location.search);
 if (title) skipQuote();
