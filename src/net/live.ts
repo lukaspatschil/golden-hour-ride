@@ -9,15 +9,18 @@ import { st } from '../state';
 import { isUuid, decodeMeta, decodePos, encodePos, ingest, sAt, status, type Meta, type Peer, type Source } from './peers';
 import type { LiveRider } from '../core/opponents';
 import { signedGap } from '../core/loop';
+import { names } from '../core/gap-text';
 
 const MAX_RIDERS = 8;              // more than the author has friends; past this, entries are ignored
 const FAR = 1e9;                   // "loop length" on the title screen, where riders may be on any course
 const metas = new Map<string, Meta>(), online = new Set<string>(), peers = new Map<string, Peer>(), subs = new Map<string, RealtimeChannel>();
 let course: { id: string; version: number; len: number } | null = null, build = '', me: string | null = null;
 let shared: RealtimeChannel | null = null, mine: RealtimeChannel | null = null, mineReady = false;
+let myself = { name: 'Rider', jersey: 1 };
+const met = new Map<string, { name: string; t: number }>();   // seconds ridden within 50 m of each rider, for "You rode with"
 let seq = Math.floor(Date.now() / 1000);     // counts up within a page; starting from the clock keeps it rising across reloads
 
-const loopLen = () => course?.len ?? FAR;
+export const loopLen = (): number => course?.len ?? FAR;
 const state = (topic: string) => (s: string, err?: Error) => { if (s !== 'SUBSCRIBED' && s !== 'CLOSED') report('live', `${topic}: ${s}${err ? ' ' + err.message : ''}`); };
 
 function onPos(uid: string, raw: unknown): void {
@@ -73,7 +76,7 @@ function connect(): void {
   ch.on('presence', { event: 'sync' }, sync).subscribe((s, err) => {
     state('riders')(s, err);
     if (s !== 'SUBSCRIBED') return;
-    void loadProfile().then(p => ch.track({ uid, name: p?.display_name ?? 'Rider', jersey: p?.jersey ?? 1, course: course?.id ?? null, cv: course?.version ?? null, build }));
+    void loadProfile().then(p => { myself = { name: p?.display_name ?? 'Rider', jersey: p?.jersey ?? 1 }; return ch.track({ uid, name: p?.display_name ?? 'Rider', jersey: p?.jersey ?? 1, course: course?.id ?? null, cv: course?.version ?? null, build }); });
   });
   if (course) {
     mine = client.channel('riders:' + uid, { config: { private: true } });
@@ -96,6 +99,7 @@ export const reconnectLive = (): void => void stopping.then(connect);
 /** Send where I am: called from the frame loop once a second while riding, so never when stopped, in a background tab
  *  (no frames run there) or in scenery mode (live is never started). */
 export function sendPos(src: Source): void {
+  for (const r of liveRiders()) if (!r.stale && Math.abs(signedGap(st.s, r.s, loopLen())) <= 50) met.set(r.uid, { name: r.name, t: (met.get(r.uid)?.t ?? 0) + 1 });
   if (!mine || !mineReady || !course || !me) return;
   void mine.send({ type: 'broadcast', event: 'pos', payload: encodePos({ uid: me, c: course.id, cv: course.version, s: st.s, spd: st.v, w: st.power, src, seq: ++seq, ...(st.year === undefined ? {} : { y: st.year }) }) });
 }
@@ -108,10 +112,15 @@ export function liveRiders(now = Date.now()): LiveRider[] {
     const s = status(p, now);
     if (s === 'gone') { peers.delete(uid); if (!online.has(uid)) { subs.get(uid)?.unsubscribe(); subs.delete(uid); metas.delete(uid); } continue; }
     const m = metas.get(uid);
-    out.push({ uid, name: m?.name ?? 'Rider', jersey: m?.jersey ?? 1, s: sAt(p, now, loopLen()), stale: s === 'stale' });
+    out.push({ uid, name: m?.name ?? 'Rider', jersey: m?.jersey ?? 1, s: sAt(p, now, loopLen()), stale: s === 'stale', spd: p.spd, w: p.w });
   }
   return out;
 }
+
+/** My own name and jersey as the others see them, for the group list. */
+export const myRider = (): { name: string; jersey: number } => myself;
+st.groupResult = () => { const n = [...met.values()].filter(m => m.t > 20).map(m => m.name); return n.length ? 'You rode with ' + names(n) : ''; };
+st.groupReset = () => met.clear();
 
 /** A rider's last position, if heard. */
 export const peerOf = (uid: string): Peer | undefined => peers.get(uid);

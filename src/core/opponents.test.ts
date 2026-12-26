@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { opponents, laneAt, nearestGaps, JERSEY_LANE, type LiveRider } from './opponents';
 
 const off = { on: false, gap: 0, done: false };
-const rider = (uid: string, s: number, jersey = 1, stale = false): LiveRider => ({ uid, name: uid, jersey, s, stale });
+const rider = (uid: string, s: number, jersey = 1, stale = false): LiveRider => ({ uid, name: uid, jersey, s, stale, spd: 5, w: 200 });
 
 test('lists the riders who are on, at their gap from you', () => {
   expect(opponents(100, off, off)).toEqual([]);

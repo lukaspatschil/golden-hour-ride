@@ -21,6 +21,7 @@ export function stopRide(): void {
   const gtext = [spooked, best ? 'Your fastest ride here: it is your ghost now' : ''].filter(Boolean).join('. ');
   $('d-ghost').hidden = !gtext; $('d-ghost').textContent = gtext;
   const ltext = st.lapResult ? st.lapResult() : ''; $('d-laps').hidden = !ltext; $('d-laps').textContent = ltext;
+  const gtx = st.groupResult?.() ?? ''; $('d-group').hidden = !gtx; $('d-group').textContent = gtx;
   $('done').hidden = false; $('resume').focus();
   // under the summary: what became of the ride ("Saved", "Will upload when online"), once it is known
   const line = $('d-save'); line.hidden = true;
@@ -52,6 +53,7 @@ function resetNumbers(): void {
   if (st.ghostReset) st.ghostReset();
   st.yearReset?.();
   if (st.lapReset) st.lapReset();
+  st.groupReset?.();
 }
 
 let start0 = 0;

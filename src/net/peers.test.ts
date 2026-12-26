@@ -52,6 +52,13 @@ test('older and repeated messages are dropped, unless the rider had gone quiet',
   expect(ingest(p, pos({ seq: 1, s: 300 }), 6000, L).s).toBe(300);   // reloaded: counts from the start again
 });
 
+test('keeps their power; a dropped message keeps the last', () => {
+  const p = ingest(undefined, pos({ w: 250, seq: 5 }), 0, L);
+  expect(p.w).toBe(250);
+  expect(ingest(p, pos({ w: 900, seq: 4 }), 1000, L).w).toBe(250);
+  expect(ingest(p, pos({ w: 180, seq: 6 }), 1000, L).w).toBe(180);
+});
+
 test('a new message blends in over 0.5 s; more than 50 m apart, it jumps', () => {
   const p = ingest(undefined, pos({ s: 100, spd: 10 }), 0, L);            // at 1 s predicted at 110
   const q = ingest(p, pos({ s: 104, spd: 10, seq: 2 }), 1000, L);         // but says 104

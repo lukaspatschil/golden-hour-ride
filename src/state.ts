@@ -76,6 +76,8 @@ export interface RideState {
   /** a fresh lap from here (Restart) */ lapStart?: () => void;
   /** the lap count back to 1 (New ride) */ lapReset?: () => void;
   /** the summary's lap line, or "" */ lapResult?: () => string;
+  /** the summary's "You rode with" line, or ""; and its count back to zero (New ride) */ groupResult?: () => string;
+  groupReset?: () => void;
   /** how long the last frame took on the main thread, ms */ frameMs?: number;
   /** the Atlantic Coast: a lightning strike now (no sooner than 16 s after the last) */ flash?: () => void;
   /** where in the year the Four Seasons lane is, 0–4 (spring, summer, autumn, winter) */ year?: number;

@@ -53,7 +53,7 @@ export function decodeMeta(key: string, raw: unknown): Meta | null {
 }
 
 /** A rider as last heard: s on the loop, speed, local arrival time, and the blend offset from the message before. */
-export interface Peer { uid: string; c: string; cv: number; s: number; spd: number; at: number; seq: number; off: number; y?: number }
+export interface Peer { uid: string; c: string; cv: number; s: number; spd: number; w: number; at: number; seq: number; off: number; y?: number }
 
 /** Where the last message puts them now: at most 2 s ahead at their speed. */
 export const predict = (p: Peer, now: number, L: number): number => wrap(p.s + p.spd * Math.min(Math.max(now - p.at, 0), AHEAD_MS) / 1000, L);
@@ -70,5 +70,5 @@ export function ingest(p: Peer | undefined, m: Pos, now: number, L: number): Pee
   const s = wrap(m.s, L);
   let off = 0;
   if (p) { const d = signedGap(s, sAt(p, now, L), L); off = Math.abs(d) > JUMP_M ? 0 : d; }   // a skip jumps
-  return { uid: m.uid, c: m.c, cv: m.cv, s, spd: m.spd, at: now, seq: m.seq, off, ...(m.y === undefined ? {} : { y: m.y }) };
+  return { uid: m.uid, c: m.c, cv: m.cv, s, spd: m.spd, w: m.w, at: now, seq: m.seq, off, ...(m.y === undefined ? {} : { y: m.y }) };
 }

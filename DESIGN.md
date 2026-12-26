@@ -44,6 +44,8 @@ Riders in a group ride wear one of six jersey colours, in this order: `--jersey-
 
 **Name tag** above a rider: panel style (`--panel-bg-80`, 1px border in the jersey colour, pill radius), 11px, uppercase, letter-spacing `.08em`. Hidden in `body.clean`.
 
+**Group list:** `#grp-list` top left, 64px down (142px under `body.stream`, below the strip), 190–260px wide (150–200px below 700px), `--panel-bg-45` with `--blur-5`, radius 14px, 13px text with a `--shadow-55` shadow. One row per rider on this road, you included, ahead first: a 10px dot in their jersey token (`.jN`), the name (text only, 600), watts, and under it the gap in 11px at opacity .8. Shown only while someone else is on the road; hidden in `body.clean`, while loading and while the course list is open. The summary's "You rode with …" line (`#d-group`) is a plain summary line under a `--white-18` rule.
+
 **Minimap:** 140 × 140px bottom left, 30px in and 14px above the HUD (its height is set from `ui/hud.ts`, 96px for one full row), chip style (`--panel-bg-45`, `--blur-6`, border `--white-30`, radius 14px). Road `--white-60`, you `--c-white`, pacer `--c-warn`, ghost `--c-ghost`, each rider dot ringed in `--panel-bg-80` and drawn over yours. Hidden in `body.clean` and below 700 × 500.
 
 **Streaming strip:** `#streambar` at the top left, 64px down, `--panel-bg-72` with a 3px `--c-accent` left border and radius 0 12px 12px 0; name, place and lap in 20px 400, numbers and gap in 13px at opacity .88. With `body.stream` the HUD, `#lapgap` and the minimap hide, and `#place` and `#ctl` fade with the idle pointer.

@@ -7,6 +7,7 @@ import { strap, heartRate } from '../devices/heart-rate';
 import { pacer } from './pacer';
 import { ghost } from './ghost';
 import { updateStream } from './stream';
+import { updateGroupList } from './group-list';
 import { TOUCH } from './menu';
 import { nearestGaps, type Opponent } from '../core/opponents';
 
@@ -46,6 +47,7 @@ export function updateHud(dt: number, drawHeadUnit: (kmh: number, w: number) => 
   const pl = !bike.dev ? 'no trainer' : mute ? 'no reading' : '';
   if ($('h-pwn').textContent !== pl) { $('h-pwn').textContent = pl; $('h-pwn').hidden = !pl; $('h-power').classList.toggle('idle', !!pl); }
   updateStream();
+  updateGroupList();
   fitHud(leftHood, gazeTurned);
 }
 

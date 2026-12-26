@@ -11,7 +11,7 @@ export interface Opponent {
   /** live riders only */ uid?: string; name?: string; jersey?: number;
 }
 /** A live rider as the list needs them: where they are drawn now, and whether they have gone quiet. */
-export interface LiveRider { uid: string; name: string; jersey: number; s: number; stale: boolean }
+export interface LiveRider { uid: string; name: string; jersey: number; s: number; stale: boolean; /** their speed m/s and power W, as last sent */ spd: number; w: number }
 
 /** Lines of live riders by jersey 1–6 (DESIGN.md), and how many are drawn at most. */
 export const JERSEY_LANE = [-0.7, 2.3, 3.0, 3.7, 4.4, -1.4] as const;

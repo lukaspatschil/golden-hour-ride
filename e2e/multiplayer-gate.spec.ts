@@ -9,13 +9,13 @@ const cv = (course: string) => courseById(course)!.version;      // a rider on a
 
 const BEN = '00000000-0000-4000-8000-0000000000b2';
 const peers = (page: Page) => page.evaluate(() => (window as any).ride.peers as { uid: string; name: string; status: string; s: number; gap: number }[]);
-/** Ben rides 80 m ahead (still ahead when he stops and you ride on) of the page's rider, once every 500 ms, until stopped. */
-function benRides(page: Page, s: FakeServer, uid = BEN, course = 'valley'): () => void {
+/** Ben rides 80 m (or ahead m) ahead (still ahead when he stops and you ride on) of the page's rider, once every 500 ms, until stopped. */
+function benRides(page: Page, s: FakeServer, uid = BEN, course = 'valley', ahead = 80): () => void {
   let seq = 1, live = true;
   const tick = async () => {
     if (!live) return;
     const mine = await page.evaluate(() => (window as any).ride.s as number).catch(() => 0);
-    fakePos(s, uid, { v: 1, uid, c: course, cv: cv(course), s: mine + 80, spd: 6, w: 200, src: 'slider', seq: seq++ });
+    fakePos(s, uid, { v: 1, uid, c: course, cv: cv(course), s: mine + ahead, spd: 6, w: 200, src: 'slider', seq: seq++ });
     setTimeout(() => void tick(), 500);
   };
   void tick();
@@ -33,6 +33,14 @@ test('Ein Mitfahrer erscheint, wird nach 5 s blass und ist nach 30 s weg', async
   await expect(page.locator('#tags .tag:not([hidden])')).toHaveText('Ben');
   await expect(page.locator('#h-peers')).toBeVisible();
   await expect(page.locator('#h-pg')).toContainText('ahead');
+  // the group list: Ben ahead first, with his watts and the gap in words, then you
+  const rows = page.locator('#grp-list > div');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator('b')).toHaveText('Ben');
+  await expect(rows.nth(0).locator('i')).toHaveClass('j2');
+  await expect(rows.nth(0).locator('span')).toHaveText('200 W');
+  await expect(rows.nth(0).locator('small')).toHaveText(/^\d+ s ahead of you$/);
+  await expect(rows.nth(1).locator('b')).toHaveText(/\(you\)$/);
 
   // the page sends its own position on its own topic, once a second
   await expect.poll(() => server.sent.length).toBeGreaterThan(1);
@@ -59,12 +67,33 @@ test('Ein Mitfahrer erscheint, wird nach 5 s blass und ist nach 30 s weg', async
   expect((await peers(page)).map(p => p.name)).toEqual(['Ben']);
   expect(Math.abs((await peers(page))[0]!.s - before)).toBeLessThan(40);
   await expect(page.locator('#tags .tag:not([hidden])')).toHaveCSS('opacity', '0.4');
+  await expect(page.locator('#grp-list > div').nth(0).locator('small')).toHaveText('connection lost');
   await page.evaluate(() => document.body.classList.add('clean'));
   await expect(page.locator('#tags')).toBeHidden();
+  await expect(page.locator('#grp-list')).toBeHidden();
   await page.evaluate(() => document.body.classList.remove('clean'));
   await expect.poll(async () => (await peers(page)).length, { timeout: 30_000 }).toBe(0);
   await expect(page.locator('#h-peers')).toBeHidden();
   await expect(page.locator('#tags .tag:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#grp-list')).toBeHidden();
+});
+
+test('Nach über 20 s neben Ben: „You rode with Ben“ in der Zusammenfassung', async ({ page, server }) => {
+  test.setTimeout(90_000);
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  await expect(page.locator('#grp-list')).toBeHidden();             // alone on the road
+  fakeJoin(server, BEN, { name: 'Ben', jersey: 2, course: 'valley', cv: 1, build: 'x' });
+  const stop = benRides(page, server, BEN, 'valley', 10);
+  await expect(page.locator('#grp-list > div')).toHaveCount(2);
+  // counted once a second from the frame loop, which runs slower on a busy machine
+  await expect.poll(() => page.evaluate(() => (window as any).ride.groupResult() as string), { timeout: 60_000 }).toBe('You rode with Ben');
+  stop();
+  await page.evaluate(() => document.getElementById('stop')!.click());
+  await expect(page.locator('#d-group')).toHaveText('You rode with Ben');
+  await page.locator('#again').click();                             // New ride: counted afresh
+  await page.evaluate(() => document.getElementById('stop')!.click());
+  await expect(page.locator('#d-group')).toBeHidden();
 });
 
 test('Titelbildschirm: wer online ist, „Start with“ und gesperrt mit Grund', async ({ page, server }) => {
