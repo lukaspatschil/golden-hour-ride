@@ -10,11 +10,11 @@ import { setGear, gear } from '../devices/trainer';
  *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. On the Four Seasons
  *  (began: the season the ride began in) the season buttons pick where in the year to begin, and the year brings the weather. */
 let worldNow: string | null = null;
-export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null, world: string | null = null): void {
+export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null, world: string | null = null, journey = false): void {
   worldNow = world;
-  const PLACE = world ? 'worlds' : courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
+  const PLACE = journey ? 'journey' : world ? 'worlds' : courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
   const go = (place: string | undefined, season: string | undefined) => {      // never bare /, which is the title screen
-    location.search = season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
+    location.search = place === 'journey' ? '?journey=highlands' : season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
   };
   if (courseById(PLACE).scenery.includes('coast')) { $('wx').replaceChildren(); $('wx').parentElement!.hidden = true; }   // the coast has only its storm
   if (began) {
@@ -35,11 +35,11 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }
-  $('seasonrow').hidden = $('season').children.length < 2 || !!world;     // one season only, or a world (which brings its own look): nothing to choose
+  $('seasonrow').hidden = $('season').children.length < 2 || !!world || journey;     // one season only, or a world (which brings its own look): nothing to choose
 }
 
 /** A key pressed in a form field belongs to the field. */
-const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable);
+export const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.isContentEditable);
 
 /** Weather buttons and the number keys, which follow the buttons left to right. Each season has its own weathers: snow
  *  only falls at Christmas, and rain on deep snow looks wrong, so Christmas has none. */
@@ -51,9 +51,11 @@ export function initWeather(setWeather: (name: string, instant?: boolean) => voi
   addEventListener('keydown', e => { if (typing(e)) return; const b = buttons()[+e.key - 1]; if (b) setWeather(b.dataset['w'] ?? ''); });
 }
 
-let LEN = 1;
-/** Jump m metres along the road. */
-export const skip = (m: number): void => { st.s = wrap(st.s + m, LEN); };
+let LEN = 1, END: number | null = null;
+/** Jump m metres along the road (on a journey's open road, never past its ends). */
+export const skip = (m: number): void => { st.s = END === null ? wrap(st.s + m, LEN) : Math.max(0, Math.min(END, st.s + m)); };
+/** A journey: skips stop short of end instead of wrapping round. */
+export const openRoad = (end: number): void => { END = end; };
 /** The power asked for, 0 to 900 W, shown on the slider and the stepper. */
 export const setTarget = (w: number): void => {
   st.target = Math.min(900, Math.max(0, w)); $<HTMLInputElement>('pwr').value = String(st.target);

@@ -36,6 +36,7 @@ const keepGhost = () => {
   label(); return true;
 };
 export function setGhost(on: boolean): string {
+  if (!rider) return 'No ghost on this ride';               // a journey
   ghost.on = on && !!best;
   if (ghost.on) { ghost.rec = best; ghost.t0 = st.time; ghost.d0 = st.dist; ghost.gap = 0; ghost.secs = 0; ghost.done = false; }
   rider.rig.visible = ghost.on;
@@ -45,6 +46,7 @@ export function setGhost(on: boolean): string {
 
 /** The ghost to race: signed in, the best ride on the server or waiting to upload; otherwise the one kept here. */
 export async function reloadGhost(): Promise<void> {
+  if (!rider) return;                                     // no ghost on this ride (a journey)
   const g = client && signedIn() ? await bestGhost(client, course) : loadGhost(course);
   if (g) best = g;
   label();

@@ -23,9 +23,10 @@ export let lastSaved: { id: string; track: TrackPoint[]; time: number; dist: num
 let base = { time: 0, dist: 0, work: 0, climb: 0, n: 0 };
 const mark = () => ({ time: st.time, dist: st.dist, work: st.work, climb: st.climb, n: st.track.length });
 
-// Your worlds (plan 26) live only in this browser, so their rides do too: never uploaded, kept in the local log.
-const server = () => buffering() && !course.id.startsWith('world-');
-const regionOf = (c: string) => c.startsWith('world-') ? 'Your world' : courseById(c).region;
+// Your worlds (plan 26) live only in this browser, so their rides do too: never uploaded, kept in the local log. So does a
+// journey (plan 27): its progress is local, and the server and title screen know no such course.
+const server = () => buffering() && !/^(world|journey)-/.test(course.id);
+const regionOf = (c: string) => c.startsWith('world-') ? 'Your world' : c.startsWith('journey-') ? 'Highland journey' : courseById(c).region;
 
 function entry(): Pending | null {
   const rows = st.track.slice(base.n), dist = st.dist - base.dist;

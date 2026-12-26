@@ -136,7 +136,7 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #log td:last-child { text-align: right; }
 #log .muted { opacity: .65; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay { display: none; }
+body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay, body.clean #jbar { display: none; }
 body.clean { cursor: none; }
 body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and the mouse left alone for a few seconds */
 /* riding with the mouse left alone: the buttons fade away, the cog stays faintly so you know where they went */
@@ -274,3 +274,30 @@ html.calm { background: linear-gradient(var(--c-calm-sky), var(--c-calm-dusk) 55
 #world-watch { position: fixed; top: 52px; left: 18px; font-size: 11px; letter-spacing: .06em; opacity: .75; text-shadow: 0 1px 6px var(--shadow-60); pointer-events: none; transition: opacity .6s; }
 #world-watch[hidden] { display: none; }
 body.nocursor #world-watch, body.clean #world-watch, body:has(#loading) #world-watch { opacity: 0; }
+
+/* the Highland journey (plan 27): the bar at the top, the card once you have arrived, the map */
+#jbar { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 3; font: inherit; font-size: 12px; line-height: 1.3; letter-spacing: .05em;
+  color: var(--c-white); text-shadow: 0 1px 8px var(--shadow-60); white-space: nowrap; opacity: .9; background: none; border: 0; padding: 4px 6px; cursor: pointer; }
+#jbar[hidden], #jdone[hidden], #jmap[hidden] { display: none; }
+#jbar b { font-weight: 600; }
+#jbar .pill { margin-left: 6px; padding: 2px 8px; border: 1px solid var(--white-40); border-radius: 999px; font-size: 11px; }
+body:has(#loading) #jbar { visibility: hidden; }
+#jdone { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; width: min(360px, calc(100vw - 36px)); box-sizing: border-box; padding: 22px;
+  border-radius: 18px; background: var(--panel-bg-90); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); color: var(--c-white); text-align: center; line-height: 1.45; }
+#jdone > b { display: block; font-size: 19px; font-weight: 600; margin-bottom: 6px; }
+#jdone p { opacity: .8; margin: 0 0 16px; }
+#jdone button { font: inherit; border-radius: 999px; cursor: pointer; margin: 0 4px 8px; padding: 9px 16px; color: var(--c-white); background: none; border: 1px solid var(--white-40); }
+#jdone #jd-again { padding: 10px 18px; border: 0; background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; }
+#jmap { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: var(--c-veil); backdrop-filter: blur(var(--blur-5)); }
+#jmap > div { position: relative; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; padding: 20px 22px 16px;
+  border-radius: 20px; background: var(--panel-bg-90); border: 1px solid var(--white-20); color: var(--c-white); font-size: 13px; line-height: 1.45; }
+#jmap .x { position: absolute; right: 12px; top: 10px; font: inherit; font-size: 18px; background: none; border: 0; color: var(--c-white); opacity: .7; cursor: pointer; padding: 6px; }
+#jm-name { font-size: 18px; font-weight: 600; }
+#jm-sub { opacity: .75; margin: 2px 0 10px; }
+#jm-c { display: block; width: 100%; border-radius: 12px; background: var(--c-map-bg); }
+#jm-e { display: block; width: 100%; height: 84px; margin-top: 10px; }
+#jm-st { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 12px; font-size: 12px; }
+#jm-st i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+#jm-st .bar { height: 3px; border-radius: 2px; background: var(--white-16); margin-top: 4px; }
+#jm-st .bar > div { height: 100%; border-radius: 2px; background: var(--c-accent); }
+#jm-st small { display: block; opacity: .6; font-size: 11px; margin-top: 2px; }

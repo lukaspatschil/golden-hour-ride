@@ -51,4 +51,20 @@
   --jersey-4: #ff5fa2;
   --jersey-5: #00b8c8;
   --jersey-6: #f4f4f4;
+  --c-map-bg: #2a3a3e;
+  --c-map-land-1: #33464a;
+  --c-map-land-2: #2a3630;
+  --c-map-water: rgba(96,140,168,.5);
+  --c-map-river: rgba(120,170,200,.7);
+  --c-map-day: rgba(255,230,190,.95);
+  --c-map-glow: rgba(255,190,110,.7);
+  --c-map-ridden: rgba(255,207,143,.55);
+  --c-map-stage-1: #7fb4c9;
+  --c-map-stage-2: #c9a46b;
+  --c-map-stage-3: #a88f6e;
+  --c-map-stage-4: #5f8a5a;
+  --c-map-stage-5: #8aa86a;
+  --c-map-stage-6: #d49a6a;
+  --c-map-stage-7: #e7c07a;
+  --c-veil: rgba(10,8,6,.35);
 }

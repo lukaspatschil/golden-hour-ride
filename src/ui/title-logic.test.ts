@@ -5,7 +5,7 @@ describe('title screen', () => {
   it('shows only on / without ride parameters', () => {
     expect(shouldShowTitle('')).toBe(true);
     expect(shouldShowTitle('?run=1')).toBe(true);
-    for (const q of ['?course=leckhampton', '?theme=christmas', '?scenery', '?hills=30', '?join=x', '?controller', '?world=abcd']) expect(shouldShowTitle(q)).toBe(false);
+    for (const q of ['?course=leckhampton', '?theme=christmas', '?scenery', '?hills=30', '?join=x', '?controller', '?world=abcd', '?journey=highlands']) expect(shouldShowTitle(q)).toBe(false);
   });
   it('formats rides and finds the last course', () => {
     const rows = [

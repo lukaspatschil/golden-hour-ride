@@ -20,3 +20,5 @@ export const SESSION_KEYS = { rejoin: 'golden-hour-ride-rejoin', rejoinHr: 'gold
 export const ghostKey = (course: string): string => 'golden-hour-ride-ghost-' + course;
 /** The best lap per course, with its time at every 25 m. Stays in this browser (not on the server), like the ghost did. */
 export const lapKey = (course: string): string => 'golden-hour-ride-lap-' + course;
+/** How far along a journey you are (plan 27): { s, rides, done, began, ends }. Stays in this browser, like the best lap. */
+export const journeyKey = (id: string): string => 'golden-hour-ride-journey-' + id;

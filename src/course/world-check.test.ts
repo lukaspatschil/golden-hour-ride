@@ -129,3 +129,13 @@ describe('world folders', () => {
     expect(() => big(81 * 1024 * 1024)).toThrow('80 MB');
   });
 });
+
+// plan 27: the Highland journey's open 100 km road passes the checks as they stand (closed by its 32 km chord, ~132 km round)
+it('takes the Highland journey route and stages as they are', async () => {
+  // @ts-expect-error plain JS world file, run here only for its route
+  const w = await import('../../public/journeys/highlands/world.js') as { route: unknown; journey: unknown };
+  const r = checkRoute(w.route)!;
+  expect(r.length).toBeGreaterThan(18000);
+  expect(loopLength(r)).toBeGreaterThan(130_000);
+  expect(checkJourney(w.journey, true)!.stages.map(s => s.water)).toEqual(['left', '', '', '', 'river-right', 'left', 'left']);
+});
