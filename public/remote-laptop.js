@@ -23,8 +23,10 @@
   const pairedHere = !kept && remembered && await claim(remembered);
   let code = kept ? kept.code : pairedHere ? remembered : newCode(), url = location.origin + '/remote#' + code;
   if (!pairedHere) claim(code);                             // so no later tab takes it once it is remembered
-  let paired = !!pairedHere, ours = !remembered || code === remembered;   // ours: this tab may write the remembered code
-  const remember = () => { if (ours) try { localStorage.setItem(PAIRED, JSON.stringify({ code })); } catch (e) {} };
+  let paired = !!pairedHere || !!(kept && kept.code === remembered);   // a course change carries the remembered phone on
+  // a tab on its own code (a second window) never replaces the phone remembered by another; "Pair a different phone" does
+  const remember = force => { let now = null; try { now = JSON.parse(localStorage.getItem(PAIRED)); } catch (e) {}
+    if (force || !now || now.code === code) try { localStorage.setItem(PAIRED, JSON.stringify({ code })); } catch (e) {} };
   const box = document.createElement('div');
   box.innerHTML = `<div id="rm-panel" hidden><button id="rm-close" aria-label="Close">✕</button><div id="rm-title">Change gear from your phone</div><div id="rm-sub">Scan this with your phone's camera, then tap − and + to shift. You only do this once: next time, open the remote on your phone (add it to your home screen) and it connects by itself.</div><div id="rm-qr"></div><div id="rm-url"></div><div id="rm-status">Waiting for your phone</div><button id="rm-new">Pair a different phone</button></div>`;
   box.style.cssText = 'position:fixed;right:18px;bottom:44px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:11px/1.4 -apple-system,Segoe UI,sans-serif;letter-spacing:.06em;color:var(--c-white, #fff)';
@@ -53,7 +55,7 @@
   const closeCode = () => { if (!panel.hidden) { panel.hidden = true; phoneState(); } };
   $('rm-close').onclick = closeCode;
   $('rm-new').style.cssText = 'margin-top:12px;background:none;border:0;color:var(--c-white, #fff);opacity:.6;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer';
-  $('rm-new').onclick = () => { code = newCode(); url = location.origin + '/remote#' + code; claim(code); paired = false; ours = true; seen = 0; after = Date.now() - 1000; $('rm-url').textContent = url; remember(); keep(); drawCode(); status('Waiting for your phone'); phoneState(); };
+  $('rm-new').onclick = () => { code = newCode(); url = location.origin + '/remote#' + code; claim(code); paired = false; seen = 0; after = Date.now() - 1000; $('rm-url').textContent = url; remember(true); keep(); drawCode(); status('Waiting for your phone'); phoneState(); };
   if ($('c')) $('c').addEventListener('click', closeCode);
   const show = t => { if (ride().toast) ride().toast(t); };   // each tap is confirmed with the ride's own toast
   const state = () => ({ gear: +(($('gval') || {}).textContent || '').replace(/\D/g, '') || null, trainer: !!(ride().bike && ride().bike.point),

@@ -107,6 +107,13 @@ test('a phone paired before is listened for straight away, and only by one tab',
   expect(await page.evaluate(() => (window as any).rideRemote.code)).toBe('abcd2345');
   await expect.poll(() => polled.some(u => u.includes('code=abcd2345'))).toBe(true);   // without opening the panel
   await expect(page.locator('#ds-phone')).toHaveText('Paired · open the remote on your phone');
+  polled.length = 0;
+  await page.reload();                                               // a course change reloads the page: still listening
+  await waitForFirstFrame(page);
+  await page.waitForFunction(() => (window as any).rideRemote);
+  expect(await page.evaluate(() => (window as any).rideRemote.code)).toBe('abcd2345');
+  await expect.poll(() => polled.some(u => u.includes('code=abcd2345'))).toBe(true);
+  await expect(page.locator('#ds-phone')).toHaveText('Paired · open the remote on your phone');
 
   const second = await page.context().newPage();                   // the first tab holds the remembered code
   await second.goto('/?course=valley');
