@@ -31,6 +31,7 @@ export function startJourney(id: string, end: readonly number[], P: readonly { x
   const show = () => { const [day, rest] = barText(t, st.s); $('jb-day').textContent = day; $('jb-text').textContent = rest; };
   openRoad(finish - 5);
   st.journey = t;                                                         // for testing
+  st.tripRestart = () => go(st.s);                                        // Restart: this ride begins again from there
   go(startOf(t.save, finish));
   $('jbar').hidden = false;
   if (t.save.done) {             // been all the way: start again, or ride the last stretch into the harbour once more

@@ -6,7 +6,7 @@ export interface JourneyStage { at: number; name: string; note: string; water: s
 /** What is kept between rides: where the last ride stopped, how many rides, when it was done (0 if not), when it began, and
  *  where each day ended (metres along the road). */
 export interface JourneySave { s: number; rides: number; done: number; began: number; ends: number[] }
-export interface Trip { save: JourneySave; finish: number; stages: readonly JourneyStage[]; s0: number; counted: boolean; stage: number; arrived: boolean; prev: number; last: number }
+export interface Trip { save: JourneySave; finish: number; stages: readonly JourneyStage[]; s0: number; replay: boolean; counted: boolean; stage: number; arrived: boolean; prev: number; last: number }
 export type JourneyEvent = { kind: 'counted' } | { kind: 'stage'; k: number } | { kind: 'arrive' } | { kind: 'persist' };
 
 export const ARRIVE_SHORT = 40, COUNT_AFTER = 1500, PERSIST_MS = 4000, LAST_FEW = 4000;
@@ -18,7 +18,7 @@ export function fileList(json: unknown, base: string): [string, string, string][
   return json.map(e => {
     const [key, type, url] = Array.isArray(e) ? e as unknown[] : [];
     if (typeof key !== 'string' || !key || typeof type !== 'string' || /^\/|\.\.|:|\/\//.test(key)) throw new Error('A bad entry in files.json');
-    if (url !== undefined && (typeof url !== 'string' || !/^\/(?!\/)[^:\\]*$/.test(url) || url.includes('..'))) throw new Error('A file in files.json is not on this site');
+    if (url !== undefined && (typeof url !== 'string' || !/^\/(?!\/)[^:\\\s]*$/.test(url) || url.includes('..') || new URL(url, 'http://own.invalid').host !== 'own.invalid')) throw new Error('A file in files.json is not on this site');
     return [key, type, url ?? base + key];
   });
 }
@@ -48,29 +48,32 @@ export const startOf = (save: JourneySave, finish: number): number => Math.max(0
 
 export function newTrip(save: JourneySave, finish: number, stages: readonly JourneyStage[], s0: number): Trip {
   const sorted = stages.slice().sort((a, b) => a.at - b.at);
-  return { save, finish, stages: sorted, s0, counted: false, stage: stageAt(sorted, s0), arrived: false, prev: s0, last: 0 };
+  return { save, finish, stages: sorted, s0, replay: !!save.done, counted: false, stage: stageAt(sorted, s0), arrived: false, prev: s0, last: 0 };
 }
 
 /** Start the trip again from s (a new journey, or the last few km once more). */
-export function begin(t: Trip, s: number): void { t.s0 = t.prev = Math.max(0, Math.min(s, t.finish - 30)); t.stage = stageAt(t.stages, t.s0); t.arrived = false; }
+export function begin(t: Trip, s: number): void { t.s0 = t.prev = Math.max(0, Math.min(s, t.finish - 30)); t.replay = !!t.save.done; t.stage = stageAt(t.stages, t.s0); t.arrived = false; }
 
 const endDay = (t: Trip, s: number) => { if (t.counted) t.save.ends[t.save.rides - 1] = s; };
 
-/** One frame: s is where the rider is now (now: ms). The day counts once 1.5 km are ridden; entering a stage, arriving
- *  (at the finish, or wrapping round from near it) and saving (at most every 4 s) are told back as events. */
-export function stepJourney(t: Trip, s: number, now: number): JourneyEvent[] {
+/** One frame: s is where the rider is now (now: a monotonic ms clock for the save timer; date: epoch ms, kept in the save).
+ *  The day counts once 1.5 km are ridden; entering a stage, arriving (at the finish, or wrapping round from near it) and
+ *  saving (at most every 4 s) are told back as events. Riding the last few km again (replay) counts no day and moves no save. */
+export function stepJourney(t: Trip, s: number, now: number, date = Date.now()): JourneyEvent[] {
   if (t.arrived) return [];
   const ev: JourneyEvent[] = [];
   if (s >= t.finish || (t.prev > t.finish - 500 && s < 500)) {           // past the end the road would wrap back to the start
-    t.arrived = true; t.save.s = t.finish; t.save.done = now;
+    t.arrived = true; t.stage = t.stages.length - 1;
+    if (t.replay) return [{ kind: 'arrive' }];
+    t.save.s = t.finish; t.save.done = date;
     if (!t.counted) { t.counted = true; t.save.rides++; ev.push({ kind: 'counted' }); }
-    endDay(t, t.finish); t.stage = t.stages.length - 1;
+    endDay(t, t.finish);
     return [...ev, { kind: 'arrive' }, { kind: 'persist' }];
   }
   t.prev = s;
-  if (!t.counted && s - t.s0 > COUNT_AFTER) { t.counted = true; t.save.rides++; ev.push({ kind: 'counted' }); }
+  if (!t.counted && !t.replay && s - t.s0 > COUNT_AFTER) { t.counted = true; t.save.rides++; ev.push({ kind: 'counted' }); }
   const k = stageAt(t.stages, s); if (k !== t.stage) { t.stage = k; ev.push({ kind: 'stage', k }); }
-  if (now - t.last > PERSIST_MS) { t.last = now; t.save.s = s; endDay(t, s); ev.push({ kind: 'persist' }); }
+  if (!t.replay && now - t.last > PERSIST_MS) { t.last = now; t.save.s = s; endDay(t, s); ev.push({ kind: 'persist' }); }
   return ev;
 }
 

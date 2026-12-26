@@ -68,7 +68,7 @@ export function restartRide(): void {
     try { if (st.keepGhost) st.keepGhost(); void st.saveRide?.(); } finally { st.stopped = false; }
   }
   resetNumbers();
-  st.s = start0; st.v = 6; st.lapStart?.();
+  st.s = start0; st.v = 6; st.lapStart?.(); st.tripRestart?.();
   resumeRide(); toast('Back to the start');
 }
 

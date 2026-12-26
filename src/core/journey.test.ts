@@ -10,7 +10,7 @@ describe('fileList', () => {
       .toEqual([['world.js', 'text/javascript', '/journeys/x/world.js'], ['textures/a.jpg', 'image/jpeg', '/worlds/shared-textures/a.jpg']]);
   });
   it('refuses urls off this site and odd keys', () => {
-    for (const url of ['https://cdn.example/a.jpg', '//cdn.example/a.jpg', 'a.jpg', '/x/../../a', 'data:x', '/a\\b']) expect(() => fileList([['a.jpg', 'image/jpeg', url]], '/')).toThrow(/not on this site/);
+    for (const url of ['/\t/evil.com', '/\n/evil.com', '/ a.jpg', 'https://cdn.example/a.jpg', '//cdn.example/a.jpg', 'a.jpg', '/x/../../a', 'data:x', '/a\\b']) expect(() => fileList([['a.jpg', 'image/jpeg', url]], '/')).toThrow(/not on this site/);
     for (const e of [['/abs.js', 't'], ['../up.js', 't'], ['x', 1], 'world.js', ['', 't'], ['http://x/y', 't']]) expect(() => fileList([e], '/')).toThrow(/bad entry/);
     expect(() => fileList({}, '/')).toThrow(/not a list/);
   });
@@ -56,7 +56,7 @@ describe('stepJourney', () => {
   });
   it('arrives at the finish, once, and records the day', () => {
     const t = newTrip({ ...fresh(), rides: 2, ends: [20000, 41000] }, 99000, stages, 98000);
-    expect(stepJourney(t, 99000, 10)).toEqual([{ kind: 'counted' }, { kind: 'arrive' }, { kind: 'persist' }]);
+    expect(stepJourney(t, 99000, 1e6, 10)).toEqual([{ kind: 'counted' }, { kind: 'arrive' }, { kind: 'persist' }]);
     expect(t.save).toMatchObject({ s: 99000, rides: 3, done: 10, ends: [20000, 41000, 99000] });
     expect(stepJourney(t, 99100, 20)).toEqual([]);
   });
@@ -75,5 +75,17 @@ describe('stepJourney', () => {
     t.save.done = 1; leave(t, 50); expect(t.save.s).toBe(46000);
     begin(t, 120000); expect(t.s0).toBe(98970); expect(t.stage).toBe(2); expect(t.arrived).toBe(false);
     expect(barText(newTrip(fresh(), 99000, [{ at: 5000, name: 'X', note: '', water: '' }], 0), 0)).toEqual(['Day 1', ' · 0.0 of 99 km']);
+  });  it('restarts without arriving: begin forgets where the rider was', () => {
+    const t = newTrip(fresh(), 99000, stages, 98000);
+    stepJourney(t, 98700, 1, 5);
+    begin(t, 0); expect(stepJourney(t, 100, 2, 5).map(e => e.kind)).not.toContain('arrive');
+    stepJourney(t, 99000, 3, 77); expect(t.save.done).toBe(77); expect(t.arrived).toBe(true);
+    begin(t, 0); expect(t.arrived).toBe(false); expect(t.replay).toBe(true);
+  });
+  it('riding the last few km again counts no day and moves no save', () => {
+    const save = { s: 99000, rides: 3, done: 50, began: 1, ends: [1, 2, 99000] }, t = newTrip(save, 99000, stages, 95000);
+    expect(stepJourney(t, 97000, 10000, 60).map(e => e.kind)).toEqual([]);
+    expect(stepJourney(t, 99000, 20000, 70)).toEqual([{ kind: 'arrive' }]);
+    expect(save).toEqual({ s: 99000, rides: 3, done: 50, began: 1, ends: [1, 2, 99000] });
   });
 });

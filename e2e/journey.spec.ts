@@ -44,6 +44,13 @@ test.describe('picking up where you stopped', () => {
     await expect(page.locator('#jmap')).toBeVisible();
     await page.locator('#jm-x').click();
     await expect(page.locator('#jmap')).toBeHidden();
+    // Restart from near the end goes back to where this ride began, without arriving
+    await page.evaluate(f => { (window as any).ride.s = f - 300; }, finish);
+    await page.waitForTimeout(200);
+    await page.evaluate(() => (window as any).ride.restart());
+    await page.waitForTimeout(300);
+    expect(await trip(page)).toMatchObject({ arrived: false, save: { done: 0 } });
+    expect(Math.abs((await trip(page)).s - 3100)).toBeLessThan(40);
     // skipping never wraps past the end back to the start
     await page.evaluate(f => { (window as any).ride.s = f - 100; }, finish);
     await page.keyboard.press('ArrowRight');
