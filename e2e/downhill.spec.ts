@@ -87,6 +87,18 @@ test('the phone steers by tilt and brakes, and lets go when it goes quiet', asyn
   expect(pageErrors).toEqual([]);
 });
 
+test('reduced motion: no lean while steering', async ({ page, pageErrors }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await little(page);
+  await page.goto('/?challenge=downhill&from=top');
+  await waitForFirstFrame(page);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(() => page.evaluate(() => (window as any).ride.downhill.S.c)).toBeLessThan(0);
+  expect(await page.evaluate(() => (window as any).ride.downhill.run.roll)).toBe(0);
+  await page.keyboard.up('ArrowLeft');
+  expect(pageErrors).toEqual([]);
+});
+
 test('the phone page offers tilt steering on the downhill and sends it, and the gears still work', async ({ page, pageErrors }) => {
   const sent: string[] = [];
   await page.context().grantPermissions(['accelerometer', 'gyroscope', 'local-network-access']);      // what the phone's own prompt would allow

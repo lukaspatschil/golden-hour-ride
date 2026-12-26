@@ -84,7 +84,10 @@ export const fmt = (t: number | null | undefined): string => t == null ? '–' :
 /** Best times kept in this browser: descent, climb, bottom to bottom, descent without a crash, and how many runs. */
 export interface Bests { down?: number; climb?: number; total?: number; clean?: number; rides?: number }
 export function readBests(raw: string | null): Bests {
-  try { const o = JSON.parse(raw ?? 'null') as unknown; return o && typeof o === 'object' ? o as Bests : {}; } catch { return {}; }
+  let o: unknown; try { o = JSON.parse(raw ?? 'null'); } catch { return {}; }
+  const b: Bests = {};
+  if (o && typeof o === 'object') for (const k of ['down', 'climb', 'total', 'clean', 'rides'] as const) { const v = (o as Record<string, unknown>)[k]; if (typeof v === 'number' && Number.isFinite(v) && v > 0) b[k] = v; }
+  return b;
 }
 /** A run at the line: updates the bests and says whether the descent was the fastest yet. */
 export function recordRun(b: Bests, run: { down: number; climb: number | null; total: number | null; crashes: number }): boolean {

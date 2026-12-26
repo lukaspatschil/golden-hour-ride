@@ -103,6 +103,8 @@ describe('downhill', () => {
 
   it('keeps the best times', () => {
     expect(readBests('nope')).toEqual({}); expect(readBests(null)).toEqual({}); expect(readBests('3')).toEqual({});
+    expect(readBests('{"down":null,"climb":"9","total":-4,"clean":0,"rides":2,"x":1}')).toEqual({ rides: 2 });
+    expect(readBests('{"down":1e999}')).toEqual({});
     const b = readBests('{"down":300}');
     expect(recordRun(b, { down: 320, climb: 600, total: 920, crashes: 1 })).toBe(false);
     expect(b).toEqual({ down: 300, climb: 600, total: 920, rides: 1 });

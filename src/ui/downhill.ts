@@ -45,7 +45,7 @@ export function startDownhill(o: { ride: Route<THREE.Vector3>; end: readonly num
     if (e.key === ' ') e.preventDefault();                    // not a click on the last button pressed
   };
   addEventListener('keydown', key(true)); addEventListener('keyup', key(false));
-  addEventListener('blur', () => { S.keyL = S.keyR = S.brakeKey = S.brakeMouse = S.touchL = S.touchR = 0; });
+  addEventListener('blur', () => { fingers.clear(); S.keyL = S.keyR = S.brakeKey = S.brakeMouse = S.touchL = S.touchR = 0; });
   const cv = $('c'); let mx0: number | null = null;
   cv.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
@@ -55,8 +55,10 @@ export function startDownhill(o: { ride: Route<THREE.Vector3>; end: readonly num
     const x = (e.clientX - innerWidth / 2) / (innerWidth * 0.3); S.mouse = Math.max(-1, Math.min(1, Math.abs(x) < 0.03 ? 0 : x));
   });
   cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { S.mouse = null; mx0 = null; } });
-  cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { if (!e.button) S.brakeMouse = 1; return; } if (e.clientX < innerWidth / 2) S.touchL = 1; else S.touchR = 1; });
-  const lift = (e: PointerEvent) => { if (e.pointerType === 'mouse') S.brakeMouse = 0; else S.touchL = S.touchR = 0; };
+  const fingers = new Map<number, 'L' | 'R'>();          // each finger keeps its side, so lifting one leaves the other steering
+  const sides = () => { const v = [...fingers.values()]; S.touchL = +v.includes('L'); S.touchR = +v.includes('R'); };
+  cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { if (!e.button) S.brakeMouse = 1; return; } fingers.set(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R'); sides(); });
+  const lift = (e: PointerEvent) => { if (e.pointerType === 'mouse') S.brakeMouse = 0; else { fingers.delete(e.pointerId); sides(); } };
   addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
   if (TOUCH) {
     const b = $('dhbtn'); b.hidden = false;
@@ -108,7 +110,7 @@ export function startDownhill(o: { ride: Route<THREE.Vector3>; end: readonly num
   $('dh-bottom').onclick = () => { location.search = '?challenge=downhill'; };
   $('dh-close').onclick = () => { $('dhdone').hidden = true; };
 
-  const dir = new THREE.Vector3();
+  const dir = new THREE.Vector3(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;      // reduced motion: no lean, shake or tumbling fall
   const api = {
     finish, summit, S, run, best,
     /** from the phone: how far it is tilted (-1 left to 1 right) and whether a thumb is on it; true the first time */
@@ -162,19 +164,20 @@ export function startDownhill(o: { ride: Route<THREE.Vector3>; end: readonly num
     view(pose: P3, dt: number) {
       const v = st.v, f = S.crash > 0 ? 1 - S.crash / CRASH_S : -1;
       body.visible = f < 0.04;                                            // the bike goes from under you
-      const roll = f >= 0 ? 0 : Math.atan(v * v * S.c / G) * 0.8; run.roll += (roll - run.roll) * Math.min(1, dt * 6);
+      const roll = f >= 0 || calm ? 0 : Math.atan(v * v * S.c / G) * 0.8; run.roll += (roll - run.roll) * Math.min(1, dt * 6);
       const psi = f >= 0 ? S.psi0 : S.psi, ca = Math.cos(psi), sa = Math.sin(psi);
       dir.set(pose.t.x * ca + pose.r.x * sa, 0, pose.t.z * ca + pose.r.z * sa).normalize();
       camera.position.copy(pose.p).addScaledVector(pose.r, f >= 0 ? S.lat0 : S.lat); camera.position.y += EYE;
       ride.at(st.s + 9 * ca, A); const ly = A.p.y + LOOK;
       if (f >= 0) {                                       // thrown forward and down, rolling over, then lying in the grass looking back at the road
         const k = Math.min(1, f / 0.22), e = 1 - (1 - k) ** 3, slide = Math.min(1, S.v0 / 12);
+        if (calm) { camera.position.addScaledVector(pose.r, (S.lat0 > 0 ? 1 : -1) * 1.5 * e); camera.position.y -= (EYE - 0.3) * e; const ahead = camera.position.clone().addScaledVector(dir, 9); ahead.y = ly; camera.lookAt(ahead); return; }
         camera.position.addScaledVector(dir, (2 + 4 * slide) * e); camera.position.y -= (EYE - 0.3) * e;
         const fwd = camera.position.clone().addScaledVector(dir, 6); fwd.y = ly;
         const back = pose.p.clone().addScaledVector(pose.t, -3); back.y += 0.4;
         camera.lookAt(fwd.lerp(back, e)); camera.rotateZ((S.lat0 > 0 ? -1 : 1) * 1.15 * e + Math.sin(f * 40) * 0.15 * (1 - k)); return;
       }
-      const rough = Math.abs(S.lat) > TAR ? Math.min(1, v / 6) : 0;
+      const rough = !calm && Math.abs(S.lat) > TAR ? Math.min(1, v / 6) : 0;
       if (rough) { camera.position.y += (Math.random() - 0.5) * 0.05 * rough; camera.position.addScaledVector(pose.r, (Math.random() - 0.5) * 0.04 * rough); }
       const look = camera.position.clone().addScaledVector(dir, 9); look.y = ly;
       camera.lookAt(look); camera.rotateZ(-run.roll);
