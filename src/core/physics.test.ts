@@ -46,4 +46,8 @@ describe('step', () => {
     const st = motion({ v: 10 }); step(st, 0.5, { slope: 0.1, scenery: true });
     expect(st.v).toBeCloseTo(7.5);
   });
+  it('takes a course\'s own speed, and counts the distance at it', () => {
+    const st = motion({ v: 4 }); step(st, 0.5, { slope: 0.1, scenery: false, speed: v => v * 2 });
+    expect(st.v).toBe(8); expect(st.dist).toBe(4);
+  });
 });

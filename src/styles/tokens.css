@@ -67,4 +67,7 @@
   --c-map-stage-6: #d49a6a;
   --c-map-stage-7: #e7c07a;
   --c-veil: rgba(10,8,6,.35);
+  --c-danger: #b02020;
+  --c-danger-75: rgba(160,30,30,.75);
+  --c-danger-text: #ff8a7a;
 }

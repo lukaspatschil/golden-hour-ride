@@ -5,16 +5,17 @@ import { st } from '../state';
 import { wrap } from '../core/loop';
 import { setDevices } from './devices-panel';
 import { setGear, gear } from '../devices/trainer';
+import { toast } from './toast';
 
 /** Place is where you ride, season is what the land looks like. Both are built when the page loads, so choosing either
  *  reloads; weather changes at once. Only courses with chalets in their scenery have a Christmas. On the Four Seasons
  *  (began: the season the ride began in) the season buttons pick where in the year to begin, and the year brings the weather. */
 let worldNow: string | null = null;
-export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null, world: string | null = null, journey = false): void {
+export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | null = null, world: string | null = null, trip: 'journey' | 'downhill' | null = null): void {
   worldNow = world;
-  const PLACE = journey ? 'journey' : world ? 'worlds' : courseId, SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
+  const PLACE = trip ?? (world ? 'worlds' : courseId), SEASON = began ?? (xmas ? 'christmas' : 'summer'), list = $('places');
   const go = (place: string | undefined, season: string | undefined) => {      // never bare /, which is the title screen
-    location.search = place === 'journey' ? '?journey=highlands' : season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
+    location.search = place === 'journey' ? '?journey=highlands' : place === 'downhill' ? '?challenge=downhill' : season === 'christmas' ? '?theme=christmas' : '?course=' + place + (began && place === PLACE ? '&season=' + season : '');
   };
   if (courseById(PLACE).scenery.includes('coast')) { $('wx').replaceChildren(); $('wx').parentElement!.hidden = true; }   // the coast has only its storm
   if (began) {
@@ -35,7 +36,7 @@ export function initPlaces(courseId: string, xmas: boolean, began: SeasonKey | n
     b.classList.toggle('on', b.dataset['s'] === SEASON);
     b.addEventListener('click', () => { if (b.dataset['s'] !== SEASON) go(PLACE, b.dataset['s']); });
   }
-  $('seasonrow').hidden = $('season').children.length < 2 || !!world || journey;     // one season only, or a world (which brings its own look): nothing to choose
+  $('seasonrow').hidden = $('season').children.length < 2 || !!world || !!trip;     // one season only, or a world (which brings its own look): nothing to choose
 }
 
 /** A key pressed in a form field belongs to the field. */
@@ -53,7 +54,7 @@ export function initWeather(setWeather: (name: string, instant?: boolean) => voi
 
 let LEN = 1, END: number | null = null;
 /** Jump m metres along the road (on a journey's open road, never past its ends). */
-export const skip = (m: number): void => { st.s = END === null ? wrap(st.s + m, LEN) : Math.max(0, Math.min(END, st.s + m)); };
+export const skip = (m: number): void => { if (st.downhill) { toast('No skipping on the challenge'); return; } st.s = END === null ? wrap(st.s + m, LEN) : Math.max(0, Math.min(END, st.s + m)); };
 /** A journey: skips stop short of end instead of wrapping round. */
 export const openRoad = (end: number): void => { END = end; };
 /** The power asked for, 0 to 900 W, shown on the slider and the stepper. */
@@ -73,6 +74,7 @@ export function initInput(roadLength: number): void {
   LEN = roadLength;
   addEventListener('keydown', e => {
     if (typing(e)) return;                                          // arrows on a slider move the slider, not the ride
+    if (st.downhill && /^Arrow(Left|Right|Down)$/.test(e.key)) return;   // the downhill: they steer and brake
     if (e.key === 'ArrowUp') setTarget(st.target + 10);
     if (e.key === 'ArrowDown') setTarget(st.target - 10);
     if (e.key === 'ArrowRight') skip(250);

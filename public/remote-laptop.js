@@ -60,7 +60,7 @@
   const show = t => { if (ride().toast) ride().toast(t); };   // each tap is confirmed with the ride's own toast
   const state = () => ({ gear: +(($('gval') || {}).textContent || '').replace(/\D/g, '') || null, trainer: !!(ride().bike && ride().bike.point),
     weather: (document.querySelector('#wx .on') || {}).textContent || '', weathers: [...document.querySelectorAll('#wx button')].map(b => [b.dataset.w, b.textContent]),
-    pacer: ride().pacer.on ? ride().pacer.watts : 0, watts: ride().pacer.watts, wait: !!ride().pacer.wait, stopped: !!ride().stopped });
+    pacer: ride().pacer.on ? ride().pacer.watts : 0, watts: ride().pacer.watts, wait: !!ride().pacer.wait, stopped: !!ride().stopped, downhill: !!ride().downhill });
   let sentState = '';
   const report = () => { const st = JSON.stringify(state()); if (st === sentState) return; sentState = st;
     fetch('/api/remote/state', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, state: JSON.parse(st) }) }).catch(() => { sentState = ''; }); };
@@ -87,6 +87,9 @@
     if (m[1] === 'off') { ride().lookTo(null); looking = false; return ''; }
     ride().lookTo(+m[2], +m[3]); const first = !looking; looking = true; return first ? 'Looking around · from your phone' : '';
   };
+  // steer:-35:1 from the phone's steering view (tilt as a percentage, and whether a thumb is braking). Only the first is announced.
+  const steer = a => { const m = /^steer:(-?\d+):([01])$/.exec(a); if (!m) return null; const d = ride().downhill; if (!d) return '';
+    return d.phone(+m[1] / 100, m[2] === '1') ? 'Steering from your phone' : ''; };
   const poll = async () => {
     inflight++;
     try {
@@ -97,7 +100,7 @@
         if (t.at <= after) continue;                        // already acted on by the overlapping ask
         after = t.at;
         const named = /^weather:/.test(t.action) && document.querySelector('#wx [data-w="' + t.action.slice(8) + '"]');   // a weather picked by name
-        const did = named ? (named.click(), 'Weather: ' + named.textContent) : act[t.action] ? act[t.action]() : look(t.action), took = Math.max(0, Date.now() + skew - t.at);
+        const did = named ? (named.click(), 'Weather: ' + named.textContent) : act[t.action] ? act[t.action]() : steer(t.action) ?? look(t.action), took = Math.max(0, Date.now() + skew - t.at);
         if (t.action !== 'hello') { taps++; sum += took; }
         if (did) show(did);
         seen = Date.now(); if (!paired) { paired = true; remember(); } phoneState(); keep();

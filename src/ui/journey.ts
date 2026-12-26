@@ -10,9 +10,10 @@ import { journeyKey } from '../storage/keys';
 import { fileList, finishOf, readSave, startOf, newTrip, begin, stepJourney, leave, barText, dayOf, type Trip, type JourneyStage } from '../core/journey';
 import type { WorldFiles } from '../scene/world-sandbox';
 
-/** The journey's world files, as a world folder would give them: files.json, then every file it lists (all on this site). */
-export async function journeyFiles(id: string): Promise<WorldFiles> {
-  const base = '/journeys/' + id + '/', got = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`); return r; };
+/** A journey's (or the challenge's) world files from its folder on this site (base: '/journeys/highlands/'), as a world folder
+ *  would give them: files.json, then every file it lists (all on this site). */
+export async function journeyFiles(base: string): Promise<WorldFiles> {
+  const got = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`); return r; };
   const list = fileList(await (await got(base + 'files.json')).json(), base), files: WorldFiles = {};
   await Promise.all(list.map(async ([key, type, url]) => { files[key] = { type, buf: await (await got(url)).arrayBuffer() }; }));
   return files;

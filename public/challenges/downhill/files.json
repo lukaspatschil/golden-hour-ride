@@ -1,0 +1,13 @@
+[
+  ["world.js", "text/javascript"],
+  ["textures/CREDITS.txt", "text/plain", "/worlds/shared-textures/CREDITS.txt"],
+  ["textures/bark-normal.jpg", "image/jpeg", "/worlds/shared-textures/bark-normal.jpg"],
+  ["textures/bark.jpg", "image/jpeg", "/worlds/shared-textures/bark.jpg"],
+  ["textures/ground.jpg", "image/jpeg", "/worlds/shared-textures/ground.jpg"],
+  ["textures/road-normal.jpg", "image/jpeg", "/worlds/shared-textures/road-normal.jpg"],
+  ["textures/road.jpg", "image/jpeg", "/worlds/shared-textures/road.jpg"],
+  ["textures/rock-normal.jpg", "image/jpeg", "/worlds/shared-textures/rock-normal.jpg"],
+  ["textures/rock.jpg", "image/jpeg", "/worlds/shared-textures/rock.jpg"],
+  ["textures/wall-normal.jpg", "image/jpeg", "/worlds/shared-textures/wall-normal.jpg"],
+  ["textures/wall.jpg", "image/jpeg", "/worlds/shared-textures/wall.jpg"]
+]

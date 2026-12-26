@@ -23,6 +23,9 @@ function startAudio() {
   if (xmas) startChristmas(audio);
 }
 
+/** The sound graph once a key or click has started it (the downhill's tyres and crash). */
+export const audioNow = (): Audio | null => audio;
+
 export function initAudio(christmas: boolean, atlantic = false): void {
   xmas = christmas; coast = atlantic;
   const playing = () => !!audio && !!christmasState();

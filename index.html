@@ -25,7 +25,7 @@
   <div id="h-peers" hidden><b id="h-pn">0</b><span id="h-pg">riders</span></div>
 </div>
 <div id="place"><button id="course" title="Choose where to ride. Changing place reloads the ride." aria-expanded="false">Course</button>
-  <div id="places" hidden><button data-p="valley">Alps</button><button data-p="coast">Atlantic Coast</button><button data-p="leckhampton">Leckhampton Hill</button><button data-p="wienerwald">Wienerwald</button><button data-p="seasons">The Four Seasons</button><button data-p="journey" title="One long road from a sea loch to a harbour, about 100 km, ridden over several days. Each ride picks up where the last one stopped.">Highland journey</button><button data-p="worlds" title="Worlds you or your AI made with the world kit. They stay on this computer.">Your worlds…</button></div>
+  <div id="places" hidden><button data-p="valley">Alps</button><button data-p="coast">Atlantic Coast</button><button data-p="leckhampton">Leckhampton Hill</button><button data-p="wienerwald">Wienerwald</button><button data-p="seasons">The Four Seasons</button><button data-p="journey" title="One long road from a sea loch to a harbour, about 100 km, ridden over several days. Each ride picks up where the last one stopped.">Highland journey</button><button data-p="downhill" title="Climb to a high pass, then race 6.5 km down: hairpins, fast bends through a pinewood, and you steer. Too fast into a bend and you come off.">Downhill challenge</button><button data-p="worlds" title="Worlds you or your AI made with the world kit. They stay on this computer.">Your worlds…</button></div>
 </div>
 <div id="ctl">
   <span class="dd" id="netdot" hidden title="Server"></span>
@@ -92,12 +92,20 @@
 <div id="lapsay" aria-live="polite"><small id="lapsay-a"></small><b id="lapsay-b"></b></div>
 <button id="jbar" hidden title="Map (J)"><b id="jb-day"></b><span id="jb-text"></span><span class="pill">Map</span></button>
 <div id="jdone" hidden role="dialog" aria-label="Journey done"><b>You made it</b><p id="jd-text"></p><button id="jd-again">Start again from the loch</button><button id="jd-end">Ride the last few km again</button></div>
+<div id="dhbar" hidden><b id="dh-a"></b><span id="dh-b"></span><button id="dh-skip" hidden>Skip to the top</button><div id="dh-hint"></div></div>
+<div id="dhwarn" aria-live="polite"></div>
+<div id="dhsteer" hidden><i></i><u></u><b id="dhdot"></b><small id="dhbrk">BRAKING</small></div>
+<div id="dhfx"></div>
+<button id="dhbtn" hidden>Brake</button>
+<div id="dhdone" hidden role="dialog" aria-label="Downhill challenge done"><small>Downhill challenge</small><b id="dd-time"></b><p id="dd-sub"></p><div id="dd-rows"></div><div><button id="dh-again">Ride down again</button><button id="dh-bottom">From the bottom</button></div><button id="dh-close">Ride summary</button></div>
 <div id="jmap" hidden role="dialog" aria-label="Journey map"><div><button class="x" id="jm-x" aria-label="Close">✕</button><b id="jm-name"></b><p id="jm-sub"></p><canvas id="jm-c"></canvas><canvas id="jm-e"></canvas><div id="jm-st"></div></div></div>
 <div id="help" hidden role="dialog" aria-label="Help">
   <h3>Riding</h3>
   <p>Click <b>Connect bike</b> at the top right, connect your trainer and pedal. It needs Chrome or Edge. With no trainer, set your power under Power in Settings, or with the ↑ and ↓ keys. Drag on the picture to look around.</p>
   <h3>Highland journey</h3>
   <p>One long road, about 100 km, from a sea loch over a pass, through a pinewood and down a glen to a harbour village. Choose it from <b>Course</b>. Ride as far as you like: next time you open it, it picks up where you stopped. The top of the screen says which day it is, how far you have come and which stage you are on: tap it, or press <b>J</b>, for the map of the whole road, where each day ended and the climbs ahead.</p>
+  <h3>Downhill challenge</h3>
+  <p>A climb with hairpins to a high pass, then about 6.5 km down: more hairpins on the open mountainside, fast bends through a pinewood, and a run along a glen to the line. Here you steer: <b>← →</b> (or <b>A D</b>), or move the mouse left and right; on a phone or tablet, hold either side of the screen. Brake with <b>↓</b>, <b>Space</b>, the mouse button or the Brake button. Or pair your phone (<b>Devices → Gear shifter</b>), press <b>Steer by tilting the phone</b>, hold it like handlebars and tilt it; a thumb on its screen brakes. The tyres only grip so much, and braking uses some of it, so slow down before the bend, not in it. Too fast and you run wide, and off the road you come off. A warning shows each sharp bend and how fast you can take it. Your best times are kept on this computer. <b>Skip to the top</b> starts you at the summit.</p>
   <h3>Your worlds</h3>
   <p>Make your own place to ride with your own AI and the <a href="world-kit/" target="_blank" rel="noopener">world kit</a>, then open its folder from <b>Course → Your worlds…</b>. It stays on this computer, walled off from everything else. In Chrome and Edge it reloads by itself when you change it.</p>
   <h3>Say it</h3>

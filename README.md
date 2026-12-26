@@ -50,6 +50,7 @@ Then open http://localhost:8791/. `npm run verify` runs every check: types, lint
 - The Atlantic Coast (headland, sea, wet road, storm sky, lighthouses, lightning): ported from the same, MIT.
 - Your worlds (the world sandbox, `public/world-kit/KIT.md`, `public/world-kit/starter/world.js` and the world kit page): ported from the same (upstream 9b0d800, d1dbf6a, 3d009f1), MIT. three.js add-ons for worlds are served from our own `/vendor/three/` (copied from `node_modules/three` at build).
 - The Highland journey (`public/journeys/highlands/world.js`, the journey bar and map): ported from the same (upstream d1dbf6a, 3d009f1), MIT. Its textures in `public/worlds/shared-textures/` are Poly Haven's (CC0), see `CREDITS.txt` there.
+- The downhill challenge (`public/challenges/downhill/world.js`, its steering, bar and card, and tilt steering from the phone): ported from the same (upstream 8d79c44, 5c49bcf), MIT, with the same textures.
 
 ## Licence
 

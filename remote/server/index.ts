@@ -5,7 +5,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
-const CODE = /^[a-z0-9]{6,12}$/, ACTION = /^(gear[+-]|weather(:[a-z]{3,12})?|pacer([+-]|:(on|off|wait|strict))?|stop|restart|hello|glance:(left|right)|look:(off|-?\d{1,3}:-?\d{1,3}))$/;   // look: whole degrees, clamped by the ride
+const CODE = /^[a-z0-9]{6,12}$/, ACTION = /^(gear[+-]|weather(:[a-z]{3,12})?|pacer([+-]|:(on|off|wait|strict))?|stop|restart|hello|glance:(left|right)|look:(off|-?\d{1,3}:-?\d{1,3})|steer:-?\d{1,3}:[01])$/;   // look: whole degrees; steer: tilt in % and the brake; both clamped by the ride
 const KEEP_MS = 60_000, STATE_KEEP_MS = 3_600_000;
 const MAX_BODY = 2048, MAX_TAPS = 100, MAX_CODES = 10_000;
 
@@ -38,7 +38,9 @@ export function newRelay(now: () => number = Date.now) {
       if (method === 'POST' && path === '/api/remote/tap') {
         if (typeof b.code !== 'string' || !CODE.test(b.code) || typeof b.action !== 'string' || !ACTION.test(b.action)) return { ok: false };
         const p = pair(b.code);
-        const taps = fresh(p), t = now();
+        const t = now();
+        if (b.action.startsWith('steer:')) p.taps = p.taps.filter(x => !x.action.startsWith('steer:'));      // only the newest counts: eight a second would push out the gear taps
+        const taps = fresh(p);
         taps.push({ action: b.action, at: t });
         if (taps.length > MAX_TAPS) taps.splice(0, taps.length - MAX_TAPS);
         return { ok: true, at: t };

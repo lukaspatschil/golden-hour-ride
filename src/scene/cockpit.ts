@@ -61,6 +61,8 @@ export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Ve
   let lean = 0, phase = 0;
   return {
     pose,
+    /** a course's own view on top of ours, before the bike and the gaze follow it (the downhill) */
+    steer: null as ((pose: ReturnType<typeof mk>, dt: number) => void) | null,
     follow(s: number, v: number, power: number, dt: number) {
       road.at(s, pose); road.at(s + 9, ahead); road.at(s + 4, probe);
       const kappa = -(pose.t.z * probe.t.x - pose.t.x * probe.t.z) / 4;
@@ -73,6 +75,7 @@ export function createView(camera: THREE.PerspectiveCamera, road: Route<THREE.Ve
       look.copy(ahead.p).addScaledVector(ahead.r, st.lane); look.y += 0.3;
       camera.lookAt(look);
       camera.rotateZ(-lean);
+      this.steer?.(pose, dt);
       body.position.copy(camera.position); body.quaternion.copy(camera.quaternion);       // the bike stays facing the road
       stepGaze(gaze, dt, performance.now());
       if (gaze.yaw || gaze.pitch) { camera.rotateOnWorldAxis(UP_AXIS, gaze.yaw); camera.rotateX(gaze.pitch); }

@@ -32,6 +32,15 @@ describe('remote relay', () => {
       expect(r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action })).toEqual({ ok: true, at: 1 });
   });
 
+  it('takes steering from the phone and keeps only its newest', () => {
+    let t = 0;
+    const r = newRelay(() => ++t);
+    for (const action of ['steer:1000:1', 'steer:1:2', 'steer:-35', 'steer:a:1']) expect(r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action })).toEqual({ ok: false });
+    r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action: 'gear+' });
+    for (let i = 0; i < 150; i++) expect(r.handle('POST', '/api/remote/tap', q(), { code: 'abc123', action: `steer:${i % 2 ? '-' : ''}${i % 101}:${i % 2}` })).toMatchObject({ ok: true });
+    expect((r.handle('GET', '/api/remote/poll', q('code=abc123'), null) as { taps: { action: string }[] }).taps.map(x => x.action)).toEqual(['gear+', 'steer:-48:1']);
+  });
+
   it('keeps only the newest 100 taps of a code', () => {
     let t = 0;
     const r = newRelay(() => ++t);

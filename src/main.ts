@@ -85,8 +85,10 @@ const params = new URLSearchParams(location.search);
 const WORLD = /^[a-z0-9]{4,12}$/.test(params.get('world') ?? '') ? params.get('world') : null;      // the ids the store gives out
 // ?journey=highlands (plan 27): one long open road ridden over several days, a world of ours run in the same sandbox
 const JOURNEY = !WORLD && params.get('journey') === 'highlands' ? 'highlands' : null;
-const ENTRY = courseById(WORLD || JOURNEY ? null : params.get('course')), COURSE = ENTRY.id;
-const XMAS = !WORLD && !JOURNEY && params.get('theme') === 'christmas' && ENTRY.scenery.includes('chalets');
+// ?challenge=downhill (plan 28): climb to a pass and race down, steering and braking; a world of ours like the journey (&from=top: at the summit)
+const CHALLENGE = !WORLD && !JOURNEY && params.get('challenge') === 'downhill' ? 'downhill' : null, TRIP = JOURNEY || CHALLENGE;
+const ENTRY = courseById(WORLD || TRIP ? null : params.get('course')), COURSE = ENTRY.id;
+const XMAS = !WORLD && !TRIP && params.get('theme') === 'christmas' && ENTRY.scenery.includes('chalets');
 // Scenery mode (?scenery): the ride drifts along on its own at a gentle pace with nothing on screen and the weather
 // slowly changing, for leaving on in the background. ?scenery=nobars also hides the handlebars.
 const SCENERY = params.get('scenery'), scenery = SCENERY !== null;
@@ -107,20 +109,20 @@ if (WORLD && !stored) { location.replace('/'); await new Promise(() => {}); }   
 if (stored && !(stored.files && typeof stored.files === 'object' && stored.files['world.js']?.buf instanceof ArrayBuffer)) {     // damaged in the store
   loadingFailed('This world is damaged in this browser. Open its folder again from Course → Your worlds…'); await new Promise(() => {});
 }
-const trip = JOURNEY ? await import('./ui/journey') : null;
-if (trip) setLoadMsg('Packing the panniers…');
-const files = stored?.files ?? (trip ? await trip.journeyFiles(JOURNEY!).catch((err: Error) => { loadingFailed(err.message); throw err; }) : null);
+const trip = TRIP ? await import('./ui/journey') : null, dh = CHALLENGE ? await import('./ui/downhill') : null;
+if (trip) setLoadMsg(CHALLENGE ? 'Pumping up the tyres…' : 'Packing the panniers…');
+const files = stored?.files ?? (trip ? await trip.journeyFiles(JOURNEY ? '/journeys/' + JOURNEY + '/' : '/challenges/' + CHALLENGE + '/').catch((err: Error) => { loadingFailed(err.message); throw err; }) : null);
 const { renderer: gl, scene, camera } = renderer.build($<HTMLCanvasElement>('c'), !!files);
 const worldSay = (t: string) => void import('./ui/my-worlds').then(m => m.worldError(t));
 let lookOf: (l: Look) => void = () => {};
 if (stored) setLoadMsg('Opening your world…');
-const world = files ? await (await import('./scene/world-sandbox')).buildWorld({ camera, files, onError: worldSay, onLook: l => lookOf(l), ...(JOURNEY ? { buildMs: 90000 } : {}) }) : null;
+const world = files ? await (await import('./scene/world-sandbox')).buildWorld({ camera, files, onError: worldSay, onLook: l => lookOf(l), ...(TRIP ? { buildMs: 90000 } : {}) }) : null;
 const S = sky.build(gl, scene, XMAS);
 const real = realCourse(course);
 if (real) $('credit').textContent = real.credit + ' ' + real.osm.credit;
-initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0), WORLD, !!JOURNEY);
+initPlaces(COURSE, XMAS, Y0 === null ? null : startKey(Y0), WORLD, JOURNEY ? 'journey' : CHALLENGE ? 'downhill' : null);
 const road = roads.line(course.file);       // the scene's road; ride is the one ridden (a world's own, or the same)
-const ride = world?.route ? roads.fromPoints(world.route) : road, LEN = ride.len, RIDE_ID = WORLD ? 'world-' + WORLD : JOURNEY ? 'journey-' + JOURNEY : COURSE;
+const ride = world?.route ? roads.fromPoints(world.route) : road, LEN = ride.len, RIDE_ID = WORLD ? 'world-' + WORLD : JOURNEY ? 'journey-' + JOURNEY : CHALLENGE ? 'challenge-' + CHALLENGE : COURSE;
 const open = Y0 === null ? null : seasons.openCountry(road);
 const ground = terrain.build(scene, road, real, S, img, XMAS, open, COAST, !!real && ENTRY.scenery.includes('forest'));
 if (course.file.far) horizon.build(scene, course.file.far, ground);
@@ -173,7 +175,9 @@ const santa = XMAS ? buildSanta(scene, camera, wx, d => st.santaBells?.(d)) : nu
 const st = createState(world ? 0 : course.file.start);
 st.lane = laneOf(ENTRY);
 // a journey: this ride begins where the last one stopped (before anything takes st.s as the start); no laps, ghost, minimap or group
-const stepTrip = trip && world?.route ? trip.startJourney(JOURNEY!, world.route.at(-1)!, ride.P, LEN, world.journey ?? { name: '', stages: [] }) : null;
+const stepTrip = JOURNEY && trip && world?.route ? trip.startJourney(JOURNEY!, world.route.at(-1)!, ride.P, LEN, world.journey ?? { name: '', stages: [] }) : null;
+const DH = dh && world?.route ? dh.startDownhill({ ride, end: world.route.at(-1)!, stages: world.journey?.stages ?? [], camera, body: bars.body, fromTop: params.get('from') === 'top' }) : null;
+const openRoad = !!(stepTrip || DH);     // one road to its end: no laps, ghost, minimap or group
 st.haze = S.hazeCol; st.built = built;
 st.goNear = (x, z) => {                // for checking: ride to the road nearest a point
   let b = 0, bd = 1e12;
@@ -207,7 +211,7 @@ if (world) worldBed(world.look?.sounds ?? null);
 initSound();
 const pacerRider = buildRider(scene, false), ghostRider = buildRider(scene, true), liveRigs = liveRiderRigs(scene);
 initPacer(pacerRider);
-if (stepTrip) { $('minimap').hidden = true; $<HTMLElement>('ghost').closest<HTMLElement>('.row')!.hidden = true; $('laptarget').closest<HTMLElement>('.fold')!.hidden = true; }
+if (openRoad) { $('minimap').hidden = true; $<HTMLElement>('ghost').closest<HTMLElement>('.row')!.hidden = true; $('laptarget').closest<HTMLElement>('.fold')!.hidden = true; }
 else { initGhost(ghostRider, RIDE_ID); initMinimap(ride); }
 initGroupList(ride);
 // a bare / with a server shows the title screen over the standing scene; any ride parameter rides straight away
@@ -217,14 +221,14 @@ if (!scenery) initAccount(title);
 // live riders: on the title screen only who is online; riding, this road's riders too. Never in scenery mode.
 if (!scenery && !world) startLive(title ? null : { id: COURSE, version: ENTRY.version, len: LEN }, buildId());
 // "Start with X": 5 m behind where X should be now, then once onto X when their first position comes in
-const join = scenery || JOURNEY ? null : parseJoin(location.search);
+const join = scenery || TRIP ? null : parseJoin(location.search);
 if (join) st.s = joinStart(join, Date.now(), LEN);
 let joining = !!join;
 // the lap post: by course id, so a new course gets the plain kilometre stone until someone picks its own
 const marker: lapPost.Marker = XMAS ? 'lantern' : COURSE === 'leckhampton' ? 'milestone' : 'kmstone';
 const lapPose = { p: new THREE.Vector3(), t: new THREE.Vector3(), r: new THREE.Vector3() };
 const gaze = initLook();
-if (!scenery && !stepTrip) initLaps({ course: RIDE_ID, len: LEN, start: world ? 0 : course.file.start, slope: s => ride.at(s, lapPose).t.y,
+if (!scenery && !openRoad) initLaps({ course: RIDE_ID, len: LEN, start: world ? 0 : course.file.start, slope: s => ride.at(s, lapPose).t.y,
   post: lapPost.build(scene, ride, ground.meshH, course.file.start, st.lane <= 0 ? 1 : -1, marker), hoodX: () => bars.hoodX(1, camera) });
 // the first time someone opens the ride in this browser, Devices opens by itself as the "get ready" step
 if (!scenery && firstVisit()) setDevices(true);
@@ -257,6 +261,7 @@ if (world) {
 
 /* ---------- the frame loop ---------- */
 const clock = new THREE.Clock(), view = cockpit.createView(camera, ride, bars.body, gaze), pose = view.pose;
+if (DH) view.steer = DH.view;
 // last of the scene: it draws from the seeded sequence
 const shore = COAST ? coastScene.build({ renderer: gl, scene, camera, road, ground, roadMat: tarmac.mat, sky: S, dome: sky2.dome, storm: sky2.storm, lensU: post.lensU,
   pose, calm: params.has('calm'), thunder }) : null;
@@ -274,7 +279,7 @@ function frame(dt: number) {
   const wdt = STILL ? 0 : dt;          // the world's time, and the camera's sway and lean with it
   U.time.value += wdt;
   ride.at(st.s, pose);
-  if (!STILL) physicsStep(st, dt, { slope: pose.t.y, scenery });
+  if (!STILL) physicsStep(st, dt, { slope: pose.t.y, scenery, speed: DH && (v => DH.speed(v, pose.t.y, dt)) });
   if (lane) {                                    // the year: one season a lap, the weather with it
     const y = st.year = stepYear(yearRide, st.s, course.file.start, LEN), w = weatherFor(y);
     lane.update(dials(y));
@@ -289,14 +294,15 @@ function frame(dt: number) {
   }
   st.s = (st.s + st.v * wdt) % LEN;
   stepTrip?.(dt);
+  DH?.step(dt);
   st.grade += (pose.t.y * 100 - st.grade) * Math.min(1, dt * 2);
 
   view.follow(st.s, st.v, st.power, wdt);
   U.meadow.value.set(pose.p.x + pose.t.x * 78, pose.p.z + pose.t.z * 78);      // most of the meadow sits in front of you
   snow?.step(U.time.value); santa?.step(U.time.value); star?.(U.time.value);
   updatePacer(ride, dt);
-  if (!stepTrip) updateGhost(dt);
-  if (!scenery && !stepTrip) updateLaps(dt, !!(gaze.yaw || gaze.pitch));
+  if (!openRoad) updateGhost(dt);
+  if (!scenery && !openRoad) updateLaps(dt, !!(gaze.yaw || gaze.pitch));
   const now = Date.now(), them = join && joining ? peerOf(join.uid) : undefined;
   if (them) { joining = false; const s = joinCorrect(st.s, them, now, LEN); if (s !== null) { st.s = s; movedYear(yearRide); } }
   const list = opponents(st.s, pacer, ghost, liveRiders(now), LEN);
@@ -315,7 +321,7 @@ function frame(dt: number) {
   post.aim(S.sunDir, wx, st.v);
   updateAudio(dt, wx.rain);
   updateHud(dt, bars.drawHeadUnit, list, () => bars.hoodX(-1, camera), !!(gaze.yaw || gaze.pitch));
-  if (!stepTrip) updateMinimap(list);
+  if (!openRoad) updateMinimap(list);
   if (!STILL) shore?.step();
   if (world) { world.step(st.dist / LEN, STILL ? 0 : st.v, st.s, st.time, st.grade); gl.setClearColor(0x000000, 0); gl.clear(); gl.render(scene, camera); }
   else post.composer.render();
@@ -326,7 +332,7 @@ function tick() {
     const t0 = performance.now();
     frame(Math.min(clock.getDelta(), 0.05));
     st.frameMs = performance.now() - t0;          // for the frame-time test
-    if (first && !(world?.busy && performance.now() < (JOURNEY ? 90000 : 60000)) && loadingDone(performance.now(), title)) first = false;      // a world may take up to a minute to build (a journey a minute and a half)
+    if (first && !(world?.busy && performance.now() < (TRIP ? 90000 : 60000)) && loadingDone(performance.now(), title)) first = false;      // a world may take up to a minute to build (a journey a minute and a half)
   } catch (err) {
     report('frame', err);
     if (!frameFailed) { frameFailed = true; setTimeout(() => { throw err; }); }   // surface the first one as an uncaught error, so tests and devtools see it

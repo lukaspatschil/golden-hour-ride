@@ -11,7 +11,7 @@ export function initLook(): Gaze {
     moved = 0;
     // the HUD and the minimap let clicks through to the picture, but a drag that starts on them is not a look
     const on = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-    if (e.button || through.some(on)) return;
+    if (e.button || st.downhill || through.some(on)) return;      // the downhill: the mouse and a finger steer
     holdGaze(g); id = e.pointerId; x = e.clientX; y = e.clientY;
     cv.setPointerCapture(id); cv.classList.add('looking');
   });

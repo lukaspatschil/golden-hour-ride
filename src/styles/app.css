@@ -136,7 +136,7 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 #log td:last-child { text-align: right; }
 #log .muted { opacity: .65; }
 #log button { margin-top: 12px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-35); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
-body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay, body.clean #jbar { display: none; }
+body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay, body.clean #jbar, body.clean #dhbar, body.clean #dhsteer, body.clean #dhbtn, body.clean #dhwarn { display: none; }
 body.clean { cursor: none; }
 body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and the mouse left alone for a few seconds */
 /* riding with the mouse left alone: the buttons fade away, the cog stays faintly so you know where they went */
@@ -301,3 +301,33 @@ body:has(#loading) #jbar { visibility: hidden; }
 #jm-st .bar { height: 3px; border-radius: 2px; background: var(--white-16); margin-top: 4px; }
 #jm-st .bar > div { height: 100%; border-radius: 2px; background: var(--c-accent); }
 #jm-st small { display: block; opacity: .6; font-size: 11px; margin-top: 2px; }
+
+/* the downhill challenge (plan 28): the bar at the top, bend warnings, the steering, the brake button on touch, the crash's flash and fade, the card */
+#dhbar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 3; font-size: 13px; line-height: 1.3; letter-spacing: .04em; color: var(--c-white);
+  text-shadow: 0 1px 8px var(--shadow-60); white-space: nowrap; text-align: center; }
+#dhbar[hidden], #dhsteer[hidden], #dhbtn[hidden], #dhdone[hidden] { display: none; }
+#dhbar b { font-weight: 600; } #dhbar.down b { display: block; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; } #dhbar.down span { opacity: .85; }
+#dh-hint { opacity: .75; font-size: 12px; margin-top: 4px; } #dh-hint:empty, #dh-skip[hidden] { display: none; }
+#dhbar button { margin-left: 8px; padding: 2px 9px; font: inherit; font-size: 11px; color: var(--c-white); background: none; border: 1px solid var(--white-60); border-radius: 999px; cursor: pointer; }
+body:has(#loading) :is(#dhbar, #dhsteer, #dhwarn) { visibility: hidden; }
+#dhwarn { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 3; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--c-white);
+  text-shadow: 0 2px 12px var(--shadow-70); text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
+#dhwarn.on { opacity: 1; } #dhwarn .arrow { display: block; font-size: 30px; } #dhwarn .brake { display: block; color: var(--c-danger-text); font-size: 18px; margin-top: 4px; }
+#dhsteer { position: fixed; left: 50%; bottom: 172px; transform: translateX(-50%); z-index: 3; width: 180px; height: 16px; pointer-events: none; opacity: .85; }
+#dhsteer i { position: absolute; left: 0; right: 0; top: 7px; height: 2px; border-radius: 1px; background: var(--white-35); }
+#dhsteer u { position: absolute; left: 50%; top: 2px; width: 2px; height: 12px; margin-left: -1px; background: var(--white-60); }
+#dhdot { position: absolute; left: 50%; top: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 8px var(--c-map-glow); }
+#dhbrk { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); font-size: 11px; font-weight: 600; letter-spacing: .1em; color: var(--c-danger-text); opacity: 0; }
+#dhfx { position: fixed; inset: 0; z-index: 7; pointer-events: none; background: var(--c-bg); opacity: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; color: var(--c-white); }
+#dhfx.red { background: var(--c-danger); }
+#dhbtn { position: fixed; right: 18px; bottom: 130px; z-index: 4; width: 84px; height: 84px; border-radius: 50%; background: var(--c-danger-75); border: 2px solid var(--white-60);
+  color: var(--c-white); font: inherit; font-size: 14px; font-weight: 600; touch-action: none; user-select: none; }
+#dhdone { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 12; width: min(380px, calc(100vw - 36px)); box-sizing: border-box; padding: 22px; border-radius: 18px;
+  background: var(--panel-bg-90); border: 1px solid var(--white-30); backdrop-filter: blur(var(--blur-8)); color: var(--c-white); text-align: center; font-size: 14px; line-height: 1.45; }
+#dhdone > small { display: block; font-size: 13px; opacity: .7; letter-spacing: .08em; text-transform: uppercase; }
+#dd-time { display: block; font-size: 34px; font-weight: 700; margin: 4px 0 2px; } #dd-sub { opacity: .8; margin: 0 0 12px; }
+#dd-rows div { display: flex; justify-content: space-between; padding: 5px 0; border-top: 1px solid var(--white-12); } #dd-rows span { opacity: .7; } #dd-rows b { font-weight: 600; }
+#dhdone > div:last-of-type { margin-top: 16px; }
+#dhdone button { font: inherit; border-radius: 999px; cursor: pointer; margin: 0 4px 8px; padding: 9px 16px; color: var(--c-white); background: none; border: 1px solid var(--white-40); }
+#dhdone #dh-again { padding: 10px 18px; border: 0; background: var(--c-accent); color: var(--c-on-accent); font-weight: 600; }
+#dhdone #dh-close { font-size: 12px; border: 0; opacity: .6; text-decoration: underline; padding: 0; }

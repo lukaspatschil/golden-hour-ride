@@ -13,11 +13,11 @@ export function speedFor(watts: number, slope: number, v: number, dt: number): n
 export interface Motion { power: number; target: number; v: number; dist: number; time: number; work: number; climb: number; stopped: boolean }
 
 /** One physics step: power eases toward the target, speed follows, and the totals count while riding.
- *  scenery: drift at a steady 18 km/h whatever the gradient. */
-export function step(st: Motion, dt: number, input: { slope: number; scenery: boolean }): void {
+ *  scenery: drift at a steady 18 km/h whatever the gradient. speed: a course's own speed model in place of speedFor (the downhill). */
+export function step(st: Motion, dt: number, input: { slope: number; scenery: boolean; speed?: ((v: number) => number) | null }): void {
   st.power += (st.target - st.power) * Math.min(1, dt * 3);
   const v = st.v;
-  st.v = speedFor(st.power, input.slope, v, dt);
+  st.v = input.speed ? input.speed(v) : speedFor(st.power, input.slope, v, dt);
   if (input.scenery) st.v = v + (5 - v) * Math.min(1, dt);
   if (st.stopped) st.v = Math.max(0, v - 5 * dt);          // roll to a halt; nothing counts while stopped
   else {

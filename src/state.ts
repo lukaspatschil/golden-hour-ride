@@ -73,6 +73,7 @@ export interface RideState {
   /** your own world in its sandbox (scene/world-sandbox.ts), for the tests */ world?: unknown;
   /** a journey's trip (core/journey.ts), for the tests */ journey?: unknown;
   /** a journey: begin the trip again from st.s (Restart) */ tripRestart?: () => void;
+  /** the downhill challenge (ui/downhill.ts); the phone remote calls phone(tilt, brake) */ downhill?: { phone: (x: number, brake: boolean) => boolean; S: import('./core/downhill').Rider };
   setLapTarget?: (k: import('./core/laps').LapTarget) => string;
   /** the streaming view (ui/stream.ts), for the tests */ stream?: { on: boolean; name: string };
   setStream?: (on: boolean, name?: string) => void;
