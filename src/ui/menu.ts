@@ -92,7 +92,7 @@ export function setMenu(open: boolean): void {
   if (open) { $('help').hidden = true; setDevices(false); }
 }
 
-/** Once you are riding and the mouse has been still for three seconds the pointer hides; any movement brings it back. */
+/** Once you are riding and the mouse has been still for three seconds the pointer and buttons hide; any movement, tap or key brings them back. */
 function initIdlePointer(): void {
   let still: ReturnType<typeof setTimeout> | undefined;
   const PANELS = ['menu', 'devices', 'help', 'places', 'log', 'title', 'done'];
@@ -104,11 +104,11 @@ function initIdlePointer(): void {
   // a panel opened by key, voice or the phone shows the pointer without a mouse move
   const watch = new MutationObserver(() => { if (open()) { document.body.classList.remove('nocursor'); clearTimeout(still); still = setTimeout(idle, 3000); } });
   for (const id of PANELS) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
-  const moved = (e: MouseEvent) => {
-    if (e.type === 'mousemove' && !e.movementX && !e.movementY) return;   // Chrome fires still moves on layout changes
+  const moved = (e: Event) => {
+    if (e instanceof MouseEvent && e.type === 'mousemove' && !e.movementX && !e.movementY) return;   // Chrome fires still moves on layout changes
     document.body.classList.remove('nocursor'); clearTimeout(still); still = setTimeout(idle, 3000);
   };
-  addEventListener('mousemove', moved); addEventListener('mousedown', moved); still = setTimeout(idle, 3000);
+  addEventListener('mousemove', moved); addEventListener('pointerdown', moved); addEventListener('keydown', moved); still = setTimeout(idle, 3000);
 }
 
 export function initMenu(): void {

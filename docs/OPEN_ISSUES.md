@@ -784,3 +784,4 @@ Problems and decisions taken without asking during the autonomous run through th
 ## Upstream plans 22–29 (2026-12-26)
 
 - Plan 23 (gaps in words): pacer number uses `--white-75` instead of upstream's `.85` white (no new token). Stream strip for pacer/ghost now reads "5 s behind ghost" / "3 s ahead of pacer" (pacer words say "pacer", not "the 180 W pacer"). HUD tile width with the longer words checked only via `e2e/frame.spec.ts` and the existing hudFit, not on a real 700 px window or phone.
+- Plan 24 (fading buttons): the e2e checks opacity on `#place` instead of `#course` (the fade is on the wrapper, so the button's own opacity stays 1). Panel list unchanged (no `grp`/`workouts` panels here). Touch behaviour (first tap restores, lands on the canvas) not checked on a real phone or tablet.

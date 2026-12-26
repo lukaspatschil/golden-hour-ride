@@ -139,6 +139,11 @@ body:has(#loading) :is(#hud, #ctl, #place, #devices, #minimap, #tags, #lapbar, #
 body.clean #hud, body.clean #ctl, body.clean #place, body.clean #menu, body.clean #devices, body.clean #toast, body.clean #help, body.clean #log, body.clean #credit, body.clean #minimap, body.clean #tags, body.clean #lapbar, body.clean #lapgap, body.clean #lapsay { display: none; }
 body.clean { cursor: none; }
 body.nocursor, body.nocursor * { cursor: none !important; }      /* riding, and the mouse left alone for a few seconds */
+/* riding with the mouse left alone: the buttons fade away, the cog stays faintly so you know where they went */
+#place, #ctl > * { transition: opacity .35s, background-color .35s, border-color .35s; }
+body.nocursor #place, body.nocursor #ctl > :not(#menubtn) { opacity: 0; pointer-events: none; transition-duration: 1.2s; }
+body.nocursor #menubtn { opacity: .45; background: transparent; border-color: transparent; transition-duration: 1.2s; }
+body.nocursor:has(#place :focus-visible, #ctl :focus-visible) :is(#place, #ctl > *) { opacity: 1; pointer-events: auto; }
 #credit { position: fixed; right: 14px; bottom: 10px; font-size: 10px; letter-spacing: .04em; opacity: .7; text-shadow: 0 1px 6px var(--shadow-70); max-width: 34vw; text-align: right; }
 #h-pg { white-space: pre-line; }   /* riders, ahead, behind: stacked, clear of the credit */
 /* minimap: a panel bottom left, above the HUD; too cramped below 700 × 500, so gone there (phones included) */
@@ -216,4 +221,3 @@ body:has(#title:not([hidden])) :is(#lapbar, #lapgap, #lapsay) { display: none; }
 #streambar[hidden], body.clean #streambar, body:has(#loading) #streambar, body:has(#title:not([hidden])) #streambar { display: none; }
 #streambar b { display: block; font-size: 20px; font-weight: 400; } #streambar span { display: block; font-size: 13px; opacity: .88; margin-top: 3px; letter-spacing: .02em; }
 body.stream :is(#hud, #lapgap, #minimap) { display: none; }
-body.stream #place, body.stream #ctl { transition: opacity .6s; } body.stream.nocursor #place, body.stream.nocursor #ctl { opacity: 0; }

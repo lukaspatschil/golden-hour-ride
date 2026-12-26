@@ -13,3 +13,15 @@ test('the pointer hides after 3 s still while riding, and comes back on a move',
   await page.waitForTimeout(4_000);
   await expect(page.locator('body')).not.toHaveClass(/nocursor/);
 });
+
+test('the buttons fade with the idle pointer, the cog stays faint, and a key brings them back', async ({ page }) => {
+  await page.goto('/?course=valley');
+  await waitForFirstFrame(page);
+  await page.mouse.move(100, 100);
+  await expect(page.locator('body')).toHaveClass(/nocursor/, { timeout: 6_000 });
+  await expect(page.locator('#place')).toHaveCSS('opacity', '0');
+  await expect(page.locator('#menubtn')).toHaveCSS('opacity', '0.45');
+  await page.keyboard.press('Shift');
+  await expect(page.locator('body')).not.toHaveClass(/nocursor/);
+  await expect(page.locator('#place')).toHaveCSS('opacity', '1');
+});
