@@ -131,7 +131,7 @@ Only the end state at `8184ab9` is ported. `crackle`, `puff` and `SWELL` no long
 - `christmas.ts:53–58`: `grain()` (a burst through a filter, used only for crunch and fire).
 - `christmas.ts:64`: `shake = Math.max(0.11, 0.24 - st.v * 0.01)` in `sleighBy`.
 - `christmas.ts:103–105`: the crunch loop in `stepChristmas`; `:116–117`: the fire crackle loop.
-- Other users of `Audio.buf`: `wind.ts:54` (`thunder`, starts at `Math.random()`, fine with a longer buffer). `src/ui/downhill.ts:72/81` use `audioNow()` for their own tyre and crash voices: check they do not assume a 2 s buffer (they set `loop` on their own sources; a longer buffer is harmless).
+- Other users of `Audio.buf` (checked): `wind.ts:54` (`thunder`, starts at `Math.random()`, stops at `t + 8.5`); `src/ui/downhill.ts:74–76` (tyre squeal: a looping source started at 0, fine with 17 s; optionally `s.start(0, Math.random() * 16)` like the others); `downhill.ts:85` (crash thud: `s.start(t, Math.random()); s.stop(t + 1)`, fine). None assumes 2 s.
 - `st.audio()` (`wind.ts:34`) exposes `{ audio, xmas }` for e2e; `grain`/`pop` disappear from `xmas`. `git grep -n "grain\|\.pop" e2e` finds no test that reads them.
 
 ## Target files
@@ -172,7 +172,7 @@ Only the end state at `8184ab9` is ported. `crackle`, `puff` and `SWELL` no long
 - **Unit:** nothing here is pure (Web Audio). `src/audio/` is not in the 90 % gate. Optional: a tiny test with a fake `AudioContext` object asserting `softBed` wires highpass at `0.45·f` and lowpass at `f`, `loop = true`, and a start offset in `[0, 16)`.
 - **E2E (`e2e/christmas.spec.ts`, extend):** after a click starts the sound on `/?theme=christmas`:
   - `ride.audio().audio.buf.duration` is `17` (± 0.01).
-  - `ride.audio().xmas` has no `grain` or `pop`, and after `ride.v`/speed > 1 m/s for 0.5 s (set the power slider or `window.ride.setSpeed` if a hook exists; otherwise use the trainer fixture) it has a `snow` node.
+  - `ride.audio().xmas` has no `grain` or `pop`, and after one frame it has a `snow` node (the bed is created on the first `stepChristmas` call at any speed; at standstill its gain is 0), and a `glow` node once a chalet is within 110 m (or after `ride.s` is set near one).
   - No console errors (existing pattern in `e2e/sound.spec.ts`).
 - **Manual:** listen on speakers at 10, 25 and 40 km/h on the valley: no ticking; pass a chalet: a soft bed, no clicks.
 

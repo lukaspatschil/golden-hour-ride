@@ -4,7 +4,7 @@
 
 ## Goal
 
-A journey or challenge loads its files (`files.json`, then every file it lists: 12 for the Highland journey, 12 for the downhill today, more with plan 32) **at most six at a time**. A file the server turns away with 429 or a 5xx, or a network error, is asked for again after 0.4, 0.8, 1.6, 3.2, 6.4 s (6 tries in all). Any other status (404, 403, …) fails at once as today, with the same message.
+A journey or challenge loads its files (`files.json`, then every file it lists: 12 for the Highland journey, 12 for the downhill today, more with plan 32) **at most six at a time**. A file the server turns away with 429 or a 5xx, or a network error, is asked for again after 0.4, 0.8, 1.6, 3.2, 6.4 s (6 tries in all). Any other status (404, 403, …) fails at once as today, with the same message. **Deliberate difference from upstream:** upstream's `get` throws its own error for a 404 inside the `try`, so its `catch` swallows it and a 404 is retried too (6 tries, ~12 s); ours fails a 4xx at once.
 
 Today `journeyFiles` (`src/ui/journey.ts:15–20` at `77854ab`) starts every fetch at once in one `Promise.all` and fails the whole load on the first refused file. A host with a per-client rate limit (or a short hiccup) then shows the loading error although a retry would work.
 
@@ -102,6 +102,8 @@ export async function journeyFiles(base: string): Promise<WorldFiles> {
 No impact.
 
 ## Risks
+
+- Checked: no e2e spec answers journey or world files with a 5xx, 429 or abort (`git grep -n "status: 5\|status: 429\|abort" e2e` finds only `strava.spec.ts:78` for functions, and the host allow-list in `e2e/fixtures/test.ts:34`, which aborts other hosts, never this site). So no existing test starts waiting on back-off.
 
 - A file that is truly missing still fails at once (404), so the loading error is not delayed.
 - The worst case for a host that is down is about 12.4 s of back-off per file before the error, in parallel across 6 slots. The loading screen stays meanwhile; acceptable.

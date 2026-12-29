@@ -7,12 +7,12 @@
 A new place, **Seven letters**, at `/?journey=seven-letters`:
 
 - The Highland journey's world built **short**: all seven stages in 14 km (about 40 minutes), from the sea loch over the pass and through the pinewood to the harbour. The sun sets with distance (52 minutes of evening spread over the road) instead of with ride time.
-- A **story in 13 pieces**: 7 letters written in 1961 by Ishbel, a post carrier on that road, that were never delivered, and 6 pieces by Eilidh, who talks to the rider. Each piece begins once, at its place on the road and in order, as **captions** at the pace they would be spoken (2.4 words/s). It waits while the road is steeper than 7.4 % (for at most 350 m), begins again from its first word if the ride stopped in the middle, and lowers the world sounds and music while it runs (`duck` 0.32). A piece skipped more than 1.5 km past its place is not told any more; it can still be read from the map.
-- Some pieces ask the land for a **sight on cue** (geese over the loch, deer crossing): the world sandbox gains a `cue` message. The journey's random "moments" are off on the short road (the story says when). A **ferry** comes in at the harbour over the last kilometre.
-- The **journey map** (J) gains a story section: "Seven letters · N of 7 found", the letters found so far as buttons (opening one shows its text on paper), and two switches: **Story on/off**, **Captions on/off**. Arrival waits for a piece that is still running before the ride summary.
+- A **story in 13 pieces**: 7 letters written in 1961 by Ishbel, a post carrier on that road, that were never delivered, and 6 pieces by Eilidh, who talks to the rider. Each piece begins once, at its place on the road and in order, as **captions** at the pace they would be spoken (2.4 words/s). It waits while the road is steeper than 7.4 % (for at most 350 m) and begins again from its first word if the ride stopped in the middle. (Upstream also lowers world sounds and music to 0.32 while a *recording* plays; `player.js` calls `duck` only after an mp3 decodes, so in captions-only mode nothing ducks. Not ported.) A piece skipped more than 1.5 km past its place is not told any more; it can still be read from the map.
+- Three pieces ask the land for a **sight on cue** (`heron` at 0.7, `geese` at 0.4, `deer` at 0.53 of the piece): the world sandbox gains a `cue` message. The journey's random "moments" are off on the short road (the story says when). A **ferry** comes in at the harbour over the last kilometre.
+- The **journey map** (J) gains a story section: "Seven letters · N of 7 found", the letters found so far as buttons (opening one shows its text on paper), and the switch **Story on/off**. (Upstream's **Captions on/off** switch only hides captions while a recording plays: `cap.style.opacity = … (save.captions || !now.src)`. Without recordings it does nothing, so hide it while `voiced` is false, like "Hear it again".) Arrival waits for a piece that is still running before the ride summary.
 - Progress (pieces heard, switches) is kept in localStorage (`golden-hour-ride-story-seven-letters`), like plan 27's journey save. The journey save of the short road is separate from the Highland journey's (`golden-hour-ride-journey-seven-letters`).
 
-**Not ported: the 13 voice recordings** (`assets/story/*.mp3`, made by upstream in ElevenLabs, no licence; standing decision in `docs/OPEN_ISSUES.md` "Upstream sound licence"). Our story module sets `voiced = false`, so the player never fetches an mp3 (no 404s, no console errors) and the captions carry the story; "Hear it again" is not shown. If recordings are ever licensed or made, set `voiced = true` and use upstream's `times` (kept verbatim below).
+**Not ported: the 13 voice recordings** (`assets/story/*.mp3`, made by upstream in ElevenLabs, no licence; standing decision in `docs/OPEN_ISSUES.md` "Upstream sound licence"). Our story module sets `voiced = false`, so the player never fetches an mp3 (no 404s, no console errors) and the captions carry the story; "Hear it again" and "Captions" are not shown and nothing ducks. If recordings are ever licensed or made, set `voiced = true`, use upstream's `times` (kept verbatim below), and port the `snd.duck` plumbing from the `index.html` diff (three gain sites: `src/audio/world.ts:69`, `:80`, `src/audio/wind.ts:42`).
 
 ## Upstream
 
@@ -587,8 +587,9 @@ index d6984c1..a5cead7 100644
 ## Our code today (origin/main `77854ab`)
 
 - `src/main.ts:87`: `const JOURNEY = !WORLD && params.get('journey') === 'highlands' ? 'highlands' : null;` `:89` `TRIP`, `:112` loads `ui/journey`, `:114` `trip.journeyFiles('/journeys/' + JOURNEY + '/')`, `:123` `initPlaces(..., JOURNEY ? 'journey' : …)`, `:125` `RIDE_ID = … 'journey-' + JOURNEY`, `:178` `trip.startJourney(JOURNEY!, …)`.
-- `src/ui/journey.ts:15` `journeyFiles(base)` (plan 31 changes its insides); `:28` `startJourney(id, …)` uses `journeyKey(id)`; `:63` arrival: `setTimeout(() => { if (!st.stopped) stopRide(); }, 7000)`; `:40` `jd-again` resets the save.
-- `src/ui/journey-map.ts:88` fills `#jm-st` (the stages list); the story panel goes after it.
+- `src/ui/journey.ts:15` `journeyFiles(base)` (plan 31 changes its insides); `:28` `startJourney(id, …)` uses `journeyKey(id)` and falls back to the name 'Highland journey'; `:63` arrival: `setTimeout(() => { if (!st.stopped) stopRide(); }, 7000)`; `:41` `jd-again` resets the save.
+- `src/ui/journey-map.ts:88` fills `#jm-st` (the stages list); the story panel goes after it. `:93` writes each stage's length as `toFixed(0)` km; upstream now uses one decimal when the road is under 30 km (`toFixed(JM.finish < 3e4 ? 1 : 0)`), since the short road's stages are 1–3 km.
+- Other places that assume the only journey is the Highland one (`git grep -n "journey-highlands\|journey=highlands\|Highland journey" src e2e public/remote-laptop.js`): `src/ui/ride-log.ts:29` `regionOf` names every `journey-*` ride "Highland journey"; `e2e/coast.spec.ts:9` lists the exact `#places` buttons; `src/main.ts:193` falls back to 'Highland journey' only when the world has no name (fine). `e2e/journey.spec.ts` and `src/course/world-check.test.ts:134` concern the Highland journey itself and stay.
 - `src/ui/menu.ts:14` `initPlaces(…, trip: 'journey' | 'downhill' | null)`; `:18` builds `?journey=highlands`.
 - `src/scene/world-sandbox.ts`: the frame code is a template string; its `message` listener at `:33`, the kit's `onFrame` at `:73`; the host object's `step()` at `:133–137`.
 - `src/audio/world.ts:69` (world emitters bus), `:80` (music bus), `src/audio/wind.ts:42` (`amb`): the three gains to duck.
@@ -610,8 +611,10 @@ index d6984c1..a5cead7 100644
 | `src/ui/journey-map.ts` | change | On open: `st.story?.draw()`; the panel sits after `#jm-st`. |
 | `src/ui/menu.ts` | change | `trip` gains `'letters'`; `go('letters')` → `?journey=seven-letters`. |
 | `src/scene/world-sandbox.ts` | change | Frame side: `cues` list, `kit.onCue`, `m.t === 'cue'`; host side: `cue(name)` sends `{ t: 'cue', name: String(name) }`. |
-| `src/audio/world.ts`, `src/audio/wind.ts` | change | `snd.duck` (default 1, not saved) multiplies the three gains. |
-| `src/state.ts` | change | `story?: { step(dt): void; draw(): void; reset(): void; speaking: boolean; panel: HTMLElement }`. |
+| `src/ui/journey-map.ts` (again) | change | `:93`: stage length with one decimal when the finish is under 30 km. |
+| `src/ui/ride-log.ts` | change | `:29` `regionOf`: `journey-seven-letters` → "Seven letters", other `journey-*` → "Highland journey". |
+| `e2e/coast.spec.ts` | change | `:9`: the expected `#places` list gains "Seven letters, a story" after "Highland journey". |
+| `src/state.ts` | change | `story?: { step(dt: number): void; draw(): void; reset(): void; speaking: boolean; panel: HTMLElement }`. |
 | `public/journeys/highlands/world.js` | change | Upstream diff above (SHORT, ferry, `onCue`). |
 | `public/journeys/highlands/short.js` | new | `export const SHORT = false;` (as upstream). |
 | `public/journeys/highlands/files.json` | change | Add `["short.js", "text/javascript"]` after `world.js` (our 2/3-column format). |
@@ -625,7 +628,7 @@ index d6984c1..a5cead7 100644
 1. **World file.** `git diff 3068f6f^ 3068f6f -- journeys/highlands/world.js > /tmp/a.patch` in a checkout with `upstream` fetched, then `git apply --directory=public /tmp/a.patch`. Add `public/journeys/highlands/short.js` and the `files.json` entry. The Highland journey is unchanged (`SHORT = false`).
 2. **Sandbox cue.** In the frame template of `world-sandbox.ts`: `const each = [], cues = [];`, in the listener `if (m.t === 'cue') for (const fn of cues) { try { fn(m.name); } catch (e) {} }`, in the kit `onCue: fn => cues.push(fn)`. Host object: `cue(name: string) { send({ t: 'cue', name: String(name) }); }` and add it to the returned type. `public/world-kit/KIT.md`: one line documenting `kit.onCue(fn)` (optional, called with a name the page asks for).
 3. **Route.** `main.ts:87`: `const JOURNEY = !WORLD && ['highlands', 'seven-letters'].includes(params.get('journey') ?? '') ? params.get('journey') : null, STORY = JOURNEY === 'seven-letters' ? JOURNEY : null;`. Files: `trip.journeyFiles('/journeys/highlands/')` for both, then `if (STORY) files['short.js'] = { type: 'text/javascript', buf: new TextEncoder().encode('export const SHORT = true;').buffer };`. `RIDE_ID` stays `'journey-' + JOURNEY` (so `journey-seven-letters`), and `startJourney(JOURNEY, …)` gives the short road its own save key for free.
-4. **Menu.** `initPlaces(…, STORY ? 'letters' : JOURNEY ? 'journey' : …)`; `menu.ts:18`: `place === 'letters' ? '?journey=seven-letters' : …`. `index.html:28`: after the Highland journey button, `<button data-p="letters" title="A story told as you ride, on a 14 km version of the Highland road, about 40 minutes.">Seven letters</button>`.
+4. **Menu.** `initPlaces(…, STORY ? 'letters' : JOURNEY ? 'journey' : …)`; `menu.ts:18`: `place === 'letters' ? '?journey=seven-letters' : …`. `index.html:28`: after the Highland journey button, upstream's button verbatim: `<button data-p="letters" title="A story told as you ride: seven letters that were never delivered, and 14 km of Highland road to carry them along. About 40 minutes.">Seven letters, a story</button>` (so `#course` reads "Seven letters, a story ▾").
 5. **Pure rules (`core/story.ts`).** Port `lines`, `due`, the steep rule and the save shape from `player.js` as functions (signatures in the table). `captionLines` returns `{ list: { t: string; at: number }[]; secs: number }` exactly as upstream (weights `words + 1.6`, split at `[.?!]`, 92-char limit, paragraphs at `\n`).
 6. **Story text (`src/story/seven-letters.ts`).** Copy `seven-letters.js` unchanged, typed as `export const title: string; voices: Record<string, string>; pieces: Piece[]` with `Piece = { id; at; who; letter?; place?; text; cue?: [string, number] }`. Set `export const voiced = false;` with a comment pointing to OPEN_ISSUES. Keep `times` (needed only with recordings).
 7. **Player (`ui/story.ts`).** Port `player.js` with these changes:
@@ -633,10 +636,11 @@ index d6984c1..a5cead7 100644
    - Colours and fonts from CSS classes in `app.css` (`#story-cap`, `#story-who`, `#story-line`, `#story-panel`, `.story-letter`), not `cssText` (DESIGN rule 1).
    - Panel built with `createElement`/`textContent`, not `innerHTML` with the text (the text is ours, but keep the house style; `white-space: pre-line` for the letter).
    - Save via `storage/local.ts` `read`/`write` and `storyKey`, through `readStorySave`.
-   - `duck(v)` sets `snd.duck`; `cue(n)` calls `world.cue(n)`; `grade()` reads `st.grade`; `arrived()` reads the trip.
+   - `duck` is a no-op while `voiced` is false (keep the parameter for later); `cue(n)` calls `world.cue(n)`; `grade()` reads `st.grade`; `arrived()` reads the trip.
+   - The Captions switch and "Hear it again" are rendered only when `voiced` is true.
    - Reduced motion: the caption's 0.5 s opacity transition is kept (a fade is fine under `prefers-reduced-motion`; DESIGN has no rule against it).
 8. **Main loop.** After `stepTrip` is created: `if (STORY && stepTrip) void import('./ui/story').then(m => m.startStory({ … })).then(s => { st.story = s; $('jm-st').after(s.panel); }).catch(err => report('story', err));` (use the diag ring like other optional parts). In the frame: `st.story?.step(dt)`.
-9. **Duck.** `snd.duck = 1` (not persisted, not in `SoundPrefs` storage). `world.ts:69`: `(snd.world ? snd.wv : 0) * snd.duck`; `:80`: `(snd.music ? snd.mv * 0.8 : 0) * snd.duck`; `wind.ts:42`: `(… ) * snd.duck` with time constant `snd.duck < 1 ? 0.4 : 0.15`.
+9. **Map and log.** `journey-map.ts:93`: `toFixed(t.finish < 3e4 ? 1 : 0)` for the stage length. `ride-log.ts:29`: name `journey-seven-letters` "Seven letters". `e2e/coast.spec.ts:9`: add "Seven letters, a story" to the expected list.
 10. **Journey UI.** `journey.ts:63`: `const end = () => { if (st.stopped) return; if (st.story?.speaking) setTimeout(end, 1500); else stopRide(); }; setTimeout(end, 7000);`. `jd-again`: `st.story?.reset()`. Loading text: `main.ts:113` `setLoadMsg(CHALLENGE ? 'Pumping up the tyres…' : 'Packing the panniers…')` gains "Finding the post bag…" for `STORY`. The bar and map title come from the world (`journey.name` = "Seven letters").
 11. **Help.** After "Highland journey" in `index.html`, upstream's paragraph verbatim: "A story told as you ride, on a 14 km version of the Highland road, about 40 minutes. In 1961 Ishbel carried the post along it by bicycle, and seven of her own letters were never delivered. Each one is told where it was written. Nothing to choose and no way to fail: just ride. Open the map (**J**) to read the letters you have found again, or to turn the story or its captions off." with heading "Seven letters".
 12. **README credit** and an OPEN_ISSUES line: "Seven letters (upstream 3068f6f): captions only; the 13 ElevenLabs recordings are not copied (same reason as plan 12)."
@@ -651,9 +655,9 @@ index d6984c1..a5cead7 100644
   - `foundLetters`: only pieces with `letter`, heard or passed by more than SLACK.
 - **E2E (`e2e/story.spec.ts`)**, with `permissions: ['local-network-access']` like `journey.spec.ts`:
   - Route `**/journeys/highlands/files.json` to `[['world.js','text/javascript'],['short.js','text/javascript']]` and `world.js` to a stand-in `e2e/fixtures/worlds/story/world.js`: a copy of `fixtures/worlds/journey/world.js` that does `import { SHORT } from './short.js'` and exports `journey = { name: SHORT ? 'Seven letters' : 'Not short', stages: [...] }`, and registers `kit.onCue(n => kit.light(<a look that `checkLook` in `src/scene/world-sandbox.ts` accepts, different from the start look>))`, a side effect the host can read back through `onLook`. The bar or map title then proves the `short.js` override reached the world, and `ride.story`/`world.cue('geese')` proves the cue round trip.
-  - `/?journey=seven-letters`: `#course` reads "Seven letters ▾"; Help lists "Seven letters".
-  - The first piece is `e1` at 60 m (from the verbatim file). Start with `ride.s` at 0 and let it ride past 60 m (or set `ride.s = 70`): `#story-cap` becomes visible within 4 s (3 s initial quiet plus a frame), `#story-who` reads "Eilidh", and `ride.snd.duck` is below 1.
-  - Story off in the map: the caption hides and `snd.duck` returns to 1; the switch is kept after reload (`golden-hour-ride-story-seven-letters`).
+  - `/?journey=seven-letters`: `#course` reads "Seven letters, a story ▾"; Help lists "Seven letters".
+  - The first piece is `e1` at 60 m (from the verbatim file). Start with `ride.s` at 0 and let it ride past 60 m (or set `ride.s = 70`): `#story-cap` becomes visible within 4 s (3 s initial quiet plus a frame) and `#story-who` reads "Eilidh".
+  - Story off in the map: the caption hides; the switch is kept after reload (`golden-hour-ride-story-seven-letters`). The map shows no Captions switch and no "Hear it again".
   - No request matches `/assets/story/` or `.mp3`; no console errors.
   - `/?journey=highlands` is unchanged: no `#story-panel`, `SHORT` false (existing `journey.spec.ts` stays green).
 
@@ -668,7 +672,6 @@ Upstream colour mapping: `#fff` → `--c-white`; `rgba(0,0,0,.75)` → `--shadow
 - **No voices:** captions only is a weaker experience than upstream's. The story reads well as text (that is upstream's own fallback), but say so in the release note.
 - **World diff size:** the `world.js` change is ~150 lines in a 1 000-line file we do not otherwise maintain. Applying upstream's diff verbatim keeps us mergeable; do not hand-edit it.
 - **Cue across the sandbox:** the cue is a fire-and-forget message; if the world ignores it nothing breaks.
-- **Duck stuck low:** `stop()` must always reset `duck(1)` (upstream does in `stop`). Also reset on `pagehide` is not needed (not persisted).
 - **Pixel/first-frame gates:** `e2e/smoke.spec.ts` does not load journeys; the short road builds faster than the long one.
 - **Licence:** the story text is upstream's (MIT, © 2026 Jamie Marsland). Credit it in README like the world.
 
