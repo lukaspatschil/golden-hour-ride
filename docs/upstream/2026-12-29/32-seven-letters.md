@@ -592,7 +592,7 @@ index d6984c1..a5cead7 100644
 - Other places that assume the only journey is the Highland one (`git grep -n "journey-highlands\|journey=highlands\|Highland journey" src e2e public/remote-laptop.js`): `src/ui/ride-log.ts:29` `regionOf` names every `journey-*` ride "Highland journey"; `e2e/coast.spec.ts:9` lists the exact `#places` buttons; `src/main.ts:193` falls back to 'Highland journey' only when the world has no name (fine). `e2e/journey.spec.ts` and `src/course/world-check.test.ts:134` concern the Highland journey itself and stay.
 - `src/ui/menu.ts:14` `initPlaces(…, trip: 'journey' | 'downhill' | null)`; `:18` builds `?journey=highlands`.
 - `src/scene/world-sandbox.ts`: the frame code is a template string; its `message` listener at `:33`, the kit's `onFrame` at `:73`; the host object's `step()` at `:133–137`.
-- `src/audio/world.ts:69` (world emitters bus), `:80` (music bus), `src/audio/wind.ts:42` (`amb`): the three gains to duck.
+- `src/audio/world.ts:69` (world emitters bus), `:80` (music bus), `src/audio/wind.ts:42` (`amb`): the three gains upstream ducks (only needed once there are recordings).
 - `src/storage/keys.ts:25` `journeyKey`.
 - `index.html:28` the places list, `:105–106` Help "Highland journey", `:131` Help key J.
 - `st.grade` is in % (`src/state.ts:24`), as upstream's `grade`; `st.stopped` exists (`:21`).
